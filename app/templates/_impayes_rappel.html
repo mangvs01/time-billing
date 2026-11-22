@@ -1,0 +1,23 @@
+{% if impayes_popup %}<style>
+dialog.imp-rappel{max-width:min(720px,calc(100vw - 32px));width:100%;border:1px solid var(--line-strong);border-radius:24px;padding:22px 22px 18px;background:var(--raised,#fff);color:var(--ink);box-shadow:0 24px 60px rgba(14,22,33,.28)}
+dialog.imp-rappel::backdrop{background:rgba(14,22,33,.45)}
+dialog.imp-rappel h2{margin:0 0 6px;font-size:19px}
+dialog.imp-rappel p{margin:6px 0;color:var(--ink-2);line-height:1.45}
+dialog.imp-rappel ul{margin:10px 0;padding:0;list-style:none;display:grid;gap:8px;max-height:46vh;overflow:auto}
+dialog.imp-rappel li{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;padding:10px 12px;border:1px solid var(--line);border-radius:14px;line-height:1.4}
+dialog.imp-rappel li .imp-t{flex:1 1 260px;min-width:0}
+dialog.imp-rappel li form{display:flex;gap:6px;align-items:center;margin:0}
+dialog.imp-rappel .imp-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;justify-content:flex-end}
+dialog.imp-rappel:not([open]){display:none}
+</style>
+<dialog id="imp-rappel" class="imp-rappel" aria-labelledby="imp-rappel-t" aria-describedby="imp-rappel-d">
+<h2 id="imp-rappel-t">Factures à relancer</h2>
+<p id="imp-rappel-d">{{impayes_popup|length}} facture{{ 's' if impayes_popup|length>1 }} émise{{ 's' if impayes_popup|length>1 }} dont le délai de paiement est dépassé et pas encore marquée{{ 's' if impayes_popup|length>1 }} comme payée{{ 's' if impayes_popup|length>1 }}. Si le client a déjà payé, cliquez sur « Marquer payée » ; sinon téléchargez la lettre de relance, prête à envoyer.</p>
+<ul>{% for r in impayes_popup %}<li data-facture="{{r.id}}"><span class="imp-t"><b>{{r.number}}</b> — {{r.client}}{% if r.project %} <small>({{r.project}})</small>{% endif %}<br><small>datée du {{r.date|d}} · échéance le {{r.due_date|d}} · {{r.due|chf}}{% if r.to_confirm %} · <b>à confirmer : a-t-elle déjà été payée ?</b>{% endif %}</small></span>
+<a class="btnlink" href="/facture/{{r.id}}/relance.pdf">Télécharger la relance (PDF)</a>
+<form method="post" action="/paiement/{{r.id}}/payee"><input type="hidden" name="popup" value="1"><input type="hidden" name="next" value="/"><input type="date" name="paid_on" value="{{today_iso}}" max="{{today_iso}}" required aria-label="Date du paiement de la facture {{r.number}}"><button type="submit">Marquer payée</button></form></li>{% endfor %}</ul>
+<p>Cette fenêtre revient au plus une fois par semaine, à la connexion, tant que des factures restent impayées. <a href="/paiements">Voir toutes les factures et leur état de paiement</a>.</p>
+<div class="imp-actions"><form method="post" action="/impayes/rappel-plus-tard"><input type="hidden" name="next" value="/"><button type="submit" class="secondary">Me le rappeler dans une semaine</button></form><button type="button" class="secondary" id="imp-fermer">Fermer</button></div>
+</dialog>
+<script nonce="{{csp_nonce}}">(function(){var d=document.getElementById('imp-rappel');if(!d)return;try{if(d.showModal){d.showModal();}else{d.setAttribute('open','');}}catch(e){d.setAttribute('open','');}var b=document.getElementById('imp-fermer');if(b)b.addEventListener('click',function(){try{d.close()}catch(e){d.removeAttribute('open')}});})();</script>
+{% endif %}

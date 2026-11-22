@@ -27,6 +27,8 @@ services:
       SESSION_HOURS: ${SESSION_HOURS:-8}
       EXTERNAL_INVOICE_NUMBERS: ${EXTERNAL_INVOICE_NUMBERS:-2026-09}   # G4 (N1) : n° de factures réelles émises hors application, jamais réattribués
       QR_BILL_ENABLED: ${QR_BILL_ENABLED:-}   # BILL-QR-PRET : QR-facture proposée seulement si .env porte QR_BILL_ENABLED=1 ; vide ou absent = ÉTEINTE (docs/QR-ALLUMAGE.md)
+      AFFAIRES_PAIEMENTS_ENABLED: ${AFFAIRES_PAIEMENTS_ENABLED:-}   # BILL-RC49-FINAL : clôture d'affaires, paiements, relances, messages confirmables : seulement si .env porte AFFAIRES_PAIEMENTS_ENABLED=1 ; vide ou absent = ÉTEINT (docs/AFFAIRES-PAIEMENTS-ALLUMAGE.md)
+      AFFAIRES_PAIEMENTS_LANCEMENT: ${AFFAIRES_PAIEMENTS_LANCEMENT:-}   # date de lancement AAAA-MM-JJ (règle « plus de 6 mois = payée », une seule fois, fenêtre de 14 jours) ; vide = aucune présomption
       ENV_LABEL: ${ENV_LABEL:-STAGING}
     volumes:
       - ./data:/data

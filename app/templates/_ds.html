@@ -368,6 +368,7 @@ select.preset{border-color:rgba(15,98,254,.45);background-color:var(--blue-soft)
 .badge.b-over{background:var(--warn-soft);color:var(--warn)}
 .ringcard.over{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;row-gap:12px}   /* rc33 : le badge prend sa propre ligne sous l'anneau et le texte, sans coupure (« (+0,72 » / « j) ») */
 .ringcard.over>.badge{grid-column:1/-1;justify-self:start;max-width:100%}
+.ringcard.over>.quittance-orange,.ringcard.over>.quittance-ok{grid-column:1/-1;justify-self:stretch;max-width:100%}   /* drapeau allumé : le bloc de confirmation prend la ligne ; drapeau éteint : le badge seul, comme avant */
 .bal-h .badge{font-size:11.5px}
 /* n° 14 / B-2 : valeur exacte en infobulle */
 .exact{text-decoration:underline dotted rgba(14,22,33,.3);text-underline-offset:3px;cursor:help}
@@ -735,3 +736,39 @@ html[data-theme=dark]{color-scheme:dark;
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:where([data-theme=dark]) .panel,:where([data-theme=dark]) .sidebar,:where([data-theme=dark]) .kpi,:where([data-theme=dark]) .ringcard,:where([data-theme=dark]) .msg,:where([data-theme=dark]) .loginbox{background:var(--glass)}}
 }
 @media print{button.themetoggle,.themetoggle-m{display:none}}
+/* BILL-AFFAIRES-PAIEMENTS : quittance des messages rouges (gris une fois confirmé), clôture d'affaire, pages de paiement */
+.quittance-ok{background:var(--glass-strong);border:1px solid var(--line);border-left:4px solid var(--ink-3);color:var(--ink-2);border-radius:var(--r-ctl);padding:10px 14px}
+table.cards .quittance-ok{display:block;padding:4px 8px;margin-top:4px;font-size:12px;line-height:1.35;border-radius:6px}
+.quittance-orange{background:var(--warn-soft);border:1px solid rgba(224,148,0,.35);border-left:4px solid #e09400;color:#5f3a00;border-radius:var(--r-ctl);padding:6px 10px;display:inline-block;max-width:100%}
+.quittance-ok .badge.b-over{background:var(--glass-strong);color:var(--ink-2)}
+:where([data-theme=dark]) .quittance-orange{color:#f5d08a}
+.q-note{display:block;margin-top:4px;font-size:12.5px;color:var(--ink-3)}.q-worse{color:var(--err);font-weight:600}
+.quittance-form{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 0}
+.quittance-form input[type=text]{flex:1 1 200px;max-width:340px;min-width:0}
+table.cards .quittance-form input[type=text]{flex:1 1 120px}
+.aff-close>summary{cursor:pointer;display:inline-block}.aff-confirm{display:grid;gap:8px;margin-top:8px;max-width:360px}.aff-etat{display:block;color:var(--ink-3)}
+/* BILL-AP-FIXES (1) : à partir de 761 px la colonne « Actions » du détail des mandats reste visible à droite (collée au bord pendant le défilement),
+   ses boutons et la confirmation de clôture passent à la ligne au lieu d'être coupés. Rien en dessous de 761 px : le rendu 390 px est inchangé.
+   BILL-AP-RELECTURE (R5) : seulement quand le suivi est allumé (classe ap-suivi posée par la page : drapeau éteint, le tableau reste exactement comme avant),
+   et fond du thème sombre en thème sombre (le fond blanc y rendait la colonne blanche et son texte clair illisible). */
+@media (min-width:761px){
+  .p-detail.ap-suivi table.cards th:last-child,.p-detail.ap-suivi table.cards td:last-child{position:sticky;right:0;min-width:240px;max-width:280px;background:#fff;box-shadow:-6px 0 8px -6px rgba(24,59,85,.25)}
+  :where([data-theme=dark]) .p-detail.ap-suivi table.cards th:last-child,:where([data-theme=dark]) .p-detail.ap-suivi table.cards td:last-child{background:var(--glass);box-shadow:-6px 0 8px -6px rgba(0,0,0,.5)}
+  .p-detail.ap-suivi table.cards td:last-child .actions{display:flex;flex-wrap:wrap;gap:6px}
+  .p-detail .aff-confirm{max-width:100%;white-space:normal}.p-detail .aff-confirm p{white-space:normal;margin:0}
+  .p-detail .aff-confirm input[type=text]{width:100%;min-width:0}
+  .p-detail .aff-confirm button,.p-detail .aff-etat{white-space:normal}
+}
+/* BILL-AP-AFFICHAGE-1280 : (1) détail des mandats, suivi allumé : la case de confirmation du dépassement (rouge, puis grise) a sa propre ligne sous le mandat (td.q-cell sur toute la largeur),
+   elle n'est plus rognée par la colonne « Actions » ; la règle « dernière cellule collée à droite » ci-dessus est annulée pour cette ligne (td.q-cell:last-child, plus spécifique). Le bloc reste collé à gauche pendant un éventuel défilement horizontal du tableau.
+   (2) position des mandats actifs : la boîte orange « Réalisé > commandé » (confirmée ou non) prend toute la largeur, sous le nom du mandat, comme la boîte « Dépassement à examiner ». */
+.p-detail.ap-suivi table.cards td.q-cell:last-child{position:static;right:auto;min-width:0;max-width:none;background:transparent;box-shadow:none}
+.p-detail.ap-suivi table.cards tr:has(+tr.q-row)>td{border-bottom:0}
+.p-detail.ap-suivi table.cards tr.q-row td.q-cell{padding:0 10px 12px;border-top:0;text-align:left;background:transparent;white-space:normal;overflow:visible}
+.p-detail.ap-suivi table.cards tr.q-row td.q-cell::before{content:none}
+.p-detail.ap-suivi table.cards .q-wrap{position:sticky;left:0;box-sizing:border-box;max-width:min(100%,760px);text-align:left}
+.p-detail.ap-suivi table.cards .q-wrap .warnbox{display:block;box-sizing:border-box;margin:0;padding:8px 12px;font-size:13px;line-height:1.4;border-radius:var(--r-ctl);white-space:normal}
+.p-detail.ap-suivi table.cards .q-wrap .quittance-ok{display:block;box-sizing:border-box;margin:0;padding:8px 12px;font-size:13px;line-height:1.4;border-radius:var(--r-ctl);white-space:normal}
+@media (max-width:1100px){.p-detail.ap-suivi table.cards tr.q-row{display:block;margin:-4px 0 10px;padding:0;border:0;background:transparent;box-shadow:none}.p-detail.ap-suivi table.cards tr.q-row td.q-cell{display:block;padding:0}}   /* cartes (tablette, téléphone) : la case sort de la carte du mandat, pleine largeur, sans retrait */
+.bal-h>.quittance-orange,.bal-h>.quittance-ok{flex:0 0 100%;display:block;box-sizing:border-box;max-width:100%}
+.pay-un .field{margin:0}

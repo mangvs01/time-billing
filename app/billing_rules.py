@@ -3,23 +3,38 @@
 Issuer settings, required-field checks, contract position (days) and document numbering.
 Nothing here invents legal mentions: missing values are reported, never filled in.
 """
-import os, re
+import functools, os, re
 from datetime import date, datetime, timezone
 from decimal import Decimal, ROUND_HALF_UP
 from zoneinfo import ZoneInfo
 
 CENT = Decimal("0.01")
 
+
+def memo(fn, size=8192):
+    """BILL-PERF: result cache of a PURE display function (same arguments, same text; no clock, no database, no setting is read). typed=True keeps 1, 1.0 and Decimal('1') apart;
+    an unhashable argument is simply computed (never cached), an exception is never cached. The dashboard shows the same few thousand figures and dates three times (one block per tab)."""
+    cached = functools.lru_cache(maxsize=size, typed=True)(fn)
+
+    @functools.wraps(fn)
+    def wrapper(*a, **k):
+        try: return cached(*a, **k)
+        except TypeError: return fn(*a, **k)       # unhashable argument (or an error of fn itself: raised again by the direct call)
+    wrapper.cache_clear = cached.cache_clear; wrapper.cache_info = cached.cache_info
+    return wrapper
+
 # --- French number format for the screen and messages (rc4, R9): 5 200,00 CHF · 8,15 j ---------------
 NNBSP = "\u202f"; NBSP = "\u00a0"
 
 
+@memo
 def fr_num(v, places=2):
     if v is None or v == "": return ""
     d = Decimal(str(v)).quantize(Decimal(1).scaleb(-places), ROUND_HALF_UP)
     return ("−" if d < 0 else "") + f"{abs(d):,.{places}f}".replace(",", NNBSP).replace(".", ",")
 
 
+@memo
 def fr_g(v):
     """Like '%g' (no useless zeros, at most 6 decimals), with a decimal comma."""
     if v is None or v == "": return ""
@@ -94,6 +109,7 @@ def local_today():
     return datetime.now(ZURICH).date()
 
 
+@memo
 def to_zurich(v):
     """Stored UTC timestamp → aware Zurich datetime (None for a plain date or an unparsable value)."""
     m = TS_RE.fullmatch(str(v or "").strip())
@@ -107,6 +123,7 @@ def local_date(v):
     return z.date().isoformat() if z else str(v or "")[:10]
 
 
+@memo
 def fr_ts(v):
     """A3 (rc7) + RC8: stored UTC '2026-10-03T13:13:26' → '03.10.2026 à 15:13:26' in Europe/Zurich (CEST +2 / CET +1,
     switched automatically); a plain date '2026-10-03' → '03.10.2026' (no conversion: it is a calendar day). A time

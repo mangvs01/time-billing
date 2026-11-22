@@ -1,0 +1,5 @@
+{# BILL-AFFAIRES-PAIEMENTS : filtre du suivi des affaires (liens GET) #}<div class="chips quickperiods aff-filtre" role="group" aria-label="Affaires à afficher" id="affairesFiltre">
+<a class="btnlink{% if aff=='en_cours' %} active{% endif %}" href="/?tab=mandates&amp;aff=en_cours"{% if aff=='en_cours' %} aria-current="true"{% endif %}>Affaires en cours ({{dash_projects|length}})</a>
+<a class="btnlink{% if aff=='cloturees' %} active{% endif %}" href="/?tab=mandates&amp;aff=cloturees"{% if aff=='cloturees' %} aria-current="true"{% endif %}>Affaires clôturées ({{closed_affaires|length}})</a>
+<a class="btnlink{% if aff=='toutes' %} active{% endif %}" href="/?tab=mandates&amp;aff=toutes"{% if aff=='toutes' %} aria-current="true"{% endif %}>Toutes</a></div>
+<p class="hint">Une affaire terminée (par exemple STC GEM) se clôture ici : elle ne s'affiche plus en première page, mais reste consultable avec « Affaires clôturées ».</p>

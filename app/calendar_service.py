@@ -12,6 +12,7 @@ from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
 from app import billing_rules as rules
 from app import credit_service as credits
+from app import affaires_paiements as ap
 
 DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "donnees_calendrier")
 CENT = Decimal("0.01")
@@ -299,7 +300,9 @@ def _derniere_facture(c, pid):
 def chiffres_mandats(c, aujourdhui):
     """Par mandat actif : travail non facturé (CHF HT, jamais négatif), dernière facture, jours depuis, consommation du bon de commande."""
     out = []
+    suivi = ap.enabled()      # drapeau allumé : une affaire clôturée n'a plus ni position ni alerte de bon de commande
     for p in c.execute("SELECT * FROM projects WHERE active=1 ORDER BY name"):
+        if suivi and ap.affaire_closed(p): continue
         pos = rules.contract(c, p)
         taux = Decimal(str(p["rate"] or 0))
         non_fact = (Decimal(str(max(pos["unbilled_days"], 0))) * taux).quantize(CENT, ROUND_HALF_UP)
@@ -363,13 +366,25 @@ def alertes(c, aujourdhui, cfg):
             out.append({"code": "brouillon", "portee": "mandat", "niveau": "warn", "titre": f"Brouillon ancien ({(aujourdhui - cree).days} jours) — {d['project']}",
                         "detail": f"période {rules.fr_date(d['period_from'])} → {rules.fr_date(d['period_to'])}, créé le {rules.fr_date(cree.isoformat())}", "montant": None, "lien": f"/issue/{d['id']}", "cle": f"br-{d['id']}"})
     # 5) échéance de paiement atteinte (le paiement lui-même n'est pas suivi : information à vérifier sur le compte)
+    suivi = ap.enabled()
+    try: etats = {r["invoice_id"]: r for r in c.execute("SELECT invoice_id,paid,origin FROM invoice_payments")} if suivi else {}
+    except Exception: etats = {}
     for i in c.execute("SELECT i.id,i.number,i.invoice_date,i.issued_at,p.name project FROM invoices i JOIN projects p ON p.id=i.project_id WHERE i.status='issued'"):
         emise = _date_ou_none(rules.doc_date(i))
         if not emise: continue
         due = emise + timedelta(days=reg["paiement_jours"])
         if due < aujourdhui <= due + timedelta(days=60):
+            base = f"{i['project']} : facture du {rules.fr_date(emise.isoformat())}, délai de {reg['paiement_jours']} jours. "
+            lien = f"/invoice/{i['id']}.pdf"
+            if suivi:
+                e = etats.get(i["id"])
+                if e is not None and e["paid"]: continue                      # déjà payée : rien à signaler
+                if e is None or e["origin"] == ap.A_CONFIRMER: continue       # « à confirmer » : la question est déjà posée dans « À traiter » / Paiements
+                texte, lien = base + "Vous avez indiqué que cette facture n'est pas encore payée : relancer le client, ou la marquer payée dans « Paiements » dès réception.", "/paiements"
+            else:
+                texte = base + "Le paiement n'est pas suivi dans l'application : vérifier sur le compte avant de relancer."
             out.append({"code": "paiement", "portee": "mandat", "niveau": "info", "titre": f"Échéance de paiement atteinte le {rules.fr_date(due.isoformat())} — facture {i['number']}",
-                        "detail": f"{i['project']} : facture du {rules.fr_date(emise.isoformat())}, délai de {reg['paiement_jours']} jours. Le paiement n'est pas suivi dans l'application : vérifier sur le compte avant de relancer.", "montant": None, "lien": f"/invoice/{i['id']}.pdf", "cle": f"pay-{i['id']}"})
+                        "detail": texte, "montant": None, "lien": lien, "cle": f"pay-{i['id']}"})
     rang = {"err": 0, "warn": 1, "info": 2}
     return sorted(out, key=lambda a: (rang[a["niveau"]], -(a["montant"] or 0), a["titre"]))
 

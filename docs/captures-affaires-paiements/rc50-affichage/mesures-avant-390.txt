@@ -1,0 +1,26 @@
+[390/avant] instance pid 3474914
+[390/avant] DEBORDEMENT PAGE Détail, rouge non confirmé {"scrollW":390,"clientW":390} non
+[390/avant] capture D1-detail-rouge-non-confirme-panneau
+[390/avant] capture D1-detail-rouge-non-confirme-rangee
+[390/avant] MESURE rouge : champ Motif {"x":55,"w":280,"fen":390,"atteint":true,"dansFenetre":true,"dansConteneur":true,"coupeParSoi":false,"texte":"Motif (facultatif)"}
+[390/avant] MESURE rouge : bouton Confirmer le dépassement {"x":55,"w":280,"fen":390,"atteint":true,"dansFenetre":true,"dansConteneur":true,"coupeParSoi":false,"texte":"Confirmer le dépassement"}
+[390/avant] MESURE rangée Gamma : bouton Saisies {"x":56,"w":69,"fen":390,"atteint":true,"dansFenetre":true,"dansConteneur":true,"coupeParSoi":false,"texte":"Saisies"}
+[390/avant] MESURE rangée Gamma : bouton Modifier {"x":130,"w":80,"fen":390,"atteint":true,"dansFenetre":true,"dansConteneur":true,"coupeParSoi":false,"texte":"Modifier"}
+[390/avant] MESURE rangée Gamma : bouton Clôturer l'affaire {"x":216,"w":128,"fen":390,"atteint":true,"dansFenetre":true,"dansConteneur":true,"coupeParSoi":false,"texte":"Clôturer l'affaire"}
+[390/avant] DEBORDEMENT PAGE Détail, confirmé (gris) {"scrollW":390,"clientW":390} non
+[390/avant] capture D2-detail-gris-confirme-panneau
+[390/avant] capture D2-detail-gris-confirme-rangee
+[390/avant] MESURE gris : bouton Annuler la confirmation {"x":58,"w":277,"fen":390,"atteint":true,"dansFenetre":true,"dansConteneur":true,"coupeParSoi":false,"texte":"Annuler la confirmation"}
+[390/avant] MESURE rangée Gamma (gris) : bouton Saisies {"x":56,"w":69,"fen":390,"atteint":true,"dansFenetre":true,"dansConteneur":true,"coupeParSoi":false,"texte":"Saisies"}
+[390/avant] MESURE rangée Gamma (gris) : bouton Modifier {"x":130,"w":80,"fen":390,"atteint":true,"dansFenetre":true,"dansConteneur":true,"coupeParSoi":false,"texte":"Modifier"}
+[390/avant] MESURE rangée Gamma (gris) : bouton Clôturer l'affaire {"x":216,"w":128,"fen":390,"atteint":true,"dansFenetre":true,"dansConteneur":true,"coupeParSoi":false,"texte":"Clôturer l'affaire"}
+[390/avant] DEBORDEMENT PAGE Position, orange {"scrollW":390,"clientW":390} non
+[390/avant] capture P1-position-orange-non-confirme-panneau
+[390/avant] capture P1 betma
+[390/avant] MESURE orange : bouton Confirmer {"x":45,"w":303,"fen":390,"atteint":true,"dansFenetre":true,"dansConteneur":true,"coupeParSoi":false,"texte":"Confirmer"}
+[390/avant] capture P2-position-orange-confirme-panneau
+[390/avant] capture P2 betma
+[390/avant] MESURE orange confirmé : bouton Annuler {"x":49,"w":295,"fen":390,"atteint":true,"dansFenetre":true,"dansConteneur":true,"coupeParSoi":false,"texte":"Annuler la confirmation"}
+[390/avant] DEBORDEMENT PAGE Position, orange confirmé {"scrollW":390,"clientW":390} non
+[390/avant] ETAT Position [{"n":"Mandat Epsilon (fictif)","orange":false,"conf":0,"rouge":false},{"n":"Mandat Gamma (fictif)","orange":true,"conf":1,"rouge":false},{"n":"Mandat Beta (fictif)","orange":false,"conf":1,"rouge":true},{"n":"Mandat Delta (fictif)","orange":false,"conf":0,"rouge":false},{"n":"Mandat Alpha (fictif)","orange":false,"conf":0,"rouge":false}]
+[390/avant] instance arrêtée (pid 3474914 )

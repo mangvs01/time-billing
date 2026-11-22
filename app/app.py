@@ -6,7 +6,7 @@ from functools import wraps
 from werkzeug.exceptions import HTTPException
 from flask import Flask, request, redirect, render_template, flash, send_file, jsonify, session, abort, g, url_for, make_response
 # Package-qualified imports: gunicorn loads "app.app" from /app, so /app/app is not on sys.path.
-from app import pdf_layout, historical_import, import_service, invoice_service, credit_service as credits, billing_rules as rules, forecast as forecast_mod, restore_service, security, post_billing, historical_billing, invoice_checks, calendar_service as cal, invoice_lines as manual_lines, address_service as addresses, credit_lines, line_guards, db_messages
+from app import pdf_layout, historical_import, import_service, invoice_service, credit_service as credits, billing_rules as rules, forecast as forecast_mod, restore_service, security, post_billing, historical_billing, invoice_checks, calendar_service as cal, invoice_lines as manual_lines, address_service as addresses, credit_lines, line_guards, db_messages, affaires_paiements as ap, quittances, relance_pdf
 from app.rollback_service import rollback_import
 os.umask(0o077)  # RC10: every file the service creates (backups, staged imports, restore copies) is private to its owner
 # RC8: secrets from the environment only, validated at startup (fail closed); values never logged
@@ -17,7 +17,7 @@ if SEC["trust_proxy"]:
  APP.wsgi_app=ProxyFix(APP.wsgi_app,x_for=1,x_proto=1,x_host=1)
 APP.config["MAX_CONTENT_LENGTH"]=15*1024*1024
 # Calendrier : rc36 CANDIDATE (tests only; not built, not deployed) — rc35 = thème sombre (autre mission)
-VERSION="9.2-rc48"
+VERSION="9.2-rc50"
 # Optional label shown in the page title (e.g. "STAGING" on the test instance); empty in production.
 ENV_LABEL=(os.environ.get("ENV_LABEL") or "").strip()[:30]
 DB=os.environ.get("DB_PATH","/data/timebilling.db")
@@ -115,6 +115,15 @@ def ensure_number_index(c):
   return False
  c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_invoices_number_norm ON invoices(upper(trim(number))) WHERE number IS NOT NULL")
  return True
+# BILL-PERF (2026-11-20): three indexes, measured on a loaded fictitious database (docs/PERF-ECRANS.md); no data, no column, no query result changes, and the planner is free to ignore them.
+# idx_entries_project_date : every « SUM(hours) / MIN(work_date) FROM entries WHERE project_id=? » (contract position, calendar alerts, forecast: ~360 per dashboard load) was a full scan of entries.
+# idx_invoices_project_status : « WHERE project_id=? [AND status=?] » of the same position (invoices, last issued period) was a full scan of invoices.
+# idx_audit_event : the post-invoicing variance search (variance_candidates, dashboard and issue page) read the whole audit log for each issued invoice to find the few row-level entry changes.
+PERF_INDEXES=("CREATE INDEX IF NOT EXISTS idx_entries_project_date ON entries(project_id,work_date)",
+              "CREATE INDEX IF NOT EXISTS idx_invoices_project_status ON invoices(project_id,status,period_to)",
+              "CREATE INDEX IF NOT EXISTS idx_audit_event ON audit(event)")
+def ensure_perf_indexes(c):
+ for sql in PERF_INDEXES: c.execute(sql)
 def init(path=None):
  """Additive, idempotent schema migration. path: alternate DB file (restore rebuild)."""
  path=path or DB
@@ -315,6 +324,11 @@ def init(path=None):
     BEGIN SELECT RAISE(ABORT,'An issued invoice needs a number'); END;
   """)
   ensure_number_index(c)
+  ensure_perf_indexes(c)
+  ap.ensure_schema(c,ensure_column)   # BILL-AFFAIRES-PAIEMENTS: additive (3 columns of projects, 2 new tables), whatever the flag
+  # flag on: the 6-month presumption is made once (marker in settings). BILL-AP-RELECTURE (R6): on the live database only, never on the empty file a JSON restore rebuilds
+  # (init(path)): its audit line made the restore fail there (« The audit log is append-only ») during the whole launch window; the rows of that file come from the backup.
+  if ap.enabled() and path==DB: ap.backfill(c,rules.local_today(),rules.utc_now_iso())
   addresses.ensure_label_index(c)      # BILL-FA1FT (F_A1): no two addresses of one client differing only by case (skipped, with an audit note, if existing data already hold such a pair)
   credit_lines.migrate(c)   # rc38: credit notes on manual lines (table, guards, operations cap) ; BILL-FA1FT: UPDATE guards of the credited lines (F_T2)
   line_guards.migrate(c)    # BILL-FA1FT (F_T1): a draft line cannot be moved under an issued invoice by UPDATE
@@ -357,6 +371,7 @@ def login_required(fn):
 fr_num,fr_g,fr_chf=rules.fr_num,rules.fr_g,rules.fr_chf
 APP.jinja_env.filters.update(nb=fr_num,nbg=fr_g,chf=fr_chf,hm=rules.fr_hm)
 from markupsafe import Markup, escape
+@rules.memo
 def ts_html(v):
  """A3 + RC8: shown in Europe/Zurich (03.10.2026 à 15:13:26); the stored UTC value stays machine-readable in
  datetime (with its Z) and visible on hover (title « UTC … »)."""
@@ -376,6 +391,7 @@ def fr_detail(s):
  The detail itself is unchanged: the audit log of a derogation keeps the original text (decision B-1)."""
  if s is None: return ""
  return "".join(p if p.startswith("«") else _EN_NUM.sub(_swiss_token,p) for p in re.split(r"(«[^»]*»)",str(s)))
+@rules.memo
 def fr_exact(v,max_places=6):
  """B-2: a quantity with the precision the PDF prints (pdf_layout.qty_label: 2 decimals at least, up to 6 when the stored value has them),
  in the screen format. Never rounded below what will be printed. max_places=4 gives the printed precision of a unit rate (pdf_layout.rate_money)."""
@@ -383,6 +399,7 @@ def fr_exact(v,max_places=6):
  d=Decimal(str(v)).quantize(Decimal(1).scaleb(-max_places),ROUND_HALF_UP).normalize()
  e=d.as_tuple().exponent
  return fr_num(d,max(2,-e) if e<0 else 2)
+@rules.memo
 def fr_days2(v):
  """B-2: management figure in days, 2 decimals; the exact value (up to 6 decimals) in a tooltip when the 2 decimals hide digits."""
  if v is None or v=="": return ""
@@ -531,6 +548,12 @@ def login():
       c.execute("INSERT INTO settings(key,value,updated_at) VALUES(?,?,CURRENT_TIMESTAMP) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=CURRENT_TIMESTAMP",(sv.REMINDER_KEY,now_))
       c.execute("INSERT INTO audit(event,detail) VALUES(?,?)",("sauvegarde_rappel_affiche","dernière sauvegarde : "+(_lb or "aucune")))
       session["backup_popup_pending"]=True
+    # BILL-AFFAIRES-PAIEMENTS: weekly reminder of unpaid invoices (> 40 days), decided here too (login = a write; a page view writes nothing). Flag off: nothing happens.
+    # Never on the same login as the QR-bill or backup pop-up (those win, this one waits for the next login: its date is only written when it is shown).
+    if ap.enabled():
+     ap.backfill(c,rules.local_today(),now_)   # no-op once done (marker); covers a flag switched on without a restart
+     if not session.get("qr_popup_pending") and not session.get("backup_popup_pending") and ap.decide_popup(c,SEC["user"],rules.utc_now(),rules.local_today(),invoice_due_amounts(c)):
+      session["impayes_popup_pending"]=True
     return redirect(nxt)
    # neither the typed name nor the password is ever recorded
    security.record_failure(c,ip); c.execute("INSERT INTO audit(event,detail) VALUES(?,?)",("login_failed",f"ip={ip}"))
@@ -645,7 +668,23 @@ def index():
   from app import qr_bill
   qr_popup=qr_bill.setup_gaps(settings,ps) or None
  backup_popup=bool(session.pop("backup_popup_pending",None))
- return render_template("index.html",month_hours=month_hours,month_label=month_label,qr_popup=qr_popup,backup_popup=backup_popup,cnotes=cnotes,projects=ps,active=[p for p in ps if p["active"]],closed=[p for p in ps if not p["active"]],positions=positions,recent=es,invoices=ins,
+ # BILL-AFFAIRES-PAIEMENTS (flag off: every list below is simply « all », nothing is added): affaires closed leave the first page, the unpaid-invoice pop-up and its to-do lines
+ ap_on=ap.enabled(); dash_projects,closed_affaires=ap.split_affaires(ps,ap_on)
+ aff=request.args.get("aff") if request.args.get("aff") in ("en_cours","cloturees","toutes") else "en_cours"
+ mand_projects=ps if not ap_on or aff=="toutes" else (closed_affaires if aff=="cloturees" else dash_projects)
+ impayes_popup=None; pay_stats=None
+ if ap_on:
+  with db() as _c: _today,_rows=payments_context(_c)
+  _over=ap.unpaid_overdue(_rows); pay_stats={"a_confirmer":sum(1 for r in _rows if r["to_confirm"]),"retard":len(_over)}
+  if session.pop("impayes_popup_pending",None) and _over: impayes_popup=_over
+  for t_ in todo:   # a confirmed overdue credit note leaves the red level (it stays listed, in neutral)
+   if t_["kind"]=="credit" and t_["level"]=="err" and quittance_state(f"credit_echeance:{t_['n']['id']}",f"{t_['n'].get('due_on')}|{t_['n']['balance']}","str")["state"]=="confirmed": t_["level"]="todo"; t_["confirmed"]=True
+  _late_conf=sum(1 for r in _over if r["to_confirm"])   # BILL-AP-DELAI-30: an invoice both « à confirmer » and late is announced as such on BOTH lines (never « non payée » next to « payée ou non ? »)
+  if pay_stats["a_confirmer"]: todo.append(dict(kind="paiements_a_confirmer",level="todo",n=pay_stats["a_confirmer"],late=_late_conf))
+  if _over: todo.append(dict(kind="impayes",level="err",n=len(_over),oldest=_over[0],n_confirm=_late_conf))
+  todo.sort(key=lambda t:{"err":0,"todo":1,"advice":2}[t["level"]])   # stable
+ return render_template("index.html",ap_on=ap_on,dash_projects=dash_projects,closed_affaires=closed_affaires,aff=aff,mand_projects=mand_projects,impayes_popup=impayes_popup,pay_stats=pay_stats,
+  month_hours=month_hours,month_label=month_label,qr_popup=qr_popup,backup_popup=backup_popup,cnotes=cnotes,projects=ps,active=[p for p in ps if p["active"]],closed=[p for p in ps if not p["active"]],positions=positions,recent=es,invoices=ins,
   fc=fc,batches=batches,tab=tab,settings=settings,fields=rules.ISSUER_FIELDS,qr_fields=rules.ISSUER_QR_FIELDS,settings_missing=missing,treatments=rules.TREATMENTS,options=rules.OPTION_FIELDS,other_vat_modes=rules.OTHER_VAT_MODES,fonts_used=FONTS_USED,version=VERSION,env_label=ENV_LABEL,no_mandate=not ps,current_year=rules.local_today().year,
   last_backup=last_backup,backup_stale=backup_stale,has_docs=has_docs,todo=todo,
   cal_resume=cal_resume,cal_cfg=cal.reglages(settings),cal_reglages=cal.REGLAGES,cal_tva=cal.TVA_PERIODICITES,retour="settings",
@@ -891,6 +930,157 @@ def project_reopen(pid):
   if n: c.execute("INSERT INTO audit(event,detail) VALUES(?,?)",("project_reopened",f"id={pid}"))
  flash("Mandat rouvert." if n else "Mandat non clôturé.")
  return back("mandates")
+# --- BILL-AFFAIRES-PAIEMENTS (flag AFFAIRES_PAIEMENTS_ENABLED, off by default): closing an « affaire », payment follow-up, reminder of unpaid invoices, quittance of red messages ----
+def need_ap():
+ if not ap.enabled(): abort(404)
+def invoice_due_amounts(c):
+ """{issued invoice id: amount still to pay (printed total less the credit notes imputed on it)}, Decimal."""
+ lines=rules.invoice_lines_by_id(c); out={}
+ for i in c.execute("SELECT * FROM invoices WHERE status='issued'"):
+  out[i["id"]]=rules.invoice_amounts(i,lines.get(i["id"],[]))["ttc"]-credits.offsets_total_on(c,i["id"])
+ return out
+def ap_back(default="/"):
+ """Return to the page the click came from: same-site paths of this application only (never an absolute URL)."""
+ v=request.form.get("next") or ""
+ ok=bool(re.fullmatch(r"/|/paiements|/issue/\d+|/credit/\d+|/\?tab=[a-z]+(&aff=[a-z_]+)?",v))
+ return redirect(v if ok else default)
+@APP.route("/affaire/<int:pid>/cloturer",methods=["POST"])
+@login_required
+def affaire_close(pid):
+ need_ap()
+ with db() as c:
+  p=c.execute("SELECT name FROM projects WHERE id=?",(pid,)).fetchone()
+  if not p: abort(404)
+  if request.form.get("confirmer")!="1": flash("Clôture de l'affaire refusée : la confirmation n'a pas été donnée.")
+  elif ap.close_affaire(c,pid,SEC["user"],rules.utc_now_iso(),request.form.get("note","")): flash(f"Affaire « {p['name']} » clôturée. Elle ne s'affiche plus en première page ; ses saisies, ses factures et son historique restent intacts (filtre « Affaires clôturées »).")
+  else: flash("Affaire déjà clôturée : rien n'a été modifié.")
+ return ap_back("/?tab=mandates")
+@APP.route("/affaire/<int:pid>/rouvrir",methods=["POST"])
+@login_required
+def affaire_reopen(pid):
+ need_ap()
+ with db() as c:
+  if not c.execute("SELECT 1 FROM projects WHERE id=?",(pid,)).fetchone(): abort(404)
+  ok=ap.reopen_affaire(c,pid,SEC["user"])
+ flash("Affaire rouverte : elle réapparaît en première page." if ok else "Cette affaire n'était pas clôturée : rien n'a été modifié.")
+ return ap_back("/?tab=mandates")
+def payments_context(c):
+ today=rules.local_today(); rows=ap.payment_rows(c,today,invoice_due_amounts(c))
+ return today,rows
+@APP.route("/paiements")
+@login_required
+def paiements_page():
+ need_ap()
+ with db() as c:
+  today,rows=payments_context(c)   # a page view writes nothing: the 6-month presumption is made at start-up and at login
+ to_confirm=[r for r in rows if r["to_confirm"]]
+ unpaid=[r for r in rows if not r["paid"] and not r["to_confirm"]]
+ paid=[r for r in reversed(rows) if r["paid"]]
+ return render_template("paiements.html",active_tab="billing",today_iso=today.isoformat(),first=to_confirm[0] if to_confirm else None,to_confirm=to_confirm,unpaid=unpaid,paid=paid,
+                        delai_defaut=ap.DELAI_DEFAUT,count_overdue=len(ap.unpaid_overdue(rows)))
+@APP.route("/paiement/<int:iid>/delai",methods=["POST"])
+@login_required
+def paiement_delay(iid):
+ need_ap()
+ try:
+  raw=(request.form.get("delai","") or "").strip()
+  with db() as c: ap.set_delay(c,iid,raw,SEC["user"],scope_project=request.form.get("mandat")=="1")
+  flash("Délai de paiement enregistré." if raw else f"Délai effacé : le délai du mandat, à défaut {ap.DELAI_DEFAUT} jours, s'applique.")
+ except ValueError as e: flash("Délai non enregistré : "+str(e))
+ return ap_back("/paiements")
+@APP.route("/paiement/<int:iid>/payee",methods=["POST"])
+@login_required
+def paiement_paid(iid):
+ need_ap()
+ try:
+  with db() as c: ap.set_paid(c,iid,(request.form.get("paid_on") or "").strip(),SEC["user"],rules.utc_now_iso(),rules.local_today())
+  flash("Paiement enregistré.")
+ except ValueError as e: flash("Paiement non enregistré : "+str(e))
+ if request.form.get("popup")=="1": session["impayes_popup_pending"]=True   # the pop-up stays open on what is left
+ return ap_back("/paiements")
+@APP.route("/paiement/<int:iid>/pas-payee",methods=["POST"])
+@login_required
+def paiement_unpaid(iid):
+ need_ap()
+ try:
+  with db() as c: ap.set_unpaid(c,iid,SEC["user"],rules.utc_now_iso())
+  flash("Noté : cette facture n'est pas encore payée.")
+ except ValueError as e: flash("Réponse non enregistrée : "+str(e))
+ return ap_back("/paiements")
+@APP.route("/facture/<int:iid>/relance.pdf")
+@login_required
+def relance_pdf_route(iid):
+ need_ap()
+ with db() as c:
+  try: data=relance_pdf.render(c,iid,rules.local_today()); number=c.execute("SELECT number FROM invoices WHERE id=?",(iid,)).fetchone()["number"]
+  except ValueError as e: return str(e),409
+ return send_file(io.BytesIO(data),mimetype="application/pdf",as_attachment=True,download_name=f"relance-{_safe_name(number)}.pdf")
+@APP.route("/impayes/rappel-plus-tard",methods=["POST"])
+@login_required
+def impayes_snooze():
+ need_ap()
+ with db() as c:
+  ap.snooze(c,SEC["user"],rules.utc_now_iso()); c.execute("INSERT INTO audit(event,detail) VALUES(?,?)",("impayes_rappel_reporte","une semaine"))
+ flash("D'accord : le rappel des factures impayées revient dans une semaine.")
+ return ap_back("/")
+# quittance of red messages (see app/quittances.py): the value recorded is the one the SERVER computes now, never a figure sent by the browser
+def quittance_resolve(c,key):
+ """(kind, current value, label) of a quittable warning, or raises ValueError when the key is unknown or the warning no longer exists."""
+ name,_,ref=key.partition(":")
+ if not ref.isdigit(): raise ValueError("avertissement inconnu")
+ n=int(ref)
+ if name=="po_solde":
+  p=c.execute("SELECT * FROM projects WHERE id=?",(n,)).fetchone()
+  if not p: raise ValueError("mandat introuvable")
+  k=contract(c,p)
+  if not k["ordered_days"] or k["po_balance_days"]>=-1e-9: raise ValueError("il n'y a plus de dépassement à confirmer")
+  return "num",-k["po_balance_days"],"dépassement du bon de commande"
+ if name=="po_emission":
+  ctx=issue_context(c,n)
+  if not ctx["po_over"]: raise ValueError("il n'y a plus de dépassement à confirmer")
+  return "num",ctx["this_days"]-ctx["pos"]["po_balance_days"],"dépassement du bon de commande à l'émission"
+ if name=="ordre_chrono":
+  ctx=issue_context(c,n)
+  if not ctx["later_issued"]: raise ValueError("cet avertissement n'existe plus")
+  return "str",ctx["later_issued"]["number"],"émission hors ordre chronologique"
+ if name=="credit_echeance":
+  cn=c.execute("SELECT * FROM credit_notes WHERE id=? AND status='issued'",(n,)).fetchone()
+  pos=credits.position(c,cn) if cn else None
+  if not pos or not pos["overdue"]: raise ValueError("cette échéance n'est plus dépassée")
+  return "str",f"{pos['due_on']}|{pos['balance']}","échéance de la note de crédit dépassée"
+ if name=="realise_depasse":   # orange (rule 7): realised days above the days ordered; same receipt as the red messages
+  p=c.execute("SELECT p.*,COALESCE((SELECT SUM(hours) FROM entries WHERE project_id=p.id),0) hours FROM projects p WHERE p.id=?",(n,)).fetchone()
+  if not p: raise ValueError("mandat introuvable")
+  k=contract(c,p); over=p["hours"]/(p["day_hours"] or 8)-k["ordered_days"]
+  if not k["ordered_days"] or over<=1e-6: raise ValueError("il n'y a plus de dépassement à confirmer")
+  return "num",over,"jours réalisés au-delà des jours commandés"
+ raise ValueError("avertissement inconnu")
+def quittance_state(key,value,kind):
+ """Jinja: state of a warning on a page. {'enabled':False} (flag off) = the message stays as it always was."""
+ if not ap.enabled(): return {"enabled":False,"state":"red","worsened":False,"conf":None}
+ if "_qmap" not in g:
+  with db() as c: g._qmap=quittances.load_all(c)
+ return dict(quittances.state(g._qmap.get(key),value,kind),enabled=True)
+APP.jinja_env.globals["quittance"]=quittance_state
+@APP.route("/quittance/confirmer",methods=["POST"])
+@login_required
+def quittance_confirm():
+ need_ap()
+ key=(request.form.get("key") or "").strip()
+ try:
+  with db() as c:
+   kind,value,label=quittance_resolve(c,key)
+   quittances.confirm(c,key,kind,value,label,request.form.get("reason",""),SEC["user"],rules.utc_now_iso())
+  flash(f"Confirmé : {label}. Le message passe en gris ; il redevient rouge si la situation s'aggrave.")
+ except ValueError as e: flash("Confirmation non enregistrée : "+str(e))
+ return ap_back("/")
+@APP.route("/quittance/annuler",methods=["POST"])
+@login_required
+def quittance_cancel():
+ need_ap()
+ with db() as c: ok=quittances.cancel(c,(request.form.get("key") or "").strip(),SEC["user"])
+ flash("Confirmation annulée : le message redevient rouge." if ok else "Aucune confirmation à annuler.")
+ return ap_back("/")
 def active_project(c,pid):
  p=c.execute("SELECT * FROM projects WHERE id=?",(pid,)).fetchone()
  if not p: raise ValueError("projet inconnu")
@@ -1663,7 +1853,9 @@ def invoice_delete(iid):
   released=credits.release_draft_offsets(c,iid,"brouillon de facture supprimé : imputation libérée") if st and st["status"]=="draft" else 0
   nl=c.execute("DELETE FROM invoice_lines WHERE invoice_id=? AND invoice_id IN (SELECT id FROM invoices WHERE id=? AND status='draft')",(iid,iid)).rowcount   # rc37: the manual lines go with their draft
   n=c.execute("DELETE FROM invoices WHERE id=? AND status='draft'",(iid,)).rowcount
-  if n: c.execute("INSERT INTO audit(event,detail) VALUES(?,?)",("draft_deleted",f"id={iid};number_released={st['number'] if st else None};offsets_released={released};manual_lines_deleted={nl}"))
+  if n:
+   c.execute("INSERT INTO audit(event,detail) VALUES(?,?)",("draft_deleted",f"id={iid};number_released={st['number'] if st else None};offsets_released={released};manual_lines_deleted={nl}"))
+   quittances.forget_draft(c,iid,SEC["user"])   # BILL-AP-RELECTURE (R2): its confirmed warnings go with the draft (the id is reused by the next draft); nothing is written when it has none
   c.execute("COMMIT")
  except Exception:
   c.execute("ROLLBACK"); raise
