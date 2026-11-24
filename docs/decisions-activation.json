@@ -1,0 +1,155 @@
+{
+  "slug": "fin-annee-activation",
+  "titre": "Fin d'année : les 6 décisions avant l'allumage",
+  "decision": "Vous tranchez six points (copies de secours, calendrier, valeur d'une heure, relecture par la fiduciaire) puis vous dites si on peut allumer « Fin d'année » dans Time Billing.",
+  "contexte": [
+    "« Fin d'année » est terminé et vérifié sur une année fictive complète : tous les chiffres comparés tombent juste, au centime. Il est pour l'instant ÉTEINT : personne ne le voit et votre facturation n'a pas changé d'un octet.",
+    "Il estime le bénéfice de la société, l'impôt à mettre de côté et l'argent qui restera sur le compte UBS. Ce sont des estimations, jamais une taxation officielle.",
+    "Il garde vos mouvements bancaires dans un fichier à part de la facturation. D'où les deux premières questions : comment ce fichier est-il mis en copie de secours ?",
+    "Chaque carte propose d'abord la solution que je recommande. Vos réponses sont enregistrées tout de suite et vous pouvez les changer plus tard.",
+    "Rien n'est modifié sur le serveur tant que vous n'avez pas donné le feu vert final (dernière carte). Éteindre « Fin d'année » ensuite reste possible à tout moment, sans perte pour la facturation."
+  ],
+  "cartes": [
+    {
+      "id": "copie-distante",
+      "titre": "1. Copie de secours hors du serveur",
+      "phrase": "Voulez-vous que vos mouvements bancaires de « Fin d'année » soient aussi envoyés dans la copie de secours qui part déjà hors du serveur (OneDrive), pour les retrouver si le serveur est perdu ?",
+      "note": "Le fichier est brouillé (chiffré) avant de quitter le serveur : personne d'autre ne peut le lire. Un point reste à confirmer par la personne qui gère le serveur : le disque du serveur est-il chiffré lui aussi ? Si ce n'est pas le cas, la recommandation devient « non » pour ce fichier.",
+      "choix": [
+        {
+          "id": "oui-chiffree",
+          "label": "Oui, l'envoyer chiffrée (recommandé)",
+          "aide": "À condition que la personne qui gère le serveur confirme que son disque est chiffré. Sans cette confirmation, on ne l'envoie pas.",
+          "verdict": "ok",
+          "pri": true
+        },
+        {
+          "id": "non",
+          "label": "Non, rien hors du serveur",
+          "aide": "Vous gardez seulement le téléchargement à la main de la sauvegarde « Fin d'année » sur votre ordinateur. Une panne du serveur perdrait les relevés importés si vous ne l'avez pas téléchargée.",
+          "verdict": "ok"
+        },
+        {
+          "id": "verifier-disque",
+          "label": "D'abord faire vérifier le disque du serveur",
+          "aide": "Je ne change rien ; vous redécidez quand la réponse est connue.",
+          "verdict": "ko",
+          "commentaire_requis": false
+        }
+      ]
+    },
+    {
+      "id": "copie-quotidienne",
+      "titre": "2. Copie de secours de chaque nuit",
+      "phrase": "Autorisez-vous qu'on modifie le petit programme de la copie quotidienne pour qu'il copie aussi le fichier de « Fin d'année », en plus de votre facturation ?",
+      "note": "Sans cette modification, la copie de chaque nuit ne protège que la facturation : une panne de disque perdrait les relevés importés. La modification est écrite sur le papier, pas appliquée. Elle sera faite par la personne qui gère le serveur, qui devra ensuite ré-approuver le programme. Les copies gardent des données bancaires 30 jours (puis une par mois pendant 12 mois).",
+      "choix": [
+        {
+          "id": "oui-modifier",
+          "label": "Oui, modifier la copie quotidienne (recommandé)",
+          "aide": "Le fichier de « Fin d'année » est copié chaque nuit à part, avec les mêmes contrôles que la facturation.",
+          "verdict": "ok",
+          "pri": true
+        },
+        {
+          "id": "non-modifier",
+          "label": "Non, ne pas toucher à ce programme",
+          "aide": "Vous comptez alors sur le téléchargement manuel de la sauvegarde « Fin d'année », à refaire après chaque gros import.",
+          "verdict": "ok"
+        }
+      ]
+    },
+    {
+      "id": "montants-calendrier",
+      "titre": "3. Montants d'impôt dans votre calendrier",
+      "phrase": "Quand vous notez un paiement d'impôt prévu (par exemple un acompte de 2 000 CHF le 15 décembre), voulez-vous que le montant apparaisse dans le calendrier branché sur votre téléphone, ou seulement la date ?",
+      "note": "Aujourd'hui le montant s'y affiche. Si vous préférez que seule la date apparaisse, je retire le montant avant l'allumage. Ce calendrier n'est visible que quand vous êtes connecté ; mais une fois branché sur un téléphone ou un agenda, le montant s'y retrouve aussi.",
+      "choix": [
+        {
+          "id": "dates-seulement",
+          "label": "Seulement la date (recommandé)",
+          "aide": "Un montant d'impôt n'a pas à traîner dans un agenda ; il reste lisible dans l'écran Trésorerie.",
+          "verdict": "ok",
+          "pri": true
+        },
+        {
+          "id": "avec-montants",
+          "label": "Date et montant",
+          "aide": "Pratique pour avoir l'information sous les yeux. Je ne change rien.",
+          "verdict": "ok"
+        }
+      ]
+    },
+    {
+      "id": "cout-horaire",
+      "titre": "4. Valeur d'une heure travaillée mais pas encore facturée",
+      "phrase": "Au bilan, les heures déjà faites mais pas encore facturées peuvent compter pour une petite valeur, ou pour zéro. Que choisissez-vous ?",
+      "note": "Zéro est la solution prudente : le bilan ne montre aucun bénéfice qui n'existe pas encore. Une valeur plus haute (par exemple 90 CHF de l'heure) fait monter le bénéfice affiché et donc l'impôt estimé. La bonne méthode dépend de la comptabilité de la fiduciaire. Vous pourrez changer cette valeur plus tard dans l'écran Grand livre.",
+      "choix": [
+        {
+          "id": "zero",
+          "label": "Zéro, par prudence (recommandé)",
+          "aide": "On attend la méthode de la fiduciaire avant de mettre une valeur.",
+          "verdict": "ok",
+          "pri": true
+        },
+        {
+          "id": "montant",
+          "label": "Je donne un montant par heure",
+          "aide": "Indiquez le montant en francs dans la case qui s'ouvre.",
+          "verdict": "ok",
+          "commentaire_requis": true
+        },
+        {
+          "id": "demander-fiduciaire",
+          "label": "Demander d'abord à la fiduciaire",
+          "aide": "La valeur reste à zéro en attendant sa réponse.",
+          "verdict": "ok"
+        }
+      ]
+    },
+    {
+      "id": "fiduciaire",
+      "titre": "5. Relecture par la fiduciaire",
+      "phrase": "Voulez-vous faire relire par votre fiduciaire les règles d'impôt intégrées (taux, plafonds, seuil de TVA) avant de vous fier aux chiffres d'impôt ?",
+      "note": "Ces règles ont été écrites sans accès à Internet et sans avis de taxation réel : chacune est marquée « à vérifier » à l'écran, et rien n'y est présenté comme définitif. Si vous dites oui, vous lui enverrez aussi le fichier Excel de « Fin d'année » : il reprend vos libellés bancaires tels quels, donc par le canal sûr habituel de la fiduciaire, pas par un courriel ordinaire.",
+      "choix": [
+        {
+          "id": "oui-relecture",
+          "label": "Oui, avant de me fier aux chiffres d'impôt (recommandé)",
+          "aide": "Vous pouvez allumer avant : les chiffres s'affichent en attendant avec la mention « à vérifier ».",
+          "verdict": "ok",
+          "pri": true
+        },
+        {
+          "id": "plus-tard",
+          "label": "Pas maintenant, je regarde d'abord les écrans",
+          "aide": "Les chiffres d'impôt restent des estimations non relues ; l'écran le répète.",
+          "verdict": "ok"
+        }
+      ]
+    },
+    {
+      "id": "activation",
+      "titre": "6. Allumer « Fin d'année »",
+      "phrase": "Donnez-vous le feu vert pour allumer « Fin d'année » dans Time Billing, une fois les cinq points précédents réglés ?",
+      "note": "L'allumage se fait par la procédure habituelle de mise à jour, avec une copie fraîche de la facturation avant. Le premier vrai relevé UBS que vous importerez (un seul mois récent) servira de test : je n'ai jamais vu un vrai fichier UBS. S'il est refusé, on ne touche à rien sur le serveur et j'ajuste le programme. Retour arrière à tout moment : éteindre l'interrupteur, la facturation redevient exactement celle d'avant.",
+      "choix": [
+        {
+          "id": "go",
+          "label": "Oui, allumer dès que les points 1 à 5 sont réglés (recommandé)",
+          "aide": "Je prépare la marche à suivre pour la personne qui gère le serveur.",
+          "verdict": "ok",
+          "pri": true
+        },
+        {
+          "id": "pas-encore",
+          "label": "Pas encore",
+          "aide": "Dites-moi ce qui vous retient : rien n'est allumé en attendant.",
+          "verdict": "ko",
+          "commentaire_requis": true
+        }
+      ]
+    }
+  ]
+}

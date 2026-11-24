@@ -17,7 +17,7 @@ if SEC["trust_proxy"]:
  APP.wsgi_app=ProxyFix(APP.wsgi_app,x_for=1,x_proto=1,x_host=1)
 APP.config["MAX_CONTENT_LENGTH"]=15*1024*1024
 # Calendrier : rc36 CANDIDATE (tests only; not built, not deployed) — rc35 = thème sombre (autre mission)
-VERSION="9.2-rc50"
+VERSION="9.2-rc51"
 # Optional label shown in the page title (e.g. "STAGING" on the test instance); empty in production.
 ENV_LABEL=(os.environ.get("ENV_LABEL") or "").strip()[:30]
 DB=os.environ.get("DB_PATH","/data/timebilling.db")
@@ -343,6 +343,8 @@ def init(path=None):
   c.execute("ROLLBACK"); raise
  finally: c.close()
 init()
+# Fin d'année (lot F0) : éteint par défaut (FIN_ANNEE_ENABLED) ; base séparée fin-annee.db ; même garde d'accès que le reste (login_required, défini plus bas)
+from app.fin_annee import web as fin_web
 def log(e,d):
  with db() as c:c.execute("INSERT INTO audit(event,detail) VALUES(?,?)",(e,str(d)))
 SESSION_MAX_HOURS=24  # absolute lifetime of a web session, whatever its sliding cookie lifetime
@@ -694,6 +696,14 @@ def index():
 # --- calendrier (candidat rc36) : lecture seule des données existantes ; seules écritures : réglages cal_* et jeton d'abonnement (table settings, aucune migration) ----
 CAL_TOKEN_KEY="cal_ics_token_sha256"
 CAL_TOKEN_RE=re.compile(r"^[A-Za-z0-9_-]{43}$")
+def cal_fin_annee(debut,fin):
+ """Échéances fiscales saisies dans Fin d'année (lot F6) pour le calendrier : [] drapeau éteint (aucun fichier touché), base absente ou illisible. Lecture seule, ne lève jamais."""
+ try:
+  if not fin_web.enabled(): return []
+  from app.fin_annee import db_path as fin_db_path
+  from app.fin_annee.tresorerie import calendrier as fin_cal
+  return fin_cal.evenements(fin_db_path(DB),debut,fin)
+ except Exception: return []
 def cal_page(nouveau_lien=None):
  today=rules.local_today(); y,mo=cal.mois_valide(request.args.get("mois"),today)
  premier=date(y,mo,1); suivant=cal.ajouter_mois(premier,1); precedent=cal.ajouter_mois(premier,-1)
@@ -701,8 +711,8 @@ def cal_page(nouveau_lien=None):
   settings=rules.get_settings(c); cfg=cal.reglages(settings)
   try:
    donnees=cal.charger(); erreur=""
-   mois_ev=cal.agenda(c,donnees,cfg,premier,suivant-timedelta(days=1))
-   prochains=cal.agenda(c,donnees,cfg,today,today+timedelta(days=30))
+   mois_ev=cal.agenda(c,donnees,cfg,premier,suivant-timedelta(days=1),extra=cal_fin_annee(premier,suivant-timedelta(days=1)))
+   prochains=cal.agenda(c,donnees,cfg,today,today+timedelta(days=30),extra=cal_fin_annee(today,today+timedelta(days=30)))
    revoir=cal.a_revoir(donnees,today)
   except cal.CalendarDataError as e: erreur=str(e); mois_ev=prochains=[]; revoir=[]
   alertes=cal.alertes(c,today,cfg)
@@ -713,6 +723,10 @@ def cal_page(nouveau_lien=None):
   semaines=cal.grille_mois(y,mo,mois_ev,today),annee=y,mois=mo,mois_nom=("janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre")[mo-1],
   precedent=precedent.strftime("%Y-%m"),suivant=suivant.strftime("%Y-%m"),courant=today.strftime("%Y-%m"),today=today,debut_mois=premier,cal_cfg=cfg,cal_reglages=cal.REGLAGES,cal_tva=cal.TVA_PERIODICITES,
   retour="calendrier",jeton_actif=bool(settings.get(CAL_TOKEN_KEY)),nouveau_lien=nouveau_lien,genres=cal.GENRES,statuts=cal.STATUTS,active_tab="calendrier")
+FIN_ENSURE=fin_web.register(APP,login_required,lambda: DB,VERSION,ENV_LABEL)
+if fin_web.enabled():   # drapeau allumé : la base séparée est migrée au démarrage ; un échec ne doit jamais empêcher la facturation de démarrer (l'écran le signale)
+ try: FIN_ENSURE()
+ except Exception: pass
 @APP.route("/calendrier")
 @login_required
 def calendrier(): return cal_page()
@@ -723,7 +737,7 @@ def calendrier_ics():
  today=rules.local_today()
  with db() as c:
   cfg=cal.reglages(rules.get_settings(c))
-  try: ev=cal.agenda(c,cal.charger(),cfg,today-timedelta(days=90),today+timedelta(days=730))
+  try: ev=cal.agenda(c,cal.charger(),cfg,today-timedelta(days=90),today+timedelta(days=730),extra=cal_fin_annee(today-timedelta(days=90),today+timedelta(days=730)))
   except cal.CalendarDataError as e: return _texte_erreur("Calendrier indisponible : "+str(e),500)
  r=make_response(cal.ics(ev,rules.utc_now().replace(tzinfo=timezone.utc)))
  r.headers["Content-Type"]="text/calendar; charset=utf-8"; r.headers["Content-Disposition"]='attachment; filename="time-billing-calendrier.ics"'

@@ -1,0 +1,32 @@
+<style id="finNavCss">.subnav{display:flex;flex-wrap:wrap;gap:6px 10px;margin:0 0 14px;font-size:14px}.subnav a{padding:6px 12px;border-radius:99px;text-decoration:none;background:var(--titanium);color:var(--ink-2)}.subnav a.active{background:var(--blue-soft);color:var(--blue);font-weight:600}#finResume{margin:0 0 6px}#finResume .kpi{padding:14px 16px}.k-sub{font-size:12px;color:var(--ink-3)}details>summary{cursor:pointer;color:var(--blue);margin:6px 0}/* BFA-AIDE : aide contextuelle repliée « À quoi sert cet écran ? » (details/summary natifs : clavier Entrée/Espace sans script) */
+.fa-aide{margin:0 0 14px;border:1px solid rgba(128,128,128,.35);border-radius:10px;padding:2px 14px;background:transparent}.fa-aide>summary{font-weight:600;margin:8px 0}.fa-aide>summary:focus-visible{outline:2px solid var(--blue);outline-offset:3px;border-radius:4px}.fa-aide>p{margin:4px 0 10px;max-width:70ch;line-height:1.5}
+@media (max-width:760px){ #finResume{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+/* BFA-MOBILE : passage téléphone et accessibilité de tous les écrans Fin d'année (aucun calcul touché).
+   1) chiffres alignés à droite en chiffres tabulaires (colonnes .num posées dans les gabarits) ; 2) cibles tactiles >= 44 px ; 3) en-têtes de tableaux conservés pour les lecteurs d'écran en mode « cartes » ; 4) menu Fin d'année sur une ligne qui défile. */
+body:has(#finNav) td.num,body:has(#finNav) th.num{text-align:right;font-variant-numeric:tabular-nums}
+@media (max-width:760px),(pointer:coarse){
+body:has(#finNav) .skip{display:inline-flex;align-items:center;min-height:44px}
+body:has(#finNav) .pagebar a.back{min-height:44px;padding-inline:16px}
+body:has(#finNav) .subnav a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px}
+body:has(#finNav) main button,body:has(#finNav) main a.btn,body:has(#finNav) main .btnlink,body:has(#finNav) main input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]),body:has(#finNav) main select{min-height:44px}
+body:has(#finNav) main input[type=file]{min-height:44px;padding-block:9px}
+body:has(#finNav) main details>summary{display:list-item;min-height:44px;padding:11px 0;margin:0}
+body:has(#finNav) .fa-ctls a,body:has(#finNav) .fa-ctls b{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0 8px}
+body:has(#finNav) .fa-ctls{display:flex;flex-wrap:wrap;align-items:center;gap:0 4px}
+}
+@media (max-width:760px){
+body:has(#finNav) .subnav{position:relative;flex-wrap:nowrap;overflow-x:auto;gap:8px;padding-bottom:4px;scroll-snap-type:x proximity;overscroll-behavior-x:contain}
+body:has(#finNav) .subnav a{flex:none;scroll-snap-align:center;white-space:nowrap}
+/* texte long (expressions des règles, libellés) : passe à la ligne au lieu d'être coupé dans la carte */
+body:has(#finNav) table.cards td{overflow-wrap:break-word;word-break:normal;min-width:0}
+/* chiffres des cartes : taille adaptée pour tenir dans la carte à deux colonnes (une seule colonne sous 340 px) */
+body:has(#finNav) .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+body:has(#finNav) .kpi .k-value{white-space:nowrap;font-size:clamp(15px,4.9vw,21px)}
+@media (max-width:340px){body:has(#finNav) .kpis{grid-template-columns:minmax(0,1fr)}}
+body:has(#finNav) .kpi.primary .k-value{font-size:30px}
+/* l'en-tête de colonne reste dans l'arbre d'accessibilité (lecteur d'écran) mais n'est plus dessiné : chaque cellule porte déjà son libellé visible (data-label) */
+body:has(#finNav) table.cards tr:first-child{display:block;position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;background:none;box-shadow:none}
+body:has(#finNav) table.cards tr:first-child th{display:block}
+}
+</style>
+{% set qa = ('?annee=' ~ request.args.get('annee')) if (request.args.get('annee') or '').isdigit() and (request.args.get('annee')|length)==4 else '' %}<nav class="subnav" aria-label="Fin d'année" id="finNav"><a href="/fin-annee/vue-ensemble{{ qa }}" {% if request.path=='/fin-annee/vue-ensemble' %}class="active" aria-current="page"{% endif %}>Vue d'ensemble</a><a href="/fin-annee" {% if request.path=='/fin-annee' %}class="active" aria-current="page"{% endif %}>Relevés UBS</a><a href="/fin-annee/paiements" {% if request.path=='/fin-annee/paiements' %}class="active" aria-current="page"{% endif %}>Paiements et factures</a><a href="/fin-annee/comptes" {% if request.path=='/fin-annee/comptes' %}class="active" aria-current="page"{% endif %}>Plan comptable</a><a href="/fin-annee/grand-livre{{ qa }}" {% if request.path=='/fin-annee/grand-livre' %}class="active" aria-current="page"{% endif %}>Grand livre</a><a href="/fin-annee/impot{{ qa }}" {% if request.path=='/fin-annee/impot' %}class="active" aria-current="page"{% endif %}>Impôt</a><a href="/fin-annee/tresorerie" {% if request.path=='/fin-annee/tresorerie' %}class="active" aria-current="page"{% endif %}>Trésorerie</a><a href="/fin-annee/et-si{{ qa }}" {% if request.path=='/fin-annee/et-si' %}class="active" aria-current="page"{% endif %}>Et si ?</a></nav><script nonce="{{csp_nonce}}">(function(){var a=document.querySelector("#finNav a.active");if(a&&a.scrollIntoView&&window.matchMedia("(max-width:760px)").matches){var n=a.parentNode;n.scrollLeft=Math.max(0,a.offsetLeft-(n.clientWidth-a.offsetWidth)/2)}})()</script>

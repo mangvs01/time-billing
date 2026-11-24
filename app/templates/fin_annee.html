@@ -1,0 +1,34 @@
+{% extends "_page.html" %}{% block title %}Fin d'année{% endblock %}{% block body %}
+<h1>Fin d'année</h1>
+{% include "_fin_annee_nav.html" %}{% with aide_cle='releves' %}{% include "_fin_annee_aide.html" %}{% endwith %}
+<section class="panel" id="finAnnee"><p><b>Fin d'année : estimer le bénéfice, l'impôt et la trésorerie de la société.</b> Tout part des relevés du compte UBS et des factures de l'application : <a href="/fin-annee/vue-ensemble">la Vue d'ensemble</a> résume où en est l'exercice, les autres onglets détaillent chaque étape.</p>
+<p class="hint">Ces chiffres sont des estimations, pas une taxation : la comptabilité officielle et la déclaration restent celles de la fiduciaire. La facturation (numéros, TVA, PDF, contrôles) n'est pas touchée. Mode d'emploi : « Guide du propriétaire » (GUIDE-FIN-ANNEE).</p>
+{% if erreur %}<p class="warnbox" id="finErreur"><b>Base indisponible.</b> {{erreur}}</p>{% elif not imports %}<p class="hint" id="finEtat">Espace de stockage prêt. Aucune donnée importée.</p>{% else %}<p class="hint" id="finEtat">Espace de stockage prêt. {{nb_mouvements}} mouvement{{'s' if nb_mouvements>1 else ''}} importé{{'s' if nb_mouvements>1 else ''}} au total.</p>{% endif %}</section>
+
+{% if not erreur %}
+<section class="panel" id="releves"><h2>Relevés UBS</h2>
+<p class="hint">Déposez ici le relevé de votre compte UBS. Il est lu, contrôlé, puis les mouvements sont enregistrés ; <b>le fichier lui-même n'est pas conservé</b> et rien ne quitte ce serveur. Pour obtenir le relevé dans l'e-banking UBS : voir le guide du propriétaire, section « Importer un relevé ».</p>
+
+<h3 style="font-size:14px;margin:14px 0 6px">1. Compte attendu</h3>
+{% if compte_fin %}<p id="compteEtat">Compte UBS attendu : IBAN se terminant par <b>…{{compte_fin}}</b>. Un relevé d'un autre compte est refusé.</p>{% else %}<p class="warnbox" id="compteEtat">Aucun compte n'est encore indiqué : il faut le faire avant le premier import.</p>{% endif %}
+<form class="fields" method="post" action="/fin-annee/releves/compte"><div class="field wide"><label for="ibanAttendu">{{ 'Changer le compte attendu (IBAN)' if compte_fin else 'IBAN du compte UBS' }}</label><input id="ibanAttendu" name="iban" autocomplete="off" inputmode="text" placeholder="CH.. .... .... .... ....." maxlength="40" required><div class="hint">Seuls les 4 derniers caractères sont conservés pour l'affichage ; le reste ne sert qu'à reconnaître le compte.</div></div><button class="secondary wide">Enregistrer le compte</button></form>
+
+<h3 style="font-size:14px;margin:18px 0 6px">2. Déposer un relevé</h3>
+<form class="fields" method="post" action="/fin-annee/releves/importer" enctype="multipart/form-data"><div class="field wide"><label for="fichierReleve">Fichier du relevé (.xml camt.053 conseillé, ou .csv de l'e-banking UBS)</label><input id="fichierReleve" type="file" name="releve" accept=".xml,.csv,.txt" required><div class="hint">10 Mo au plus. Déposer deux fois le même fichier n'ajoute rien.</div></div><button class="wide">Lire et importer le relevé</button></form>
+
+{% if resultat %}<div id="finResultat" aria-live="polite" style="margin-top:14px">
+{% if resultat.statut=='importe' %}<div class="msg"><b>Relevé importé.</b><br>{{resultat.nb_lus}} mouvement{{'s' if resultat.nb_lus>1 else ''}} lu{{'s' if resultat.nb_lus>1 else ''}} : <b>{{resultat.nb_nouveaux}} nouveau{{'x' if resultat.nb_nouveaux>1 else ''}}</b>, {{resultat.nb_doublons}} déjà connu{{'s' if resultat.nb_doublons>1 else ''}} (ignoré{{'s' if resultat.nb_doublons>1 else ''}}){% if resultat.nb_ignorees %}, {{resultat.nb_ignorees}} ligne{{'s' if resultat.nb_ignorees>1 else ''}} de détail ou non comptabilisée{{'s' if resultat.nb_ignorees>1 else ''}} laissée{{'s' if resultat.nb_ignorees>1 else ''}} de côté{% endif %}.
+{% if resultat.controle=='ok' %}<br>Soldes : ouverture {{resultat.ouverture|centimes|chf}} + mouvements = clôture {{resultat.cloture|centimes|chf}} → <b>cohérent au centime</b>.{% else %}<br><b>Soldes non vérifiés</b> : le fichier ne donne pas les soldes d'ouverture et de clôture, le total n'a donc pas pu être contrôlé.{% endif %}
+{% for a in resultat.avertissements %}<br><small>Remarque : {{ a|avert_import }}</small>{% endfor %}</div>
+{% elif resultat.statut=='deja_importe' %}<div class="msg"><b>Ce fichier avait déjà été importé.</b> Rien n'a été ajouté (0 nouveau mouvement).</div>
+{% else %}<div class="warnbox"><b>Relevé refusé : rien n'a été enregistré.</b><ul>{% for code,n,texte in resultat.rejets %}<li>{{texte}}{% if n>1 %} ({{n}} fois){% endif %} <small>code : {{code}}</small></li>{% endfor %}</ul><small>Le fichier n'a pas été conservé. Les détails de vos données ne sont jamais repris dans ce message.</small></div>{% endif %}</div>{% endif %}
+
+<h3 style="font-size:14px;margin:18px 0 6px">3. Relevés déjà importés</h3>
+{% if imports %}<div class="tablewrap"><table class="cards" id="listeImports"><tr><th scope="col">Période</th><th scope="col">Format</th><th scope="col" class="num">Mouvements</th><th scope="col" class="num">Déjà connus</th><th scope="col">Soldes</th><th scope="col">Importé le</th><th scope="col"><span class="vh">Action</span></th></tr>
+{% for i in imports %}<tr><td class="nw" data-label="Période">{{i.periode_debut|d}} → {{i.periode_fin|d}}</td><td data-label="Format">{{ 'camt.053' if i.format=='camt053' else 'CSV UBS' }}</td><td class="num nw" data-label="Mouvements">{{i.nb_nouveaux}}</td><td class="num nw" data-label="Déjà connus">{{i.nb_doublons}}</td><td data-label="Soldes">{% if i.controle=='ok' %}<span class="badge b-issued">cohérent</span><br><small>{{i.solde_ouverture|centimes|chf}} → {{i.solde_cloture|centimes|chf}}</small>{% else %}<span class="badge b-draft">non vérifié</span>{% endif %}</td><td class="nw" data-label="Importé le">{{i.importe_le|replace('Z','')|ts}}</td><td data-label="Action"><form method="post" action="/fin-annee/releves/{{i.id}}/supprimer" data-confirm="Supprimer ce relevé et ses {{i.nb_nouveaux}} mouvements ? Le fichier d'origine n'est pas conservé : il faudra le redéposer pour le retrouver."><button class="secondary">Supprimer</button></form></td></tr>{% endfor %}</table></div>
+{% else %}<p class="hint">Aucun relevé importé pour le moment.</p>{% endif %}
+</section>
+<h3 style="font-size:14px;margin:18px 0 6px">4. Sauvegarde des données de Fin d'année</h3>
+<p class="hint">La sauvegarde JSON habituelle de l'application (Paramètres) ne contient <b>que la facturation</b> : les relevés de banque sont dans une base séparée. <a href="/fin-annee/sauvegarde.json" id="lienSauvegarde">Télécharger la sauvegarde Fin d'année (JSON)</a> — le fichier contient vos mouvements bancaires : gardez-le comme un relevé de banque.</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,83 @@
+{% extends "_page.html" %}{% block title %}Et si ? — Fin d'année{% endblock %}{% block body %}
+{% macro M(v) %}{% if v is none %}<i class="hint">à calculer</i>{% else %}{{ v|centimes|chf }}{% endif %}{% endmacro %}
+{% macro EST() %}<span class="badge b-draft" title="Estimation calculée par le programme, à confirmer par la fiduciaire">Estimation</span>{% endmacro %}
+<style>#etsiResume{margin:0 0 6px}#etsiResume .kpi{padding:14px 16px}.etsi-fiche{margin:10px 0;border:1px solid rgba(128,128,128,.35);border-radius:10px;padding:4px 12px;background:transparent}.etsi-fiche>summary{font-weight:600;font-size:15px;margin:8px 0}.etsi-res{margin:12px 0 4px;padding:10px 12px;border-left:4px solid #b45309;background:rgba(180,83,9,.10);border-radius:6px}.etsi-res h4{margin:2px 0 6px;font-size:15px}.neg{color:var(--err,#b42318);font-weight:600}@media (max-width:760px){ #etsiResume{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}</style>
+<h1>Fin d'année</h1>
+{% include "_fin_annee_nav.html" %}{% with aide_cle='et_si' %}{% include "_fin_annee_aide.html" %}{% endwith %}
+<section class="panel" id="etsi"><h2>Et si ? Essayer une idée sans rien changer</h2>
+<p class="warnbox" id="etsiBandeau"><b>{{ phrase }}</b> Ici, vous essayez une idée (un rachat de caisse de pension, un achat, un report de facture…) et le programme recalcule le bénéfice, l'impôt de la société et le compte UBS « comme si ». <b>Rien n'est écrit dans vos chiffres réels</b> : ni le grand livre, ni les factures, ni les relevés. Aucune TVA n'est comptée (la société n'y est pas assujettie).</p>
+{% if erreur %}<p class="warnbox" id="etsiErreur"><b>Écran indisponible.</b> {{erreur}}</p>
+{% else %}{% set t = ctx.t %}{% set d = utilisees %}
+<p class="hint fa-ctls"><a href="/fin-annee/et-si?annee={{annee-1}}">← Exercice {{annee-1}}</a> · <b>Exercice {{annee}}</b> · <a href="/fin-annee/et-si?annee={{annee+1}}">Exercice {{annee+1}} →</a></p>
+<ul class="controles" id="etsiAlertes" style="list-style:none;padding:0;margin:0 0 10px">
+{% if d.statut_global != 'confirme' %}<li style="margin:4px 0"><span class="badge b-draft">À regarder</span> Les plafonds, taux et durées utilisés ici (fichier de données, tout en bas) <b>n'ont pas encore été relus par la fiduciaire</b> : statut « à vérifier ». Ce que vous saisissez passe avant.</li>{% endif %}
+{% if not ctx.impot_calculable %}<li style="margin:4px 0"><span class="badge b-draft">À regarder</span> L'impôt de la société n'est pas encore calculable : les lignes « impôt » resteront « à calculer ». Voir « Ce qui manque » ci-dessous.</li>{% endif %}
+{% if not ctx.tres %}<li style="margin:4px 0"><span class="badge b-draft">À regarder</span> Aucune prévision de compte UBS (relevé manquant) : les lignes « compte UBS » resteront « à calculer ».</li>{% endif %}
+</ul>
+
+<h3 style="font-size:14px;margin:12px 0 6px" id="situation">Votre situation aujourd'hui (sans aucune idée essayée)</h3>
+<div class="kpis" id="etsiResume">
+<div class="kpi primary"><span class="k-label">Bénéfice {{annee}} avant impôt {{ EST() }}</span><span class="k-value" id="etsiBenefice">{{ M(ctx.avant_impot) }}</span><span class="k-sub">grand livre prévisionnel</span></div>
+<div class="kpi"><span class="k-label">Impôt de la société {{ EST() }}</span><span class="k-value" id="etsiImpot">{{ M(ctx.impot_base) }}</span><span class="k-sub">page Impôt</span></div>
+<div class="kpi"><span class="k-label">Compte UBS au {{ ctx.fin|d }}, normal {{ EST() }}</span><span class="k-value" id="etsiTreso">{{ M(ctx.tres.normal_fin if ctx.tres else none) }}</span><span class="k-sub">page Trésorerie</span></div>
+<div class="kpi"><span class="k-label">Point bas, prudent {{ EST() }}</span><span class="k-value" id="etsiBas">{{ M(ctx.tres.bas_prudent.solde if ctx.tres else none) }}</span><span class="k-sub">page Trésorerie</span></div>
+</div>
+
+<h3 style="font-size:14px;margin:18px 0 6px" id="manquants">Ce qui manque pour chiffrer plus juste</h3>
+{% if manquants %}<ul class="hint" id="listeManquants">{% for m in manquants %}<li>{% if m.lien %}<a href="{{ m.lien }}">{{ m.texte }}</a>{% else %}{{ m.texte }}{% endif %}</li>{% endfor %}</ul>
+<p class="hint">Tant qu'une donnée manque, la ligne concernée reste « à calculer » : le programme ne met jamais zéro à sa place.</p>
+{% else %}<p class="hint" id="listeManquants">Rien ne manque pour la situation de départ. Chaque fiche dit ce qu'il lui faut en plus.</p>{% endif %}
+
+<h3 style="font-size:14px;margin:18px 0 6px" id="fiches">Les idées à essayer</h3>
+{% for k, titre in fiches.items() %}{% set ouvert = (fiche == k) %}
+<details class="etsi-fiche" id="fiche-{{k}}" {% if ouvert %}open{% endif %}><summary>{{ loop.index }}. {{ titre }}</summary>
+<form class="fields" method="post" action="/fin-annee/et-si#fiche-{{k}}" id="form-{{k}}" autocomplete="off">
+<input type="hidden" name="annee" value="{{annee}}"><input type="hidden" name="fiche" value="{{k}}">
+{% for c in champs[k] %}<div class="field {{ 'wide' if c.genre == 'choix' and c.options|length > 2 }}"><label for="{{k}}_{{c.nom}}">{{ c.libelle }}{% if c.niveau == 'obligatoire' %} <abbr title="obligatoire">*</abbr>{% endif %}</label>
+{% if c.genre == 'choix' %}<select id="{{k}}_{{c.nom}}" name="{{c.nom}}"><option value="">— à choisir —</option>{% for v, l in c.options %}<option value="{{v}}" {% if ouvert and valeurs.get(c.nom) == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+{% elif c.genre == 'date' %}<input id="{{k}}_{{c.nom}}" type="date" name="{{c.nom}}" value="{{ valeurs.get(c.nom, '') if ouvert }}">
+{% else %}<input id="{{k}}_{{c.nom}}" name="{{c.nom}}" inputmode="decimal" autocomplete="off" value="{{ valeurs.get(c.nom, '') if ouvert }}">{% endif %}
+{% if c.aide %}<small class="k-sub">{{ c.aide }}</small>{% endif %}{% if ouvert and sim and sim.erreurs.get(c.nom) %}<small class="neg" role="alert">{{ sim.erreurs[c.nom] }}</small>{% endif %}</div>{% endfor %}
+<button class="wide" id="calc-{{k}}">Calculer « et si ? »</button></form>
+{% if ouvert and sim %}{% set r = sim.resultat %}
+{% if sim.erreurs %}<p class="warnbox" id="etsiRefus"><b>Calcul refusé.</b> Corrigez les champs signalés ci-dessus ; rien n'a été calculé ni enregistré.</p>
+{% else %}<div class="etsi-res" id="etsiResultat"><h4>Résultat : {{ r.titre }} {{ EST() }}</h4>
+<p class="hint" id="etsiPhrase"><b>{{ r.phrase }}</b> Le programme n'a rien modifié dans vos chiffres : ci-dessous, « après » est une simulation.</p>
+{% for e in r.erreurs %}<p class="warnbox"><b>À corriger.</b> {{ e }}</p>{% endfor %}
+{% if not r.variantes and not r.erreurs %}<p class="warnbox" id="etsiVide"><b>Pas encore de résultat.</b> Remplissez au moins : {% for m in r.manquants %}{{ m|lower if not loop.first else m }}{{ ', ' if not loop.last }}{% endfor %}.</p>{% endif %}
+{% if r.manquants and r.variantes %}<p class="hint" id="etsiManquantsFiche"><b>Pour un chiffre complet, il manque :</b> {% for m in r.manquants %}{{ m }}{{ ' ; ' if not loop.last }}{% endfor %}. Les lignes concernées sont « à calculer ».</p>{% endif %}
+{% for v in r.variantes %}<h5 style="margin:12px 0 4px;font-size:14px">{{ v.titre }}</h5><p class="hint">{{ v.intro }}</p>
+<div class="tablewrap"><table class="cards etsi-table"><tr><th scope="col">Société</th><th scope="col" class="num">Avant</th><th scope="col" class="num">Après</th><th scope="col" class="num">Écart</th></tr>
+{% for l in v.lignes %}<tr><td data-label="Société">{{ l.libelle }}{% if l.note %}<br><small class="k-sub">{{ l.note }}</small>{% endif %}</td><td class="num nw" data-label="Avant">{{ M(l.avant) }}</td><td class="num nw" data-label="Après">{{ M(l.apres) }}</td>
+<td class="num nw {% if l.avant is not none and l.apres is not none and l.apres < l.avant %}neg{% endif %}" data-label="Écart">{% if l.avant is none or l.apres is none %}<i class="hint">à calculer</i>{% elif l.apres == l.avant %}aucun{% else %}{{ (l.apres - l.avant)|centimes|chf }}{% endif %}</td></tr>{% endfor %}</table></div>
+{% if v.prive %}<div class="tablewrap"><table class="cards etsi-prive"><tr><th scope="col">Pour vous, personnellement</th><th scope="col" class="num">Montant</th></tr>
+{% for l in v.prive %}<tr><td data-label="Ligne">{{ l.libelle }}{% if l.note %}<br><small class="k-sub">{{ l.note }}</small>{% endif %}</td><td class="num nw" data-label="Montant">{{ M(l.valeur) }}</td></tr>{% endfor %}</table></div>{% endif %}
+{% endfor %}
+{% if r.comparaison %}<p class="hint" id="etsiComparaison"><b>Comparaison.</b> {{ r.comparaison.texte }}</p>{% endif %}
+{% if r.avertissements %}<h5 style="margin:12px 0 4px;font-size:14px">À savoir avant de décider</h5><ul class="hint" id="etsiAvertissements">{% for a in r.avertissements %}<li>{{ a }}</li>{% endfor %}</ul>{% endif %}
+{% if r.variantes %}<form method="post" action="/fin-annee/et-si/enregistrer" class="fields" id="formGarder"><input type="hidden" name="annee" value="{{annee}}"><input type="hidden" name="fiche" value="{{k}}">
+{% for c in champs[k] %}{% if valeurs.get(c.nom) %}<input type="hidden" name="{{c.nom}}" value="{{ valeurs.get(c.nom) }}">{% endif %}{% endfor %}
+<div class="field wide"><label for="nomScenario">Garder ces saisies pour y revenir (seules vos saisies sont conservées, pas le résultat)</label><input id="nomScenario" name="nom" maxlength="80" placeholder="Nom du scénario, par exemple « Rachat 20 000 »" required></div><button class="secondary wide">Garder ce scénario</button></form>{% endif %}
+</div>{% endif %}{% endif %}
+</details>{% endfor %}
+
+<h3 style="font-size:14px;margin:18px 0 6px" id="scenarios">Vos scénarios gardés</h3>
+{% if scenarios %}<div class="tablewrap"><table class="cards" id="tableScenarios"><tr><th scope="col">Nom</th><th scope="col">Idée</th><th scope="col">Exercice</th><th scope="col"><span class="vh">Actions</span></th></tr>
+{% for s in scenarios %}<tr><td data-label="Nom">{{ s.nom }}</td><td data-label="Idée">{{ fiches[s.fiche] }}</td><td data-label="Exercice">{{ s.annee }}</td><td data-label="Actions"><form method="post" action="/fin-annee/et-si#fiche-{{s.fiche}}" class="inline"><input type="hidden" name="annee" value="{{s.annee}}"><input type="hidden" name="fiche" value="{{s.fiche}}">{% for n, v in s.parametres|dictsort %}<input type="hidden" name="{{n}}" value="{{v}}">{% endfor %}<button class="secondary">Recalculer</button></form>
+<form method="post" action="/fin-annee/et-si/{{s.id}}/supprimer" class="inline" data-confirm="Supprimer ce scénario ? Vos chiffres réels ne changent pas."><input type="hidden" name="annee" value="{{annee}}"><button class="secondary">Supprimer</button></form></td></tr>{% endfor %}</table></div>
+<p class="hint">Un scénario gardé ne contient que ce que vous avez saisi ; il est recalculé avec les chiffres du moment, donc ses résultats changent si vos relevés ou vos taux changent.</p>
+{% else %}<p class="hint" id="aucunScenario">Aucun scénario gardé.</p>{% endif %}
+
+<h3 style="font-size:14px;margin:18px 0 6px" id="donnees">Données utilisées par les fiches</h3>
+<p class="hint">{{ d.avertissement }} Statut global : <b>{{ 'confirmé' if d.statut_global == 'confirme' else 'à vérifier' }}</b>.</p>
+<details><summary>Voir chaque donnée, sa source et son statut</summary>
+<div class="tablewrap"><table class="cards" id="tableDonnees"><tr><th scope="col">Donnée</th><th scope="col" class="num">Valeur</th><th scope="col">Source</th><th scope="col">Statut</th></tr>
+{% for l in d.lignes %}<tr><td data-label="Donnée">{{ l.libelle }}</td><td class="num nw" data-label="Valeur">{{ l.valeur|string|replace('.', ',') }} {{ l.unite }}</td><td data-label="Source">{{ l.source }}</td><td data-label="Statut"><span class="badge b-draft">{{ 'confirmé' if l.statut == 'confirme' else 'à vérifier' }}</span></td></tr>{% endfor %}</table></div></details>
+
+<h3 style="font-size:14px;margin:18px 0 6px">Ce que cette page ne fait pas</h3>
+<ul class="hint"><li>Elle ne remplace ni votre fiduciaire ni un avis de taxation : <b>{{ phrase }}</b></li>
+<li>Elle ne propose jamais de déplacer un produit d'un exercice à l'autre pour réduire le bénéfice, d'antidater une facture ni d'acheter « pour l'impôt ».</li>
+<li>Elle ne classe pas les idées entre elles : elle chiffre ce que vous essayez, avec les données que vous avez saisies.</li></ul>
+{% endif %}
+</section>
+{% endblock %}

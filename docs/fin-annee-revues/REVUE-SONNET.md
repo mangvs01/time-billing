@@ -1,0 +1,29 @@
+# Revue indépendante n° 2 — sous-agent « sonnet » (lecture seule)
+
+Même brief que `REVUE-OPUS.md`, sans voir l'avis de l'autre relecteur. Périmètre explicite du relecteur : F4 à F7 (règles de rapprochement F1/F2 non auditées en détail). Constats repris du rapport rendu (condensés, rien de retiré). Traitement : voir `SYNTHESE.md`.
+
+| # | Axe | Gravité | Constat (lieu) |
+|---|---|---|---|
+| R1 | 1-2 | **Bloquant** | Les factures déjà payées avant le premier relevé sont projetées comme des encaissements futurs (`grandlivre/service.py:216-220`, `tresorerie/service.py:136-141`). Exécuté : facture de 6 500 du 01.03, premier relevé le 01.10 → « encaissement attendu » le 01.12 ; seul signal : l'alerte « le premier relevé commence… » du grand livre ; rien en trésorerie, Et si ?, impôt. Sur une vraie base, toutes les anciennes factures gonflent le compte prévu. |
+| R2 | 1-2 | Important | Paiements reçus pas rapprochés comptés deux fois (1099 et encaissement prévu de la facture). Exécuté sur le jeu F2 : 7 800 de surévaluation à fin décembre ; aucun gabarit Trésorerie / Et si ? / Grand livre ne parle de rapprochement. |
+| R3 | 1 | Important | Un paiement partiellement rapproché va entièrement au compte d'attente alors que le prévu retire la part rapprochée (`grandlivre/service.py:190-191`). Exécuté : 2 000 sur 3 000 → débiteurs surévalués de 2 000, 1099 négatif de 2 000. |
+| R4 | 1 | Important | Rien n'empêche de classer un encaissement en produit (3400) : +4 800 de produits sans contrôle (`comptabilite/service.py:255-279`) ; classer en 1020 (la banque elle-même) est accepté. |
+| R5 | 2 | Important | Charge d'impôt déjà en 8900 : bénéfice « avant impôt » du grand livre ≠ page Impôt, écart exact = la charge (`grandlivre/service.py:266-279`). Exécuté : 30 283,34 contre 30 133,34. |
+| R6 | 2 | Important | La trésorerie compte deux fois les acomptes annoncés ; un solde estimé nul est traité comme inconnu. Exécuté : 5 000 + 5 151,94 de sorties contre 5 151,94 de reste à payer. |
+| R7 | 1-2 | Important (lecture) | Le capital propre additionne tous les comptes 28xx/29xx, donc le 2850 (compte courant de l'actionnaire, une dette). |
+| R8 | 2 | Important (lecture) | Récurrences du grand livre cherchées dans l'année affichée seulement ; la trésorerie les cherche sur tout l'historique. Aucune charge annuelle détectable ; janvier-février sans charges projetées. |
+| R9 | 2 | Important | Trois pages peuvent donner trois soldes UBS différents ; la « Vue d'ensemble » du plan (§ 1.1) n'existe pas. Sans ces écarts, les deux concordent (41 493,67 exécuté). |
+| R10 | 2 | Mineur | Exercice passé ou futur : travaux en cours et carnet calculés avec la date du jour. |
+| R11 | 2 | Mineur | Dans « Et si ? », la trésorerie « après » ignore la baisse d'impôt simulée quand une échéance « solde » estimée est dans l'horizon (`simulateur/service.py:61`). Exécuté. |
+| R12 | 3 | Mineur | Un réglage avec un chiffre non ASCII (`²`) provoque `ValueError` → page 500 (`tresorerie/service.py:58`). Exécuté ; aucune fuite. |
+| R13 | 3 | Mineur | Commentaire « le fichier déposé n'est écrit nulle part » inexact au-delà de 500 Ko (`web.py:64`) ; `/tmp` doit être privé. |
+| R14 | 3 | Remarque | L'IBAN « jamais stocké » l'est sous forme d'un SHA-256 sans sel : retrouvable par force brute (préfixe connu + 4 derniers chiffres) ; l'IBAN figure déjà sur les factures QR, gravité faible, mais l'affirmation du plan est excessive. |
+| R15 | 3-4 | Mineur | Le simulateur envoie ses saisies privées en GET (historique, journaux d'un proxy éventuel). |
+| R16 | 3 | Remarque | Le fichier `/calendrier.ics` téléchargeable (connecté) contient les montants des échéances fiscales ; le plan § 5.5 disait « pas d'abonnement .ics pour les montants ». |
+| R17 | 4 | Important | Les marqueurs n'ont pas le même sens selon les écrans (Impôt [S]/[E], Grand livre Réel/Prévu, Et si ? Estimation) ; le taux fédéral porte [S] (badge vert) alors que sa donnée est « à vérifier ». |
+| R18 | 4 | Mineur | Libellés trompeurs : « Aujourd'hui (au {date du relevé}) » ; le menu perd le paramètre `annee` ; jargon non expliqué (partie double, compte d'attente, ducroire, impôts courus, numéros de compte) ; « Compte UBS au 28.02.2027 » sous un exercice 2026 sans le dire. |
+| R19 | 4 | Remarque | Les acomptes d'impôt détectés comptent par défaut, même s'ils concernent l'année précédente, tant qu'on ne clique pas « Ne concerne pas cet exercice ». |
+| R20 | 4 | Remarques | Le seuil de 100 000 CHF (TVA) que le propriétaire a demandé de surveiller n'est surveillé nulle part ; montants Excel en `float` (plan : « jamais de flottant ») ; URI `file:%s?mode=ro` sans échappement de `?`, `#`, `%` ; `compta.initialiser` prend un `BEGIN IMMEDIATE` à chaque consultation ; le bouton « supprimer toutes les données bancaires » du plan § 5.7 n'existe pas. |
+
+**Trouvé juste** : drapeau éteint = 404 sur les 44 routes en GET et POST sans connexion, aucun fichier créé ; drapeau allumé sans connexion = 302 partout, POST d'origine externe = 403 ; SQL paramétré, aucun `|safe` ni script en ligne ; export : libellés neutralisés (`= + - @ \t \r`) ; XML sûr ; journal en codes ; facturation inchangée (SHA-256) après contexte et simulations ; partie double équilibrée (27-29 écritures), bilan équilibré, signes d'ouverture corrects ; formules d'impôt vérifiées à la main (75 000, 8,5 %, 12 %, capital 200 000 à 1 ‰ → 12 925,31) ; écriture 8900/2300 seulement si le calcul est complet ; simulateur n'écrit rien (comptage des lignes) ; report de facture : bénéfice et impôt inchangés ; 14 pages + export chargés sans erreur à cinq dates figées (28.02.2026, 29.02.2028, 31.12.2026, 01.01.2027, 19.11.2026), base vide, années 2000/2025/2100.
+**Non vérifié** : vrai relevé UBS ; exactitude fiscale réelle ; journaux Caddy ; R7, R8, R10 par lecture seule ; suite non relancée ; rendu visuel ; charge et concurrence Gunicorn.

@@ -1,0 +1,57 @@
+{
+ "format": "csv",
+ "compte": "ubs",
+ "devise": "CHF",
+ "commentaire": "À CONFIRMER SUR UN VRAI RELEVÉ UBS : écrit d'après la documentation publique de l'export CSV de l'e-banking UBS (préambule « clé;valeur », colonnes Date de comptabilisation / Débit / Crédit / Solde / Description1-3). Aucun fichier réel n'a été vu. Séparateur ; ou , essayé automatiquement ; colonnes facultatives : date de valeur, monnaie, sous-montant, solde.",
+ "encodage": "utf-8-sig",
+ "separateur": ";",
+ "entete_auto": true,
+ "colonnes": {
+  "date": "Booking date",
+  "valeur": "Value date",
+  "devise": "Currency",
+  "debit": "Debit",
+  "credit": "Credit",
+  "sous_montant": "Individual amount",
+  "solde": "Balance",
+  "libelle": [
+   "Description1",
+   "Description2",
+   "Description3"
+  ]
+ },
+ "format_date": [
+  "%Y-%m-%d",
+  "%d.%m.%Y",
+  "%d.%m.%y"
+ ],
+ "decimal": ".",
+ "debit_signe_libre": true,
+ "preambule": {
+  "iban": [
+   "IBAN"
+  ],
+  "solde_ouverture": [
+   "Opening balance"
+  ],
+  "solde_cloture": [
+   "Closing balance"
+  ],
+  "devise": [
+   "Valuation in"
+  ],
+  "periode_debut": [
+   "From"
+  ],
+  "periode_fin": [
+   "Until",
+   "To"
+  ]
+ },
+ "colonnes_optionnelles": [
+  "valeur",
+  "devise",
+  "sous_montant",
+  "solde"
+ ]
+}

@@ -1,0 +1,16 @@
+﻿Account number:;0230 00777771.M1
+IBAN:;CH37 0023 0000 0007 7777 1
+From:;2026-10-01
+Until:;2026-10-31
+Opening balance:;41250.00
+Closing balance:;55037.00
+Valuation in:;CHF
+Number of transactions in this period:;6
+
+Trade date;Trade time;Booking date;Value date;Currency;Amount;Individual amount;Balance;Transaction no.;Description1;Description2;Description3;Footnotes;
+2026-10-31;;2026-10-31;2026-10-31;CHF;-15.00;;55037.00;FICT-0006;Frais de tenue de compte fictifs;;;;
+2026-10-20;;2026-10-20;2026-10-20;CHF;3200.00;;55052.00;FICT-0005;Paiement client fictif 2;;;;
+2026-10-12;;2026-10-12;2026-10-12;CHF;-49.00;;51852.00;FICT-0004;Achat carte débit Café Imaginaire;;;;
+2026-10-12;;2026-10-12;2026-10-12;CHF;-49.00;;51901.00;FICT-0003;Achat carte débit Café Imaginaire;;;;
+2026-10-05;;2026-10-05;2026-10-05;CHF;-1800.00;;51950.00;FICT-0002;Loyer bureau fictif octobre;;;;
+2026-10-02;;2026-10-02;2026-10-02;CHF;12500.00;;53750.00;FICT-0001;Client Fictif SA;;;;

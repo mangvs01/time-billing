@@ -1,0 +1,73 @@
+{
+ "version": 1,
+ "statut_global": "a_verifier",
+ "revu_le": null,
+ "revu_par": null,
+ "avertissement": "Ces plafonds, taux et durées sont recopiés de mémoire ; aucun n'a été confronté à Fedlex, à l'office fédéral des assurances sociales ni à l'administration fiscale. Ils changent d'une année à l'autre : statut « a_verifier » tant que la fiduciaire ne les a pas relus. Toute valeur saisie dans la fiche passe avant celle de ce fichier.",
+ "parametres": [
+  {
+   "id": "pilier3a.plafond_petit",
+   "libelle": "3e pilier A : plafond annuel pour une personne affiliée à une caisse de pension (« petit 3a »), en francs, année de référence 2025",
+   "valeur": "7258",
+   "unite": "CHF",
+   "source": "Ordonnance sur les déductions admises fiscalement pour les cotisations versées à des formes reconnues de prévoyance (OPP 3), art. 7 al. 1 let. a. Montant indexé chaque année : à confronter à la valeur de l'année en cours.",
+   "statut": "a_verifier"
+  },
+  {
+   "id": "pilier3a.plafond_grand_max",
+   "libelle": "3e pilier A : plafond annuel maximal pour une personne non affiliée à une caisse de pension (« grand 3a »), en francs, année de référence 2025",
+   "valeur": "36288",
+   "unite": "CHF",
+   "source": "OPP 3, art. 7 al. 1 let. b (20 % du revenu net de l'activité lucrative, au plus huit fois le plafond du petit 3a). Montant indexé chaque année : à confronter à la valeur de l'année en cours.",
+   "statut": "a_verifier"
+  },
+  {
+   "id": "pilier3a.grand_pourcentage",
+   "libelle": "3e pilier A sans caisse de pension : part du revenu net de l'activité lucrative déductible",
+   "valeur": "20",
+   "unite": "pour cent",
+   "source": "OPP 3, art. 7 al. 1 let. b. À confronter à Fedlex.",
+   "statut": "a_verifier"
+  },
+  {
+   "id": "lpp.blocage_retrait_capital_annees",
+   "libelle": "Rachat dans la caisse de pension : nombre d'années pendant lesquelles les prestations qui en découlent ne peuvent pas être retirées en capital",
+   "valeur": "3",
+   "unite": "années",
+   "source": "Loi fédérale sur la prévoyance professionnelle (LPP, RS 831.40), art. 79b al. 3. À confronter à Fedlex et au règlement de la caisse.",
+   "statut": "a_verifier"
+  },
+  {
+   "id": "dividende.impot_anticipe",
+   "libelle": "Impôt anticipé retenu sur un dividende (imputable ou remboursable au bénéficiaire qui déclare le dividende)",
+   "valeur": "35",
+   "unite": "pour cent",
+   "source": "Loi fédérale sur l'impôt anticipé (LIA, RS 642.21), art. 13 al. 1 let. a. À confronter à Fedlex.",
+   "statut": "a_verifier"
+  },
+  {
+   "id": "amortissement.informatique",
+   "libelle": "Matériel informatique : taux d'amortissement annuel admis (méthode dégressive, sur la valeur comptable)",
+   "valeur": "40",
+   "unite": "pour cent",
+   "source": "Notice de l'Administration fédérale des contributions sur les amortissements des immobilisations de l'entreprise commerciale (LIFD art. 62) ; à confronter à la version en vigueur et à la pratique de l'administration fiscale genevoise.",
+   "statut": "a_verifier"
+  },
+  {
+   "id": "amortissement.mobilier",
+   "libelle": "Mobilier et installations : taux d'amortissement annuel admis (méthode dégressive, sur la valeur comptable)",
+   "valeur": "25",
+   "unite": "pour cent",
+   "source": "Notice de l'Administration fédérale des contributions sur les amortissements (LIFD art. 62) ; à confronter à la version en vigueur et à la pratique de l'administration fiscale genevoise.",
+   "statut": "a_verifier"
+  },
+  {
+   "id": "amortissement.vehicules",
+   "libelle": "Véhicules : taux d'amortissement annuel admis (méthode dégressive, sur la valeur comptable)",
+   "valeur": "40",
+   "unite": "pour cent",
+   "source": "Notice de l'Administration fédérale des contributions sur les amortissements (LIFD art. 62) ; à confronter à la version en vigueur et à la pratique de l'administration fiscale genevoise.",
+   "statut": "a_verifier"
+  }
+ ]
+}

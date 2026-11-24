@@ -1,0 +1,276 @@
+{
+ "version": 1,
+ "date_revue": "2026-11-19",
+ "statut": "a_verifier",
+ "source": "Structure inspirée du plan comptable général PME suisse (Käfer, éd. Veb.ch / SKV) et de la structure minimale des art. 959a (bilan) et 959b (compte de résultat) du Code des obligations. Numéros écrits de mémoire, jamais confrontés à l'ouvrage.",
+ "avertissement": "Numérotation INDICATIVE, à faire confirmer par la fiduciaire (qui a probablement son propre plan : voir l'import du plan de la fiduciaire).",
+ "nature_par_classe": {
+  "1": "actif",
+  "2": "passif",
+  "3": "produit",
+  "4": "charge",
+  "5": "charge",
+  "6": "charge",
+  "7": "mixte",
+  "8": "mixte",
+  "9": "cloture"
+ },
+ "comptes": [
+  {
+   "numero": "1000",
+   "libelle": "Caisse"
+  },
+  {
+   "numero": "1020",
+   "libelle": "Banque (compte UBS de la société)"
+  },
+  {
+   "numero": "1100",
+   "libelle": "Créances résultant de ventes et de prestations de services (débiteurs)"
+  },
+  {
+   "numero": "1109",
+   "libelle": "Ducroire (correction de valeur sur créances)"
+  },
+  {
+   "numero": "1170",
+   "libelle": "Impôt préalable TVA sur matériel et prestations",
+   "utilise": 0,
+   "note": "Société non assujettie à la TVA (réponse du propriétaire, 18/11/2026) : compte conservé pour la structure, aucune règle ni écriture ne l'alimente."
+  },
+  {
+   "numero": "1176",
+   "libelle": "Impôt anticipé (créance)"
+  },
+  {
+   "numero": "1280",
+   "libelle": "Prestations de services non facturées (travaux en cours)",
+   "note": "Valorisation au coût (CO 960c) : traité au lot F4."
+  },
+  {
+   "numero": "1300",
+   "libelle": "Actifs de régularisation (charges payées d'avance, produits à recevoir)"
+  },
+  {
+   "numero": "1500",
+   "libelle": "Machines et appareils"
+  },
+  {
+   "numero": "1510",
+   "libelle": "Mobilier et installations"
+  },
+  {
+   "numero": "1520",
+   "libelle": "Machines de bureau et informatique"
+  },
+  {
+   "numero": "1530",
+   "libelle": "Véhicules"
+  },
+  {
+   "numero": "2000",
+   "libelle": "Dettes résultant d'achats et de prestations de services (créanciers)"
+  },
+  {
+   "numero": "2200",
+   "libelle": "TVA due",
+   "utilise": 0,
+   "note": "Société non assujettie à la TVA (réponse du propriétaire, 18/11/2026) : compte conservé pour la structure, aucune règle ni écriture ne l'alimente."
+  },
+  {
+   "numero": "2206",
+   "libelle": "Impôt anticipé dû"
+  },
+  {
+   "numero": "2208",
+   "libelle": "Impôts directs à payer (acomptes et solde d'impôt)",
+   "note": "Les virements vers l'administration fiscale sont proposés ici, à confirmer (jamais classés seuls)."
+  },
+  {
+   "numero": "2210",
+   "libelle": "Autres dettes à court terme"
+  },
+  {
+   "numero": "2261",
+   "libelle": "Dividendes à payer"
+  },
+  {
+   "numero": "2270",
+   "libelle": "Assurances sociales et institutions de prévoyance (dettes)"
+  },
+  {
+   "numero": "2300",
+   "libelle": "Passifs de régularisation et provisions à court terme (impôts courus)"
+  },
+  {
+   "numero": "2400",
+   "libelle": "Dettes financières à long terme"
+  },
+  {
+   "numero": "2600",
+   "libelle": "Provisions à long terme"
+  },
+  {
+   "numero": "2800",
+   "libelle": "Capital-actions / capital social"
+  },
+  {
+   "numero": "2850",
+   "libelle": "Compte courant de l'actionnaire / opérations privées",
+   "note": "Virements vers ou depuis le propriétaire : proposés ici, à confirmer (salaire, dividende, remboursement, prêt : conséquences fiscales différentes)."
+  },
+  {
+   "numero": "2900",
+   "libelle": "Réserves légales issues du capital"
+  },
+  {
+   "numero": "2950",
+   "libelle": "Réserves légales issues du bénéfice"
+  },
+  {
+   "numero": "2970",
+   "libelle": "Bénéfice ou perte reporté"
+  },
+  {
+   "numero": "2979",
+   "libelle": "Bénéfice ou perte de l'exercice"
+  },
+  {
+   "numero": "3400",
+   "libelle": "Produits des prestations de services (honoraires)"
+  },
+  {
+   "numero": "3600",
+   "libelle": "Autres produits d'exploitation"
+  },
+  {
+   "numero": "3800",
+   "libelle": "Réductions de produits (rabais, pertes sur débiteurs)"
+  },
+  {
+   "numero": "3900",
+   "libelle": "Variation des prestations de services non facturées"
+  },
+  {
+   "numero": "4000",
+   "libelle": "Charges de matériel"
+  },
+  {
+   "numero": "4400",
+   "libelle": "Prestations de tiers (sous-traitance)"
+  },
+  {
+   "numero": "5000",
+   "libelle": "Salaires"
+  },
+  {
+   "numero": "5700",
+   "libelle": "Charges sociales AVS / AI / APG / AC"
+  },
+  {
+   "numero": "5720",
+   "libelle": "Prévoyance professionnelle (LPP)"
+  },
+  {
+   "numero": "5730",
+   "libelle": "Assurance-accidents (LAA)"
+  },
+  {
+   "numero": "5810",
+   "libelle": "Formation et perfectionnement"
+  },
+  {
+   "numero": "5820",
+   "libelle": "Remboursements de frais au personnel"
+  },
+  {
+   "numero": "5800",
+   "libelle": "Autres charges de personnel"
+  },
+  {
+   "numero": "6000",
+   "libelle": "Loyer"
+  },
+  {
+   "numero": "6100",
+   "libelle": "Entretien et réparations"
+  },
+  {
+   "numero": "6200",
+   "libelle": "Véhicules et transports"
+  },
+  {
+   "numero": "6300",
+   "libelle": "Assurances-choses, droits, taxes, autorisations"
+  },
+  {
+   "numero": "6400",
+   "libelle": "Énergie et élimination des déchets"
+  },
+  {
+   "numero": "6500",
+   "libelle": "Frais d'administration"
+  },
+  {
+   "numero": "6510",
+   "libelle": "Télécommunications"
+  },
+  {
+   "numero": "6530",
+   "libelle": "Comptabilité, révision, conseil, frais juridiques"
+  },
+  {
+   "numero": "6570",
+   "libelle": "Informatique (licences, hébergement, abonnements)"
+  },
+  {
+   "numero": "6600",
+   "libelle": "Publicité et marketing"
+  },
+  {
+   "numero": "6640",
+   "libelle": "Frais de voyage et de représentation"
+  },
+  {
+   "numero": "6700",
+   "libelle": "Autres charges d'exploitation"
+  },
+  {
+   "numero": "6800",
+   "libelle": "Amortissements"
+  },
+  {
+   "numero": "6900",
+   "libelle": "Charges financières (intérêts débiteurs)"
+  },
+  {
+   "numero": "6940",
+   "libelle": "Frais bancaires"
+  },
+  {
+   "numero": "6950",
+   "libelle": "Produits financiers (intérêts créanciers)"
+  },
+  {
+   "numero": "8000",
+   "libelle": "Charges hors exploitation"
+  },
+  {
+   "numero": "8100",
+   "libelle": "Produits hors exploitation"
+  },
+  {
+   "numero": "8500",
+   "libelle": "Charges et produits exceptionnels"
+  },
+  {
+   "numero": "8900",
+   "libelle": "Impôts directs",
+   "note": "Charge d'impôt de l'exercice (calculée au lot F5). Les acomptes payés ne sont PAS une charge : ils réduisent la dette (2208)."
+  },
+  {
+   "numero": "9200",
+   "libelle": "Bénéfice ou perte de l'exercice (clôture)"
+  }
+ ]
+}

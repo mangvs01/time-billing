@@ -1,0 +1,14 @@
+﻿Konto-Nr.;Bezeichnung;Kontoart;Steuer;Kontogruppe
+1000;Kasse;Aktiv;;1
+1020;Bank CHF;Aktiv;;1
+1100;Forderungen aus Lieferungen und Leistungen;Aktiv;;1
+1500;Maschinen und Apparate;Aktiv;;1
+2000;Verbindlichkeiten aus Lieferungen und Leistungen;Erfolg;;2
+2800;Aktienkapital;Erfolg;;2
+3400;Honorare;Erfolg;;3
+4000;Materialaufwand;Erfolg;;4
+5000;Löhne;Erfolg;;5
+6000;Mietaufwand;Erfolg;;6
+6510;Telefon und Internet;Erfolg;;6
+6940;Bankspesen;Erfolg;;6
+8900;Direkte Steuern;Erfolg;;8

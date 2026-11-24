@@ -1,0 +1,275 @@
+"""Schéma fin_* de la base séparée fin-annee.db : migration additive, idempotente, avec retour arrière.
+
+Versions successives (une par lot) : chacune ne fait que CRÉER des objets (jamais de ALTER/DROP sur ce qui existe) ; fin_meta garde la version appliquée.
+Retour arrière complet du lot : rollback(chemin) (supprime les objets fin_*), ou simplement éteindre le drapeau (le fichier reste, inutilisé) ou supprimer le fichier.
+Aucune table de facturation n'est touchée ici : la base de facturation n'est même pas ouverte.
+"""
+import os, sqlite3
+
+# v1 (F0) : fin_meta (version du schéma) et fin_journal (journal du module : codes et compteurs SEULEMENT, jamais un libellé, un montant, un nom ni un IBAN :
+# les colonnes n'ont pas de place pour du texte libre et les CHECK refusent tout autre contenu).
+V1 = ("""
+CREATE TABLE IF NOT EXISTS fin_meta(
+  key TEXT PRIMARY KEY CHECK(key GLOB '[a-z_]*' AND length(key)<=40),
+  value INTEGER NOT NULL)""",
+      """
+CREATE TABLE IF NOT EXISTS fin_journal(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  at TEXT NOT NULL CHECK(length(at)=20),
+  action TEXT NOT NULL CHECK(action GLOB '[a-z]*' AND action NOT GLOB '*[^a-z_]*' AND length(action)<=40),
+  compteur INTEGER,
+  empreinte TEXT CHECK(empreinte IS NULL OR (length(empreinte)=64 AND empreinte NOT GLOB '*[^0-9a-f]*')))""",
+      "CREATE TRIGGER IF NOT EXISTS fin_journal_no_update BEFORE UPDATE ON fin_journal BEGIN SELECT RAISE(ABORT,'Le journal Fin d''année est en ajout seul'); END",
+      "CREATE TRIGGER IF NOT EXISTS fin_journal_no_delete BEFORE DELETE ON fin_journal BEGIN SELECT RAISE(ABORT,'Le journal Fin d''année est en ajout seul'); END")
+# v2 (F1) : relevés UBS importés. fin_reglage = réglages en texte court (empreinte et fin de l'IBAN attendu : jamais l'IBAN complet). fin_import = un fichier lu
+# (empreinte SHA-256 UNIQUE : réimporter le même fichier ne crée rien ; le fichier lui-même n'est pas conservé). fin_mouvement = les mouvements, supprimés avec leur import.
+V2 = ("""
+CREATE TABLE IF NOT EXISTS fin_reglage(
+  cle TEXT PRIMARY KEY CHECK(cle GLOB '[a-z_]*' AND cle NOT GLOB '*[^a-z_]*' AND length(cle)<=40),
+  valeur TEXT NOT NULL CHECK(length(valeur)<=64))""",
+      """
+CREATE TABLE IF NOT EXISTS fin_import(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  sha256 TEXT NOT NULL UNIQUE CHECK(length(sha256)=64 AND sha256 NOT GLOB '*[^0-9a-f]*'),
+  format TEXT NOT NULL CHECK(format IN ('camt053','csv')),
+  version TEXT NOT NULL CHECK(length(version)<=20),
+  compte_fin TEXT NOT NULL CHECK(length(compte_fin)=4),
+  devise TEXT NOT NULL CHECK(devise='CHF'),
+  periode_debut TEXT, periode_fin TEXT,
+  solde_ouverture INTEGER, solde_cloture INTEGER,
+  controle TEXT NOT NULL CHECK(controle IN ('ok','non_verifiable')),
+  nb_lus INTEGER NOT NULL, nb_nouveaux INTEGER NOT NULL, nb_doublons INTEGER NOT NULL, nb_ignorees INTEGER NOT NULL,
+  importe_le TEXT NOT NULL CHECK(length(importe_le)=20))""",
+      """
+CREATE TABLE IF NOT EXISTS fin_mouvement(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  import_id INTEGER NOT NULL REFERENCES fin_import(id) ON DELETE CASCADE,
+  position INTEGER NOT NULL,
+  date TEXT NOT NULL, valeur TEXT NOT NULL,
+  montant_centimes INTEGER NOT NULL,
+  devise TEXT NOT NULL CHECK(devise='CHF'),
+  libelle TEXT NOT NULL, contrepartie TEXT, reference TEXT, type_reference TEXT, mode TEXT, ref_banque TEXT,
+  cle_dedup TEXT NOT NULL, rang INTEGER NOT NULL,
+  UNIQUE(cle_dedup, rang))""",
+      "CREATE INDEX IF NOT EXISTS fin_mouvement_import ON fin_mouvement(import_id)",
+      "CREATE INDEX IF NOT EXISTS fin_mouvement_date ON fin_mouvement(date)")
+# v3 (F2) : rapprochement paiements <-> factures. Une ligne = un morceau de paiement (mouvement) affecté à une facture ÉMISE (numéro et identifiant relus dans la base de
+# facturation, qui n'est jamais écrite). « annule » : le rapprochement est défait mais la trace reste (et la paire n'est plus reproposée automatiquement) ; une ligne ne se
+# modifie pas (le déclencheur ne laisse passer que actif -> annule). Supprimer un relevé supprime ses mouvements et leurs rapprochements (cascade).
+V3 = ("""
+CREATE TABLE IF NOT EXISTS fin_rapprochement(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  mouvement_id INTEGER NOT NULL REFERENCES fin_mouvement(id) ON DELETE CASCADE,
+  facture_id INTEGER NOT NULL,
+  facture_numero TEXT NOT NULL CHECK(length(facture_numero) BETWEEN 1 AND 40),
+  montant_centimes INTEGER NOT NULL CHECK(montant_centimes>0),
+  methode TEXT NOT NULL CHECK(methode IN ('reference','numero_montant','montant_client_date','groupe_partiel','manuel')),
+  par TEXT NOT NULL CHECK(par IN ('auto','humain')),
+  statut TEXT NOT NULL DEFAULT 'actif' CHECK(statut IN ('actif','annule')),
+  cree_le TEXT NOT NULL CHECK(length(cree_le)=20),
+  annule_le TEXT CHECK(annule_le IS NULL OR length(annule_le)=20),
+  CHECK((statut='actif' AND annule_le IS NULL) OR (statut='annule' AND annule_le IS NOT NULL)))""",
+      "CREATE UNIQUE INDEX IF NOT EXISTS fin_rapprochement_actif ON fin_rapprochement(mouvement_id, facture_id) WHERE statut='actif'",
+      "CREATE INDEX IF NOT EXISTS fin_rapprochement_facture ON fin_rapprochement(facture_id)",
+      """CREATE TRIGGER IF NOT EXISTS fin_rapprochement_figee BEFORE UPDATE ON fin_rapprochement
+  WHEN OLD.statut='annule' OR NEW.statut<>'annule' OR NEW.mouvement_id IS NOT OLD.mouvement_id OR NEW.facture_id IS NOT OLD.facture_id OR NEW.facture_numero IS NOT OLD.facture_numero
+    OR NEW.montant_centimes IS NOT OLD.montant_centimes OR NEW.methode IS NOT OLD.methode OR NEW.par IS NOT OLD.par OR NEW.cree_le IS NOT OLD.cree_le
+  BEGIN SELECT RAISE(ABORT,'Un rapprochement ne se modifie pas : on l''annule'); END""")
+# v4 (F3) : plan comptable, règles apprises, catégorisation des mouvements. fin_compte = le plan (PME au départ ; import du plan de la fiduciaire : numero_fiduciaire / comptes ajoutés).
+# fin_regle = règles APPRISES (acceptées par l'humain) ; les règles de base sont dans un fichier de données versionné. fin_regle_refus = propositions refusées (jamais reproposées).
+# fin_categorisation = un mouvement, un compte (ou une proposition à valider) ; source « humain » = confirmé par l'humain ; supprimée avec son mouvement (cascade).
+V4 = ("""
+CREATE TABLE IF NOT EXISTS fin_compte(
+  numero TEXT PRIMARY KEY CHECK(length(numero) BETWEEN 3 AND 12 AND numero NOT GLOB '*[^0-9.]*'),
+  libelle TEXT NOT NULL CHECK(length(libelle) BETWEEN 1 AND 160),
+  classe INTEGER NOT NULL CHECK(classe BETWEEN 1 AND 9),
+  nature TEXT NOT NULL CHECK(nature IN ('actif','passif','produit','charge','mixte','cloture')),
+  origine TEXT NOT NULL CHECK(origine IN ('pme','fiduciaire')),
+  numero_fiduciaire TEXT CHECK(numero_fiduciaire IS NULL OR (length(numero_fiduciaire) BETWEEN 3 AND 12 AND numero_fiduciaire NOT GLOB '*[^0-9.]*')),
+  libelle_fiduciaire TEXT CHECK(libelle_fiduciaire IS NULL OR length(libelle_fiduciaire)<=160),
+  utilise INTEGER NOT NULL DEFAULT 1 CHECK(utilise IN (0,1)),
+  note TEXT CHECK(note IS NULL OR length(note)<=300))""",
+      """
+CREATE TABLE IF NOT EXISTS fin_regle(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  type TEXT NOT NULL CHECK(type IN ('qr','marchand','regex','mot_cle')),
+  motif TEXT NOT NULL CHECK(length(motif) BETWEEN 1 AND 200),
+  compte TEXT NOT NULL REFERENCES fin_compte(numero),
+  sens TEXT CHECK(sens IS NULL OR sens IN ('debit','credit')),
+  priorite INTEGER NOT NULL DEFAULT 60,
+  a_confirmer INTEGER NOT NULL DEFAULT 0 CHECK(a_confirmer IN (0,1)),
+  active INTEGER NOT NULL DEFAULT 1 CHECK(active IN (0,1)),
+  cree_le TEXT NOT NULL CHECK(length(cree_le)=20))""",
+      """
+CREATE TABLE IF NOT EXISTS fin_regle_refus(
+  cle TEXT NOT NULL CHECK(length(cle) BETWEEN 1 AND 200),
+  sens TEXT NOT NULL CHECK(sens IN ('debit','credit')),
+  compte TEXT NOT NULL,
+  PRIMARY KEY(cle, sens, compte))""",
+      """
+CREATE TABLE IF NOT EXISTS fin_categorisation(
+  mouvement_id INTEGER PRIMARY KEY REFERENCES fin_mouvement(id) ON DELETE CASCADE,
+  compte TEXT REFERENCES fin_compte(numero),
+  propose TEXT REFERENCES fin_compte(numero),
+  source TEXT CHECK(source IS NULL OR source IN ('regle','rapprochement','humain')),
+  regle TEXT CHECK(regle IS NULL OR length(regle)<=40),
+  etat TEXT NOT NULL CHECK(etat IN ('categorisee','a_valider','validee')),
+  motif TEXT CHECK(motif IS NULL OR motif IN ('aucune_regle','confirmation_obligatoire','grosse_depense')),
+  maj_le TEXT NOT NULL CHECK(length(maj_le)=20),
+  CHECK((etat='a_valider' AND compte IS NULL AND source IS NULL) OR (etat='categorisee' AND compte IS NOT NULL AND source IN ('regle','rapprochement'))
+        OR (etat='validee' AND compte IS NOT NULL AND source='humain')))""",
+      "CREATE INDEX IF NOT EXISTS fin_categorisation_compte ON fin_categorisation(compte)",
+      "CREATE INDEX IF NOT EXISTS fin_categorisation_etat ON fin_categorisation(etat)")
+# v5 (F4) : grand livre prévisionnel. Le grand livre lui-même n'est PAS stocké : il est recalculé à chaque ouverture depuis les relevés, les rapprochements, les classements, la facturation (lue)
+# et les trois tables ci-dessous (donc jamais périmé). fin_ouverture = soldes d'ouverture saisis au 01/01 (montant dans le sens naturel du compte : actif au débit, passif au crédit).
+# fin_echeance = charges ou encaissements récurrents saisis à la main. fin_recurrence_ignoree = récurrence détectée que la personne ne veut plus voir projetée.
+V5 = ("""
+CREATE TABLE IF NOT EXISTS fin_ouverture(
+  annee INTEGER NOT NULL CHECK(annee BETWEEN 2000 AND 2100),
+  compte TEXT NOT NULL REFERENCES fin_compte(numero),
+  montant INTEGER NOT NULL CHECK(montant BETWEEN -100000000000 AND 100000000000),
+  maj_le TEXT NOT NULL CHECK(length(maj_le)=20),
+  PRIMARY KEY(annee, compte))""",
+      """
+CREATE TABLE IF NOT EXISTS fin_echeance(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  libelle TEXT NOT NULL CHECK(length(libelle) BETWEEN 1 AND 80),
+  compte TEXT NOT NULL REFERENCES fin_compte(numero),
+  sens TEXT NOT NULL CHECK(sens IN ('debit','credit')),
+  montant INTEGER NOT NULL CHECK(montant>0 AND montant<=100000000000),
+  premiere TEXT NOT NULL CHECK(length(premiere)=10),
+  periodicite TEXT NOT NULL CHECK(periodicite IN ('unique','mensuelle','trimestrielle','annuelle')),
+  derniere TEXT CHECK(derniere IS NULL OR length(derniere)=10),
+  cree_le TEXT NOT NULL CHECK(length(cree_le)=20))""",
+      """
+CREATE TABLE IF NOT EXISTS fin_recurrence_ignoree(
+  cle TEXT PRIMARY KEY CHECK(length(cle) BETWEEN 1 AND 200),
+  compte TEXT NOT NULL REFERENCES fin_compte(numero))""")
+# v6 (F5) : impôt estimé. Ne stocke que des SAISIES (jamais un montant calculé) : fin_impot_parametre = taux et montants relevés de l'avis de taxation (taux cantonal/communal sur le bénéfice en %,
+# sur le capital en ‰, base du taux, capital imposable forcé, pertes reportées), avec leur source en texte court et la date de saisie ; fin_impot_correction = corrections fiscales du bénéfice (charges non
+# admises, déductions) ; fin_impot_acompte = acomptes versés hors relevés importés ; fin_impot_acompte_exclu = mouvement classé en acompte (2208) que la personne ne rattache PAS à cet exercice (supprimé avec son mouvement).
+V6 = ("""
+CREATE TABLE IF NOT EXISTS fin_impot_parametre(
+  annee INTEGER NOT NULL CHECK(annee BETWEEN 2000 AND 2100),
+  cle TEXT NOT NULL CHECK(cle IN ('ge_taux_benefice','ge_taux_capital','ge_base','capital_impose','perte_reportee')),
+  valeur TEXT NOT NULL CHECK(length(valeur) BETWEEN 1 AND 24),
+  source TEXT CHECK(source IS NULL OR length(source)<=80),
+  maj_le TEXT NOT NULL CHECK(length(maj_le)=20),
+  PRIMARY KEY(annee, cle))""",
+      """
+CREATE TABLE IF NOT EXISTS fin_impot_correction(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  annee INTEGER NOT NULL CHECK(annee BETWEEN 2000 AND 2100),
+  libelle TEXT NOT NULL CHECK(length(libelle) BETWEEN 1 AND 80),
+  montant INTEGER NOT NULL CHECK(montant<>0 AND montant BETWEEN -100000000000 AND 100000000000),
+  cree_le TEXT NOT NULL CHECK(length(cree_le)=20))""",
+      """
+CREATE TABLE IF NOT EXISTS fin_impot_acompte(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  annee INTEGER NOT NULL CHECK(annee BETWEEN 2000 AND 2100),
+  date TEXT NOT NULL CHECK(length(date)=10),
+  montant INTEGER NOT NULL CHECK(montant>0 AND montant<=100000000000),
+  libelle TEXT NOT NULL CHECK(length(libelle) BETWEEN 1 AND 80),
+  cree_le TEXT NOT NULL CHECK(length(cree_le)=20))""",
+      """
+CREATE TABLE IF NOT EXISTS fin_impot_acompte_exclu(
+  mouvement_id INTEGER PRIMARY KEY REFERENCES fin_mouvement(id) ON DELETE CASCADE,
+  exclu_le TEXT NOT NULL CHECK(length(exclu_le)=20))""")
+# v7 (F6) : échéances fiscales saisies pour la trésorerie et le calendrier (acompte d'impôt, solde de l'impôt d'un exercice, dépôt de la déclaration, versement au 3e pilier). Saisies seulement :
+# aucune prévision n'est stockée. montant vide = « à estimer » (solde) ou sans montant (déclaration) ; sur_compte = 1 si le paiement part du compte UBS de la société (compté dans la prévision).
+V7 = ("""
+CREATE TABLE IF NOT EXISTS fin_tresor_echeance(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  genre TEXT NOT NULL CHECK(genre IN ('acompte','solde','declaration','pilier3a')),
+  annee INTEGER NOT NULL CHECK(annee BETWEEN 2000 AND 2100),
+  date TEXT NOT NULL CHECK(length(date)=10),
+  montant INTEGER CHECK(montant IS NULL OR (montant>0 AND montant<=100000000000)),
+  libelle TEXT NOT NULL CHECK(length(libelle) BETWEEN 1 AND 80),
+  sur_compte INTEGER NOT NULL CHECK(sur_compte IN (0,1)),
+  cree_le TEXT NOT NULL CHECK(length(cree_le)=20),
+  CHECK(genre NOT IN ('acompte','pilier3a') OR montant IS NOT NULL),
+  CHECK(genre<>'declaration' OR (montant IS NULL AND sur_compte=0)))""",)
+# v8 (F7) : scénarios « Et si ? » gardés par le propriétaire. Ne stocke que les SAISIES du simulateur (valeurs en texte court, par champ) : jamais un résultat calculé. Un scénario ne modifie aucune autre table ;
+# supprimer la table (ou un scénario) n'a aucun effet sur le grand livre, l'impôt ou la trésorerie.
+V8 = ("""
+CREATE TABLE IF NOT EXISTS fin_scenario(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  fiche TEXT NOT NULL CHECK(fiche IN ('lpp','pilier3a','salaire_dividende','achat','report_facture')),
+  annee INTEGER NOT NULL CHECK(annee BETWEEN 2000 AND 2100),
+  nom TEXT NOT NULL CHECK(length(nom) BETWEEN 1 AND 80),
+  parametres TEXT NOT NULL CHECK(length(parametres) BETWEEN 2 AND 800),
+  cree_le TEXT NOT NULL CHECK(length(cree_le)=20))""",)
+MIGRATIONS = ((1, V1), (2, V2), (3, V3), (4, V4), (5, V5), (6, V6), (7, V7), (8, V8))
+VERSION = MIGRATIONS[-1][0]
+ROLLBACK_V8 = ("DROP TABLE IF EXISTS fin_scenario",)
+ROLLBACK_V7 = ("DROP TABLE IF EXISTS fin_tresor_echeance",)
+ROLLBACK_V6 = ("DROP TABLE IF EXISTS fin_impot_acompte_exclu", "DROP TABLE IF EXISTS fin_impot_acompte", "DROP TABLE IF EXISTS fin_impot_correction", "DROP TABLE IF EXISTS fin_impot_parametre")
+ROLLBACK_V5 = ("DROP TABLE IF EXISTS fin_recurrence_ignoree", "DROP TABLE IF EXISTS fin_echeance", "DROP TABLE IF EXISTS fin_ouverture")
+ROLLBACK_V4 = ("DROP INDEX IF EXISTS fin_categorisation_etat", "DROP INDEX IF EXISTS fin_categorisation_compte", "DROP TABLE IF EXISTS fin_categorisation", "DROP TABLE IF EXISTS fin_regle_refus",
+               "DROP TABLE IF EXISTS fin_regle", "DROP TABLE IF EXISTS fin_compte")
+# retour arrière : objets créés par V8 (lot F7), V7 (lot F6), V6 (lot F5), V5 (lot F4), V4 (lot F3), V3 (lot F2), V2 (lot F1) puis V1 (lot F0), du plus dépendant au moins dépendant
+ROLLBACK_V3 = ("DROP TRIGGER IF EXISTS fin_rapprochement_figee", "DROP INDEX IF EXISTS fin_rapprochement_facture", "DROP INDEX IF EXISTS fin_rapprochement_actif",
+               "DROP TABLE IF EXISTS fin_rapprochement")
+ROLLBACK_V2 = ("DROP INDEX IF EXISTS fin_mouvement_date", "DROP INDEX IF EXISTS fin_mouvement_import", "DROP TABLE IF EXISTS fin_mouvement", "DROP TABLE IF EXISTS fin_import",
+               "DROP TABLE IF EXISTS fin_reglage")
+ROLLBACK_V1 = ("DROP TRIGGER IF EXISTS fin_journal_no_update", "DROP TRIGGER IF EXISTS fin_journal_no_delete", "DROP TABLE IF EXISTS fin_journal", "DROP TABLE IF EXISTS fin_meta")
+
+
+def _open(path):
+    c = sqlite3.connect(path, timeout=15, isolation_level=None)
+    c.execute("PRAGMA foreign_keys=ON")
+    return c
+
+
+def version(path):
+    """Version appliquée (0 : fichier absent ou vide). Lecture seule : ne crée jamais le fichier."""
+    if not os.path.exists(path): return 0
+    c = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    try:
+        if not c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='fin_meta'").fetchone(): return 0
+        r = c.execute("SELECT value FROM fin_meta WHERE key='schema_version'").fetchone()
+        return r[0] if r else 0
+    finally: c.close()
+
+
+def migrate(path):
+    """Crée le fichier (droits du processus, umask 077) et applique les versions manquantes, dans une transaction (BEGIN IMMEDIATE : un second processus attend,
+    puis voit l'état final). Idempotent. Retourne la version atteinte."""
+    c = _open(path)
+    try:
+        c.execute("BEGIN IMMEDIATE")
+        try:
+            have = 0
+            if c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='fin_meta'").fetchone():
+                r = c.execute("SELECT value FROM fin_meta WHERE key='schema_version'").fetchone(); have = r[0] if r else 0
+            for v, stmts in MIGRATIONS:
+                if v <= have: continue
+                for s in stmts: c.execute(s)
+                c.execute("INSERT INTO fin_meta(key,value) VALUES('schema_version',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (v,))
+                have = v
+            c.execute("COMMIT")
+        except Exception:
+            c.execute("ROLLBACK"); raise
+        return have
+    finally: c.close()
+
+
+def rollback(path):
+    """Retour arrière : supprime les objets fin_* (le fichier reste, vide de tables fin_*). Sans effet si le fichier est absent (jamais créé)."""
+    if not os.path.exists(path): return 0
+    c = _open(path)
+    try:
+        c.execute("BEGIN IMMEDIATE")
+        try:
+            for s in ROLLBACK_V8 + ROLLBACK_V7 + ROLLBACK_V6 + ROLLBACK_V5 + ROLLBACK_V4 + ROLLBACK_V3 + ROLLBACK_V2 + ROLLBACK_V1: c.execute(s)
+            c.execute("COMMIT")
+        except Exception:
+            c.execute("ROLLBACK"); raise
+        return 0
+    finally: c.close()
+
+
+def tables(path):
+    c = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    try: return sorted(r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'fin\\_%' ESCAPE '\\' AND name NOT LIKE 'sqlite\\_%' ESCAPE '\\'"))
+    finally: c.close()

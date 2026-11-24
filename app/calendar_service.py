@@ -281,9 +281,11 @@ def evenements_mandats(c, debut, fin):
     return out
 
 
-def agenda(c, donnees, cfg, debut, fin, mandats=True):
+def agenda(c, donnees, cfg, debut, fin, mandats=True, extra=()):
+    """extra : événements fournis par un autre module (échéances de Fin d'année, lot F6), déjà au format de ce fichier ; vide par défaut (rien ne change sans eux)."""
     ev = evenements_echeances(donnees, cfg, debut, fin) + evenements_feries(donnees, debut, fin) + evenements_vacances(donnees, debut, fin)
     if mandats: ev += evenements_mandats(c, debut, fin)
+    ev += list(extra)
     ordre = {"echeance": 0, "jalon": 1, "ferie": 2, "vacances": 3}
     return sorted(ev, key=lambda e: (e["date"], ordre[e["genre"]], e["titre"]))
 

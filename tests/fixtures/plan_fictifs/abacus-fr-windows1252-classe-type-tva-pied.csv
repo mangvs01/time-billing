@@ -1,0 +1,18 @@
+Plan comptable — Exemple SA;;;;
+N° compte;Désignation du compte;Classe;Type de compte;Code TVA
+1000;Caisse;1;Bilan;
+1020;Banque CHF;1;Bilan;
+1100;Créances clients;1;Bilan;
+1500;Machines et appareils;1;Bilan;
+2000;Dettes fournisseurs;2;Bilan;
+2800;Capital-actions;2;Bilan;
+3400;Honoraires;3;Résultat;
+4000;Charges de matériel;4;Résultat;
+5000;Salaires;5;Résultat;
+6000;Loyer;6;Résultat;
+6510;Téléphone et internet;6;Résultat;
+6940;Frais bancaires;6;Résultat;
+8900;Impôts directs;8;Résultat;
+;;;;
+Total;;;;
+Imprimé le 18.11.2026;;;;

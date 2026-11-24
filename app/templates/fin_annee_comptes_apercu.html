@@ -1,0 +1,53 @@
+{% extends "_page.html" %}{% block title %}Plan de la fiduciaire : ce que j'ai compris — Fin d'année{% endblock %}{% block body %}
+{% set MOTIF = {'titre': 'ligne de titre', 'groupe': 'groupe ou classe (numéro trop court pour un compte)', 'sans_numero': 'ligne sans numéro (groupe ou total)'} %}
+{% set STATUT = {'relie': 'Relié au compte de départ', 'ajoute': 'Nouveau compte', 'deja': 'Compte déjà présent, libellé mis à jour'} %}
+<style id="apercuCss">.lien-bouton{display:inline-block;padding:10px 14px;border-radius:7px;background:var(--titanium);color:inherit;font-weight:600;text-decoration:none;text-align:center;border:1px solid rgba(128,128,128,.35)}
+.lecture{margin:0 0 12px;display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:6px 14px;font-size:14px}.lecture dt{color:var(--ink-3);font-weight:650}.lecture dd{margin:0;min-width:0;overflow-wrap:break-word;word-break:normal}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;margin-top:14px}.actions form{flex:1 1 220px}.actions .lien-bouton{flex:1 1 220px}
+.note{background:var(--titanium);border:1px solid #d9a441;padding:10px;border-radius:7px;margin:0 0 10px;font-size:13px}pre.exemple{background:var(--titanium);border:1px solid rgba(128,128,128,.35);border-radius:7px;padding:10px;overflow-x:auto;font-size:12px}
+@media(max-width:700px){.lecture{grid-template-columns:1fr}.lecture dt{margin-top:6px}}</style>
+<h1>Fin d'année</h1>
+{% include "_fin_annee_nav.html" %}{% with aide_cle='apercu' %}{% include "_fin_annee_aide.html" %}{% endwith %}
+<section class="panel" id="apercu">
+{% if not r.ok %}
+<h2>Ce fichier n'a pas pu être lu</h2>
+<p class="warnbox" id="apercuRefus"><b>Format non reconnu ou fichier douteux.</b> {{ r.texte }}</p>
+<p class="hint">Rien n'a été enregistré et le fichier n'est pas conservé. Fichier reçu : « {{ nom }} ».</p>
+<details><summary>À quoi ressemble un fichier accepté ?</summary>
+<pre class="exemple">Numéro;Libellé
+1020;Banque UBS CHF
+1100;Clients
+3400;Honoraires</pre>
+<p class="hint">Sont aussi acceptés : séparateur « ; », virgule ou tabulation ; encodage UTF-8, UTF-16 (« Texte Unicode » d'Excel) ou Windows-1252 ; titres en français, allemand ou anglais (« Konto », « Bezeichnung », « Account », « Description »…) ; colonnes en plus (classe, type, TVA, groupe) ; lignes de titre, de groupe, de total ou vides ; numéros écrits « 1 020 », « 1'020 », « 1.020 » ou « 1020.00 ».</p></details>
+<div class="actions"><a class="lien-bouton" id="apercuRetour" href="/fin-annee/comptes#plan">Choisir un autre fichier</a></div>
+{% else %}{% set a = r.analyse %}
+<h2>Voici ce que j'ai compris du fichier « {{ nom }} »</h2>
+<p class="hint"><b>Rien n'est encore enregistré.</b> Vérifiez ci-dessous, puis appliquez ou annulez. Le fichier lui-même n'est pas conservé.</p>
+<div class="kpis" id="finResume">
+<div class="kpi primary"><span class="k-label">Comptes lus</span><span class="k-value">{{ a.comptes|length }}</span><span class="k-sub">{% for k, n in a.classes.items() %}classe {{k}} : {{n}}{{ ' · ' if not loop.last }}{% endfor %}</span></div>
+<div class="kpi"><span class="k-label">Reliés au plan de départ</span><span class="k-value">{{ r.relies }}</span><span class="k-sub">même numéro ou colonne « PME »</span></div>
+<div class="kpi"><span class="k-label">Nouveaux comptes</span><span class="k-value">{{ r.ajoutes }}</span><span class="k-sub">absents du plan de départ</span></div>
+</div>
+{% if a.accents_suspects %}<p class="note" id="apercuAccents"><b>Les accents semblent mal lus</b> (« Ã© » à la place de « é »…). Refaites l'export en « CSV UTF-8 » avant d'appliquer.</p>{% endif %}
+{% if a.sans_titres %}<p class="note" id="apercuSansTitres"><b>Le fichier n'a pas de ligne de titres.</b> J'ai pris la 1re colonne pour le numéro de compte et la 2e pour le libellé : vérifiez le tableau.</p>{% endif %}
+<dl class="lecture" id="apercuLecture">
+<dt>Format</dt><dd>texte {{ a.encodage }}, séparateur « {{ 'tabulation' if a.separateur == '\t' else a.separateur }} »{% if a.ligne_titres %}, titres à la ligne {{ a.ligne_titres }}{% endif %}</dd>
+<dt>Colonnes comprises</dt><dd>{% if a.colonnes %}{% for t, role in a.colonnes.items() %}« {{ t }} » = {{ role }}{{ '<br>'|safe if not loop.last }}{% endfor %}{% else %}1re colonne = numéro de compte, 2e colonne = libellé{% endif %}</dd>
+{% if a.non_utilisees %}<dt>Colonnes non utilisées</dt><dd>{% for t in a.non_utilisees %}« {{ t }} »{{ ', ' if not loop.last }}{% endfor %} <small>(classe, type, TVA, groupe… : le numéro suffit ; la société n'est pas assujettie à la TVA)</small></dd>{% endif %}
+{% if a.nb_ignorees or a.nb_vides %}<dt>Lignes écartées</dt><dd>{{ a.nb_ignorees }} ligne{{ 's' if a.nb_ignorees > 1 }} de titre ou de groupe{% if a.nb_vides %}, {{ a.nb_vides }} ligne{{ 's' if a.nb_vides > 1 }} vide{{ 's' if a.nb_vides > 1 }}{% endif %}
+{% if a.ignorees %}<details><summary>Voir les lignes écartées</summary><ul>{% for g in a.ignorees %}<li>ligne {{ g.ligne }} : {{ MOTIF[g.motif] }} — <small>{{ g.texte }}</small></li>{% endfor %}{% if a.nb_ignorees > a.ignorees|length %}<li>… et {{ a.nb_ignorees - a.ignorees|length }} autres</li>{% endif %}</ul></details>{% endif %}</dd>{% endif %}
+{% if a.nb_renumerotes %}<dt>Numéros réécrits</dt><dd>{{ a.nb_renumerotes }} numéro{{ 's' if a.nb_renumerotes > 1 }} nettoyé{{ 's' if a.nb_renumerotes > 1 }} (espaces, points de milliers, décimales de tableur) : {% for av, ap in a.renumerotes %}« {{ av }} » → {{ ap }}{{ ' ; ' if not loop.last }}{% endfor %}{% if a.nb_renumerotes > a.renumerotes|length %} …{% endif %}</dd>{% endif %}
+{% if r.sans_equivalent %}<dt>Sans équivalent</dt><dd>{{ r.sans_equivalent }} compte{{ 's' if r.sans_equivalent > 1 }} du plan de départ n'a pas d'équivalent dans ce fichier : {{ 'il garde' if r.sans_equivalent == 1 else 'ils gardent' }} son numéro de départ.</dd>{% endif %}
+</dl>
+<h3 style="font-size:14px;margin:14px 0 6px">Les comptes que j'ai lus ({{ a.comptes|length }})</h3>
+<div class="tablewrap"><table class="cards" id="apercuComptes"><tr><th scope="col">Numéro</th><th scope="col">Libellé</th><th scope="col">Que devient-il ?</th></tr>
+{% for n, lib, st, cible, lib_pme in r.lignes[:15] %}<tr><td class="nw" data-label="Numéro"><b>{{ n }}</b></td><td data-label="Libellé">{{ lib }}</td><td data-label="Que devient-il ?">{{ STATUT[st] }}{% if cible %} <small>({{ cible }} {{ lib_pme }})</small>{% endif %}</td></tr>{% endfor %}</table></div>
+{% if r.lignes|length > 15 %}<details><summary>Voir les {{ [r.lignes|length - 15, 285]|min }} comptes suivants{% if r.lignes|length > 300 %} (sur {{ r.lignes|length - 15 }}){% endif %}</summary><div class="tablewrap"><table class="cards" id="apercuSuite"><tr><th scope="col">Numéro</th><th scope="col">Libellé</th><th scope="col">Que devient-il ?</th></tr>
+{% for n, lib, st, cible, lib_pme in r.lignes[15:300] %}<tr><td class="nw" data-label="Numéro"><b>{{ n }}</b></td><td data-label="Libellé">{{ lib }}</td><td data-label="Que devient-il ?">{{ STATUT[st] }}{% if cible %} <small>({{ cible }} {{ lib_pme }})</small>{% endif %}</td></tr>{% endfor %}</table></div></details>{% endif %}
+<div class="actions">
+<form method="post" action="/fin-annee/comptes/plan/importer"><input type="hidden" name="donnees" value="{{ donnees }}"><input type="hidden" name="empreinte" value="{{ r.empreinte }}"><button id="apercuAppliquer">Appliquer ce plan</button></form>
+<a class="lien-bouton" id="apercuAnnuler" href="/fin-annee/comptes#plan">Annuler, ne rien enregistrer</a>
+</div>
+<p class="hint">Tout ou rien : si quoi que ce soit change entre-temps, rien n'est écrit à moitié. Vous pourrez retirer le plan de la fiduciaire ensuite.</p>
+{% endif %}</section>
+{% endblock %}

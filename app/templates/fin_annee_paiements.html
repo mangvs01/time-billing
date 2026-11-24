@@ -1,0 +1,63 @@
+{% extends "_page.html" %}{% block title %}Paiements et factures — Fin d'année{% endblock %}{% block body %}
+{% set METH = {'reference': 'référence de paiement', 'numero_montant': 'numéro de facture dans le message', 'montant_client_date': 'même montant, même client, date proche', 'groupe_partiel': 'paiement partiel ou groupé', 'manuel': 'à la main'} %}
+{% set SIT = {'payee': ('b-issued', 'Payée'), 'partielle': ('b-draft', 'Payée en partie'), 'ouverte': ('b-neutral', 'À payer'), 'en_retard': ('b-err', 'En retard'), 'soldee_avoir': ('b-neutral', 'Annulée par avoir')} %}
+{% macro jours(n) %}{{ n }} jour{{ 's' if n > 1 else '' }}{% endmacro %}
+<h1>Fin d'année</h1>
+{% include "_fin_annee_nav.html" %}{% with aide_cle='paiements' %}{% include "_fin_annee_aide.html" %}{% endwith %}
+<section class="panel" id="paiements"><h2>Paiements et factures</h2>
+<p class="hint">Cet écran rapproche les <b>paiements reçus sur le compte UBS</b> (relevés importés) des <b>factures émises</b> : il dit quelles factures sont encaissées, lesquelles sont encore ouvertes et depuis combien de temps. Il ne modifie jamais les factures : l'état « payée » n'existe que dans cet écran.</p>
+{% if erreur %}<p class="warnbox" id="finErreur"><b>Écran indisponible.</b> {{erreur}}</p>
+{% else %}
+{% set r = d.resume %}
+{% if not d.couverture.imports %}<p class="warnbox" id="finSansReleve"><b>Aucun relevé importé.</b> Tant qu'aucun relevé UBS n'est importé, toutes les factures apparaissent comme non payées. <a href="/fin-annee#releves">Importer un relevé</a>.</p>
+{% else %}<p class="hint" id="finCouverture">Situation d'après les relevés importés jusqu'au <b>{{d.couverture.jusqu_au|d}}</b> (aujourd'hui : {{d.aujourd_hui|d}}). Une facture réglée après cette date, ou sur un autre compte, apparaît encore comme ouverte. Délai de paiement retenu : {{d.delai}} jours (réglage du calendrier).</p>{% endif %}
+{% if not d.resume.emises_n %}<p class="hint" id="finSansFacture">Aucune facture émise pour le moment.</p>{% endif %}
+
+<div class="kpis" id="finResume">
+<div class="kpi primary"><span class="k-label">Encaissé</span><span class="k-value">{{r.encaisse|centimes|chf}}</span><span class="k-sub">sur {{r.emises|centimes|chf}} facturés ({{r.emises_n}} facture{{'s' if r.emises_n>1 else ''}}, après avoirs)</span></div>
+<div class="kpi"><span class="k-label">Reste à encaisser</span><span class="k-value">{{r.ouvert|centimes|chf}}</span><span class="k-sub">{{r.debiteurs_n}} facture{{'s' if r.debiteurs_n>1 else ''}} ouverte{{'s' if r.debiteurs_n>1 else ''}}</span></div>
+<div class="kpi"><span class="k-label">En retard</span><span class="k-value">{{r.retard|centimes|chf}}</span><span class="k-sub">{{r.retard_n}} facture{{'s' if r.retard_n>1 else ''}} échue{{'s' if r.retard_n>1 else ''}} et non payée{{'s' if r.retard_n>1 else ''}}</span></div>
+<div class="kpi"><span class="k-label">Paiements non rapprochés</span><span class="k-value">{{r.non_rapproches|centimes|chf}}</span><span class="k-sub">{{r.non_rapproches_n}} paiement{{'s' if r.non_rapproches_n>1 else ''}} à relier à une facture</span></div>
+</div>
+
+<h3 style="font-size:14px;margin:18px 0 6px">1. Paiements à rapprocher</h3>
+{% if r.auto_n %}<form method="post" action="/fin-annee/paiements/auto" id="formAuto" class="fields"><p class="msg"><b>{{r.auto_n}} paiement{{'s' if r.auto_n>1 else ''}} peu{{'vent' if r.auto_n>1 else 't'}} être rapproché{{'s' if r.auto_n>1 else ''}} sans risque</b> : la référence de paiement ou le numéro de facture est lu(e) dans le paiement et le montant est exactement celui de la facture.</p><button class="wide">Rapprocher automatiquement ({{r.auto_n}})</button></form>
+{% else %}<p class="hint" id="finAutoRien">Aucun rapprochement automatique à faire pour le moment.</p>{% endif %}
+{% set limite = d.non_rapproches|length if tout else 50 %}{% set affiches = d.non_rapproches[:limite] %}
+{% set options_factures %}{% for f in d.choix_factures %}<option value="{{f.id}}">{{f.numero}} — {{f.client}} — reste {{f.du_restant|centimes|chf}} ({{f.date|d}})</option>{% endfor %}{% endset %}
+{% if d.non_rapproches %}{% if affiches|length < d.non_rapproches|length %}<p class="hint" id="finListeCoupee">Les {{affiches|length}} premiers paiements sur {{d.non_rapproches|length}} sont affichés (les chiffres ci-dessus comptent les {{d.non_rapproches|length}}). Les rapprochements sûrs, posés d'un clic, font disparaître la plupart des autres. <a href="/fin-annee/paiements?tout=1#listeAFaire">Tout afficher</a> (page très lourde).</p>{% endif %}<div class="tablewrap"><table class="cards" id="listeAFaire"><tr><th scope="col">Date</th><th scope="col">De la part de</th><th scope="col" class="num">Montant à relier</th><th scope="col">Que faire ?</th></tr>
+{% for m in affiches %}<tr><td class="nw" data-label="Date">{{m.date|d}}</td><td data-label="De la part de">{{ m.contrepartie or m.libelle }}{% if m.contrepartie and m.libelle %}<br><small>{{m.libelle}}</small>{% endif %}</td><td class="num nw" data-label="Montant à relier">{{m.restant|centimes|chf}}{% if m.restant != m.montant_centimes %}<br><small>sur {{m.montant_centimes|centimes|chf}}</small>{% endif %}</td>
+<td data-label="Que faire ?">
+{% if m.auto %}<p><span class="badge b-issued">Sûr</span> Rapprochement automatique possible avec la facture <b>{{m.auto.numero}}</b> ({{ METH[m.auto.methode] }}).</p>{% endif %}
+{% if m.verif %}<p><span class="badge b-draft">À vérifier</span> {{m.verif.texte}}</p>
+{% for o in m.verif.options %}<form method="post" action="/fin-annee/paiements/confirmer" class="inline"><input type="hidden" name="mouvement_id" value="{{m.id}}"><input type="hidden" name="cle" value="{{o.cle}}"><p>{% for l in o.lignes %}Facture <b>{{l.numero}}</b> ({{l.client}}) : {{l.montant|centimes|chf}} sur {{l.du|centimes|chf}} dus{% if not loop.last %}<br>{% endif %}{% endfor %}{% if o.note %}<br><small>{{o.note}}</small>{% endif %}</p><button class="secondary">Confirmer ce rapprochement</button></form>{% endfor %}
+{% elif not m.auto %}<p class="hint">Aucune facture ne correspond clairement (pas de référence, pas de numéro, montant ou nom différents). Choisir la facture à la main si ce paiement en concerne une.</p>{% endif %}
+{% if d.choix_factures %}<details><summary>Choisir la facture à la main</summary><form class="fields" method="post" action="/fin-annee/paiements/lier"><input type="hidden" name="mouvement_id" value="{{m.id}}">
+<div class="field wide"><label for="fact{{m.id}}">Facture</label><select id="fact{{m.id}}" name="facture_id" required><option value="">— choisir —</option>{{ options_factures }}</select></div>
+<div class="field wide"><label for="mont{{m.id}}">Montant à affecter (laisser vide : le maximum possible)</label><input id="mont{{m.id}}" name="montant" inputmode="decimal" autocomplete="off" placeholder="{{m.restant|centimes}}"></div><button class="secondary wide">Rapprocher à la main</button></form></details>
+{% else %}<p class="hint">Aucune facture ouverte à relier.</p>{% endif %}
+</td></tr>{% endfor %}</table></div>
+{% else %}<p class="hint" id="finRienAFaire">Aucun paiement en attente : tous les encaissements importés sont rapprochés.</p>{% endif %}
+
+<h3 style="font-size:14px;margin:18px 0 6px">2. Débiteurs ouverts (factures pas encore payées)</h3>
+{% if d.debiteurs %}<div class="tablewrap"><table class="cards" id="listeDebiteurs"><tr><th scope="col">Facture</th><th scope="col">Client</th><th scope="col">À payer avant le</th><th scope="col" class="num">Reste à payer</th><th scope="col">Retard</th></tr>
+{% for f in d.debiteurs %}<tr><td class="nw" data-label="Facture"><b>{{f.numero}}</b><br><small>du {{f.date|d}}</small></td><td data-label="Client">{{f.client}}</td><td class="nw" data-label="À payer avant le">{{f.echeance|d}}</td><td class="num nw" data-label="Reste à payer">{{f.du_restant|centimes|chf}}{% if f.paye %}<br><small>déjà payé : {{f.paye|centimes|chf}}</small>{% endif %}</td><td data-label="Retard">{% if f.retard_jours %}<span class="badge b-err">{{jours(f.retard_jours)}} de retard</span>{% else %}<span class="badge b-neutral">pas encore échue</span>{% endif %}</td></tr>{% endfor %}</table></div>
+{% else %}<p class="hint" id="finAucunDebiteur">Aucun débiteur ouvert.</p>{% endif %}
+
+<h3 style="font-size:14px;margin:18px 0 6px">3. Factures émises : encaissées ou non</h3>
+{% if d.factures %}<div class="tablewrap"><table class="cards" id="listeFactures"><tr><th scope="col">Facture</th><th scope="col">Client</th><th scope="col" class="num">Montant dû</th><th scope="col" class="num">Payé</th><th scope="col">Situation</th><th scope="col">Délai réel de paiement</th></tr>
+{% for f in d.factures %}<tr><td class="nw" data-label="Facture"><b>{{f.numero}}</b><br><small>du {{f.date|d}}</small></td><td data-label="Client">{{f.client}}</td><td class="num nw" data-label="Montant dû">{{f.du|centimes|chf}}{% if f.avoirs or f.compensations %}<br><small>après avoirs ({{(f.avoirs+f.compensations)|centimes|chf}})</small>{% endif %}</td><td class="num nw" data-label="Payé">{{f.paye|centimes|chf}}</td>
+<td data-label="Situation"><span class="badge {{SIT[f.statut][0]}}">{{SIT[f.statut][1]}}</span>{% if f.statut in ('ouverte','en_retard','partielle') and f.retard_jours %}<br><small>{{jours(f.retard_jours)}} de retard</small>{% endif %}</td>
+<td data-label="Délai réel de paiement">{% if f.statut=='payee' and f.date_paiement %}payée le {{f.date_paiement|d}} : {{jours(f.delai_reel_jours)}} après la facture{% if f.retard_jours %} (<b>{{jours(f.retard_jours)}} de retard</b>){% else %} (dans les délais){% endif %}{% else %}—{% endif %}</td></tr>{% endfor %}</table></div>
+{% if d.delai_moyen %}<p class="hint" id="finDelaiMoyen">Délai moyen constaté (factures payées) : {% for client, n, nb in d.delai_moyen %}{{client}} : {{jours(n)}} ({{nb}} facture{{'s' if nb>1 else ''}}){% if not loop.last %} · {% endif %}{% endfor %}.</p>{% endif %}
+{% endif %}
+
+<h3 style="font-size:14px;margin:18px 0 6px">4. Rapprochements enregistrés</h3>
+{% if d.liens %}<div class="tablewrap"><table class="cards" id="listeLiens"><tr><th scope="col">Paiement</th><th scope="col">Facture</th><th scope="col" class="num">Montant</th><th scope="col">Comment</th><th scope="col"><span class="vh">Action</span></th></tr>
+{% for l in d.liens %}<tr><td data-label="Paiement">{{l.date|d}}<br><small>{{l.contrepartie}}</small></td><td class="nw" data-label="Facture"><b>{{l.facture_numero}}</b>{% if l.introuvable %}<br><small>facture introuvable dans la facturation</small>{% endif %}</td><td class="num nw" data-label="Montant">{{l.montant_centimes|centimes|chf}}</td><td data-label="Comment">{{ METH[l.methode] }}<br><small>{{ 'automatique' if l.par=='auto' else 'confirmé à la main' }}</small></td>
+<td data-label="Action"><form method="post" action="/fin-annee/paiements/{{l.id}}/annuler" data-confirm="Annuler ce rapprochement ? Le paiement et la facture redeviennent à rapprocher, et cette association ne sera plus proposée toute seule."><button class="secondary">Annuler</button></form></td></tr>{% endfor %}</table></div>
+{% else %}<p class="hint" id="finAucunLien">Aucun rapprochement enregistré.</p>{% endif %}
+{% endif %}
+</section>
+<p class="hint">Estimation fondée sur les relevés importés : la comptabilité officielle reste celle de la fiduciaire. Les virements sortants (remboursements d'avoirs) ne sont pas rapprochés ici.</p>
+{% endblock %}

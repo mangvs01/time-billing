@@ -1,0 +1,17 @@
+Plan comptable — page 1;;
+N° compte;Désignation;Type
+1000;Caisse;Compte
+1020;Banque CHF;Compte
+1100;Créances clients;Compte
+1500;Machines et appareils;Compte
+2000;Dettes fournisseurs;Compte
+2800;Capital-actions;Compte
+Plan comptable — page 2;;
+N° compte;Désignation;Type
+3400;Honoraires;Compte
+4000;Charges de matériel;Compte
+5000;Salaires;Compte
+6000;Loyer;Compte
+6510;Téléphone et internet;Compte
+6940;Frais bancaires;Compte
+8900;Impôts directs;Compte

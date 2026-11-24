@@ -1,0 +1,42 @@
+{% extends "_page.html" %}{% block title %}Vue d'ensemble — Fin d'année{% endblock %}{% block body %}
+<h1>Fin d'année</h1>
+{% include "_fin_annee_nav.html" %}{% with aide_cle='ensemble' %}{% include "_fin_annee_aide.html" %}{% endwith %}
+<section class="panel" id="ensemble"><h2>Exercice {{annee}} : où en est la société, et combien d'impôt prévoir</h2>
+<p class="warnbox" id="ensembleBandeau"><b>Ces chiffres sont une projection, pas une taxation ni la comptabilité officielle.</b> La comptabilité et la déclaration restent celles de la fiduciaire. « Réel » = vient d'un relevé UBS ou d'une facture émise ; « Prévu » = calculé (paiements attendus, mandats à facturer, charges qui reviennent). Ce n'est pas un conseil fiscal.</p>
+{% if erreur %}<p class="warnbox" id="ensembleErreur"><b>Écran indisponible.</b> {{erreur}}</p>
+{% else %}
+<form class="fields" method="get" action="/fin-annee/vue-ensemble" style="margin:0 0 10px"><div class="field"><label for="ensAnnee">Exercice</label><input id="ensAnnee" name="annee" inputmode="numeric" value="{{annee}}" maxlength="4"></div><button class="secondary">Afficher</button></form>
+<p class="hint" id="ensembleBascule">{% if r.bascule %}<b>Réel jusqu'au {{r.bascule|d}}</b> (dernier relevé UBS importé), <b>prévu ensuite</b> jusqu'au 31.12.{{annee}}.{% else %}<b>Aucun relevé UBS pour {{annee}}</b> : rien n'est réel côté banque. <a href="/fin-annee">Importer un relevé</a>.{% endif %}</p>
+
+{% if r.paiements.non_rapproches %}<p class="warnbox" id="ensPaiements"><b>{{ r.paiements.non_rapproches }} paiement{{ 's' if r.paiements.non_rapproches > 1 }} reçu{{ 's' if r.paiements.non_rapproches > 1 }} ({{ r.paiements.montant|centimes|chf }}) pas rapproché{{ 's' if r.paiements.non_rapproches > 1 }} d'une facture.</b> Un paiement groupé (plusieurs factures) ou partiel ne peut pas être relié tout seul : le programme ne devine rien. Tant qu'il n'est pas rapproché, les chiffres ci-dessous peuvent compter deux fois cet argent (la facture encore « à encaisser » et le paiement déjà au relevé). <a href="/fin-annee/paiements" id="ensPaiementsLien">Les rapprocher dans « Paiements et factures »</a>.</p>{% endif %}
+<div class="kpis" id="ensembleResume">
+<div class="kpi primary"><span class="k-label">Bénéfice avant impôt au 31.12</span><span class="k-value" id="ensBenefice">{{r.avant.total|centimes|chf}}</span><span class="k-sub">Réel {{r.avant.reel|centimes|chf}} + Prévu {{r.avant.prevu|centimes|chf}}</span></div>
+<div class="kpi"><span class="k-label">Impôt estimé de l'exercice</span><span class="k-value" id="ensImpot">{% if r.impot is not none %}{{r.impot|centimes|chf}}{% else %}à calculer{% endif %}</span><span class="k-sub">{% if r.impot is not none %}fédéral + Genève + capital{% else %}il manque une valeur à saisir{% endif %}</span></div>
+<div class="kpi"><span class="k-label">Bénéfice après impôt estimé</span><span class="k-value" id="ensApres">{% if r.apres is not none %}{{r.apres|centimes|chf}}{% else %}à calculer{% endif %}</span><span class="k-sub">bénéfice avant impôt − impôt estimé</span></div>
+<div class="kpi"><span class="k-label">Réserve d'impôt à mettre de côté</span><span class="k-value" id="ensReserve">{% if r.reste is not none %}{{ r.reste|centimes|chf }}{% else %}à calculer{% endif %}</span><span class="k-sub">impôt estimé − acomptes déjà versés ({{ r.acomptes|centimes|chf }})</span></div>
+</div>
+{% if r.credit %}<p class="warnbox">Les acomptes dépassent l'impôt estimé de {{ r.credit|centimes|chf }} : ce serait un crédit à récupérer ou à compenser. Ne le comptez pas comme acquis avant l'avis de taxation.</p>{% endif %}
+
+<div class="tablewrap"><table class="cards" id="ensTableau"><tr><th scope="col">Exercice {{annee}}</th><th scope="col" class="num">Réel</th><th scope="col" class="num">Prévu</th><th scope="col" class="num">Fin d'année</th></tr>
+<tr><td data-label="Poste">Produits (honoraires, hors TVA)</td><td class="num nw" data-label="Réel">{{r.produits.reel|centimes|chf}}</td><td class="num nw" data-label="Prévu">{{r.produits.prevu|centimes|chf}}</td><td class="num nw" data-label="Fin d'année"><b>{{r.produits.total|centimes|chf}}</b></td></tr>
+<tr><td data-label="Poste">Charges (salaires, loyer, assurances, frais…)</td><td class="num nw" data-label="Réel">{{r.charges.reel|centimes|chf}}</td><td class="num nw" data-label="Prévu">{{r.charges.prevu|centimes|chf}}</td><td class="num nw" data-label="Fin d'année"><b>{{r.charges.total|centimes|chf}}</b></td></tr>
+<tr><td data-label="Poste"><b>Bénéfice avant impôt</b></td><td class="num nw" data-label="Réel">{{r.avant.reel|centimes|chf}}</td><td class="num nw" data-label="Prévu">{{r.avant.prevu|centimes|chf}}</td><td class="num nw" data-label="Fin d'année"><b>{{r.avant.total|centimes|chf}}</b></td></tr></table></div>
+<p class="hint">Détail ligne par ligne : <a href="/fin-annee/grand-livre?annee={{annee}}">Grand livre</a> · calcul de l'impôt pas à pas : <a href="/fin-annee/impot?annee={{annee}}">Impôt</a>.</p>
+
+<h3 style="font-size:14px;margin:18px 0 6px">Compte UBS</h3>
+{% if r.tres %}{% set t = r.tres %}<div class="tablewrap"><table class="cards" id="ensTreso"><tr><th scope="col">Compte UBS</th><th scope="col" class="num">Montant</th></tr>
+<tr><td data-label="Quand">Au {{t.depart|d}} (dernier relevé importé) — <span class="badge b-issued">Réel</span></td><td class="num nw" data-label="Montant">{{t.solde_depart|centimes|chf}}</td></tr>
+{% if t.normal_31 is not none %}<tr><td data-label="Quand">Au 31.12.{{annee}}, scénario normal — <span class="badge b-draft">Prévu</span></td><td class="num nw" data-label="Montant">{{t.normal_31|centimes|chf}}</td></tr>
+<tr><td data-label="Quand">Au 31.12.{{annee}}, scénario prudent — <span class="badge b-draft">Prévu</span></td><td class="num nw" data-label="Montant">{{t.prudent_31|centimes|chf}}</td></tr>{% endif %}
+<tr><td data-label="Quand">Point le plus bas (scénario prudent) : le {{t.bas_prudent.date|d}}</td><td class="num nw" data-label="Montant">{{t.bas_prudent.solde|centimes|chf}}</td></tr></table></div>
+<p class="hint">{% if t.niveau_prudent == 'negatif' %}<b>Attention :</b> dans le scénario prudent, le compte passerait sous zéro. {% elif t.niveau_prudent == 'sous_marge' %}Dans le scénario prudent, le compte reste positif mais sous la marge de sécurité ({{t.marge|centimes|chf}}). {% endif %}La prévision va jusqu'au {{t.fin|d}} : <a href="/fin-annee/tresorerie">Trésorerie</a>. L'impôt n'y est compté que si vous avez saisi ses échéances.</p>
+{% else %}<p class="hint">Aucun solde de relevé : importez d'abord un relevé UBS (« Relevés UBS »).</p>{% endif %}
+
+<h3 style="font-size:14px;margin:18px 0 6px" id="ensAlertes">Ce qu'il faut regarder</h3>
+{% if r.alertes %}<ul style="list-style:none;padding:0;margin:0;font-size:14px">{% for a in r.alertes %}<li class="fa-ctls" style="margin:4px 0"><span class="badge {{ 'b-err' if a.niveau=='bloquant' else 'b-draft' }}">{{ 'Bloquant' if a.niveau=='bloquant' else 'À regarder' }}</span> {{a.texte}} <a href="{{a.lien}}">Voir</a></li>{% endfor %}</ul>
+{% else %}<p class="hint">Rien à signaler : les contrôles sont tous bons.</p>{% endif %}
+<p class="hint" style="margin-top:14px"><a class="btn secondary" id="ensPdf" href="/fin-annee/vue-ensemble/une-page.pdf?annee={{annee}}">Télécharger « Fin d'année en une page » (PDF)</a> Une page : bénéfice prévisionnel, impôt estimé, trésorerie au point bas, trois actions conseillées.</p>
+<p class="hint" style="margin-top:14px">Pour essayer une idée (rachat de caisse de pension, 3e pilier A, salaire ou dividende, achat avant le 31.12, report d'une facture) : <a href="/fin-annee/et-si?annee={{annee}}">Et si ?</a>. Rien n'y est écrit dans votre comptabilité.</p>
+{% endif %}
+</section>
+{% endblock %}

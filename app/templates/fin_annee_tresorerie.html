@@ -1,0 +1,80 @@
+{% extends "_page.html" %}{% block title %}Trésorerie — Fin d'année{% endblock %}{% block body %}
+{% macro R() %}<span class="badge b-issued" title="Réel : tiré d'un relevé UBS importé">Réel</span>{% endmacro %}
+{% macro P() %}<span class="badge b-draft" title="Prévu : calculé par le programme à partir de ce qui est connu">Prévu</span>{% endmacro %}
+<style>#tresoResume{margin:0 0 6px}#tresoResume .kpi{padding:14px 16px}.treso-leg{display:flex;flex-wrap:wrap;gap:6px 16px;margin:6px 0 4px;font-size:13px;color:#333}.treso-leg i{display:inline-block;width:26px;height:0;border-top:3px solid #0a64c8;vertical-align:middle;margin-right:6px}.treso-leg i.n{border-top-style:dashed}.treso-leg i.p{border-top-style:dashed;border-top-color:#b45309}.treso-leg i.m{border-top:3px dotted #2f8f4e}.treso-fig{margin:0 0 6px;padding:8px;border:1px solid var(--line,#ddd);border-radius:10px;background:var(--surface,#fff)}.neg{color:var(--err,#b42318);font-weight:600}@media (max-width:760px){ #tresoResume{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}</style>
+<h1>Fin d'année</h1>
+{% include "_fin_annee_nav.html" %}{% with aide_cle='tresorerie' %}{% include "_fin_annee_aide.html" %}{% endwith %}
+<section class="panel" id="tresorerie"><h2>Trésorerie : le compte UBS dans les prochains mois</h2>
+<p class="warnbox" id="tresoBandeau"><b>Prévision, pas une promesse.</b> Ces chiffres partent du dernier relevé UBS importé et ajoutent ce qui est connu : factures à encaisser, travail à facturer, charges qui reviennent, impôts que vous avez saisis. {{ R() }} = vient d'un relevé ; {{ P() }} = calculé. Aucune TVA n'est comptée (la société n'y est pas assujettie).</p>
+{% if erreur %}<p class="warnbox" id="tresoErreur"><b>Écran indisponible.</b> {{erreur}}</p>
+{% else %}{% set t = tr %}
+{% if not t.calculable %}
+<p class="warnbox" id="tresoVide"><b>{% if t.motif == 'aucun_releve' %}Aucun relevé UBS importé.{% else %}Le dernier relevé ne donne pas le solde de clôture.{% endif %}</b> Sans solde de départ, rien n'est prévu (le programme n'invente pas un solde à zéro). Importez d'abord un relevé dans <a href="/fin-annee">Relevés UBS</a>.</p>
+{% else %}{% set p = t.prevision %}{% set n = p.normal %}{% set u = p.prudent %}
+<ul class="controles" id="tresoAlertes" style="list-style:none;padding:0;margin:0 0 10px">
+{% if u.niveau == 'negatif' %}<li style="margin:4px 0"><span class="badge b-draft">Point bas</span> <b>Dans le scénario prudent, le compte passerait sous zéro</b> (le {{ u.bas.date|d }} : {{ u.bas.solde|centimes|chf }}). À anticiper : encaisser plus tôt, décaler un paiement ou prévoir un apport.</li>
+{% elif u.niveau == 'sous_marge' %}<li style="margin:4px 0"><span class="badge b-draft">Point bas</span> Dans le scénario prudent, le compte descendrait à <b>{{ u.bas.solde|centimes|chf }}</b> le {{ u.bas.date|d }}, <b>sous la marge de sécurité</b> ({{ t.marge|centimes|chf }}).</li>{% endif %}
+{% if n.niveau == 'negatif' %}<li style="margin:4px 0"><span class="badge b-draft">Point bas</span> <b>Même dans le scénario normal, le compte passerait sous zéro</b> (le {{ n.bas.date|d }} : {{ n.bas.solde|centimes|chf }}).</li>
+{% elif n.niveau == 'sous_marge' %}<li style="margin:4px 0"><span class="badge b-draft">Point bas</span> Dans le scénario normal, le compte descendrait à {{ n.bas.solde|centimes|chf }} le {{ n.bas.date|d }}, sous la marge de sécurité.</li>{% endif %}
+{% if n.niveau == 'ok' and u.niveau == 'ok' %}<li style="margin:4px 0"><span class="badge b-issued">OK</span> Dans les deux scénarios, le compte reste au-dessus de la marge de sécurité ({{ t.marge|centimes|chf }}).</li>{% endif %}
+{% for a in t.alertes %}<li style="margin:4px 0"><span class="badge b-draft">À regarder</span> {{ a.texte }}</li>{% endfor %}
+</ul>
+<div class="kpis" id="tresoResume">
+<div class="kpi primary"><span class="k-label">Solde au {{ t.depart|d }} {{ R() }}</span><span class="k-value" id="tresoSolde">{{ t.solde_depart|centimes|chf }}</span><span class="k-sub">dernier relevé UBS importé</span></div>
+<div class="kpi"><span class="k-label">Au {{ t.fin|d }}, normal {{ P() }}</span><span class="k-value" id="tresoFinNormal">{{ n.solde_fin|centimes|chf }}</span><span class="k-sub">ce qui est attendu</span></div>
+<div class="kpi"><span class="k-label">Au {{ t.fin|d }}, prudent {{ P() }}</span><span class="k-value" id="tresoFinPrudent">{{ u.solde_fin|centimes|chf }}</span><span class="k-sub">encaissements en retard, charges majorées</span></div>
+<div class="kpi"><span class="k-label">Point bas (prudent) {{ P() }}</span><span class="k-value {% if u.bas.solde < 0 %}neg{% endif %}" id="tresoBas">{{ u.bas.solde|centimes|chf }}</span><span class="k-sub">le {{ u.bas.date|d }}</span></div>
+</div>
+<p class="hint" id="tresoPhrase">Au {{ t.depart|d }} (dernier relevé importé), le compte UBS affichait <b>{{ t.solde_depart|centimes|chf }}</b>. À la fin de la prévision ({{ t.fin|d }}), il devrait atteindre <b>{{ n.solde_fin|centimes|chf }}</b> si tout se passe normalement, ou <b>{{ u.solde_fin|centimes|chf }}</b> dans le cas prudent. Son point le plus bas serait de <b>{{ u.bas.solde|centimes|chf }}</b> le {{ u.bas.date|d }} (cas prudent). Marge de sécurité : <b>{{ t.marge|centimes|chf }}</b> ({{ t.reglages.tres_marge_mois }} mois de charges fixes, soit {{ t.charges_fixes|centimes|chf }} par mois).</p>
+<p class="hint fa-ctls">Horizon : {% for h in (3,4,5,6) %}{% if h == t.horizon %}<b>{{h}} mois</b>{% else %}<a href="/fin-annee/tresorerie?horizon={{h}}">{{h}} mois</a>{% endif %}{{ ' · ' if not loop.last }}{% endfor %} — jusqu'à la fin du mois du {{ t.fin|d }}.</p>
+
+<h3 style="font-size:14px;margin:18px 0 6px" id="courbe">1. La courbe du compte</h3>
+<figure class="treso-fig">{{ courbe }}<figcaption class="treso-leg"><span><i></i>Réel (relevés)</span><span><i class="n"></i>Prévu, normal</span><span><i class="p"></i>Prévu, prudent</span><span><i class="m"></i>Marge de sécurité</span></figcaption></figure>
+<p class="hint">La ligne grise est le zéro. Les chiffres exacts sont dans le tableau ci-dessous.</p>
+
+<h3 style="font-size:14px;margin:18px 0 6px" id="mois">2. Mois par mois</h3>
+<div class="tablewrap"><table class="cards" id="tableMois"><tr><th scope="col">Mois</th><th scope="col">État</th><th scope="col" class="num">Entrées (normal)</th><th scope="col" class="num">Sorties (normal)</th><th scope="col" class="num">Solde fin de mois, normal</th><th scope="col" class="num">Solde fin de mois, prudent</th><th scope="col" class="num">Plus bas du mois (prudent)</th></tr>
+{% for r in t.reel %}<tr><td data-label="Mois">{{ r.date|d }}</td><td data-label="État">{{ R() }}</td><td data-label="Entrées" class="num nw">—</td><td data-label="Sorties" class="num nw">—</td><td class="num nw" data-label="Normal">{{ r.solde|centimes|chf }}</td><td class="num nw" data-label="Prudent">{{ r.solde|centimes|chf }}</td><td class="num nw" data-label="Plus bas">—</td></tr>{% endfor %}
+{% for mn in n.mois %}{% set mp = u.mois[loop.index0] %}<tr><td data-label="Mois"><b>{{ mois_noms[mn.mois] }}</b>{% if mn.du != mn.mois ~ '-01' %} <small>(dès le {{ mn.du|d }})</small>{% endif %}</td><td data-label="État">{{ P() }}</td><td class="num nw" data-label="Entrées">{{ mn.entrees|centimes|chf }}</td><td class="num nw" data-label="Sorties">{{ mn.sorties|centimes|chf }}</td>
+<td class="num nw" data-label="Normal"><b>{{ mn.solde_fin|centimes|chf }}</b></td><td class="num nw" data-label="Prudent"><b>{{ mp.solde_fin|centimes|chf }}</b></td><td class="num nw {% if mp.plus_bas < 0 %}neg{% endif %}" data-label="Plus bas">{{ mp.plus_bas|centimes|chf }} <small>({{ mp.jour_plus_bas|d }})</small></td></tr>{% endfor %}</table></div>
+<p class="hint">Dans un jour donné, les paiements sont comptés avant les encaissements (hypothèse prudente). Un mois sans mouvement garde le solde du mois précédent.</p>
+
+<h3 style="font-size:14px;margin:18px 0 6px" id="compte">3. Ce qui est compté</h3>
+<ul class="hint" id="listeSources">
+<li><b>{{ t.notes.factures }}</b> facture{{ 's' if t.notes.factures != 1 }} émise{{ 's' if t.notes.factures != 1 }} pas encore payée{{ 's' if t.notes.factures != 1 }}, encaissée{{ 's' if t.notes.factures != 1 }} {{ t.delai }} jours après la date de facture (délai réglé dans le calendrier), au plus tôt le lendemain du dernier relevé.</li>
+<li><b>{{ t.notes.carnet }}</b> facturation{{ 's' if t.notes.carnet != 1 }} attendue{{ 's' if t.notes.carnet != 1 }} (solde des bons de commande réparti sur les mois restants, facturé en fin de mois puis encaissé {{ t.delai }} jours plus tard). Le travail saisi hors bon de commande n'est pas compté.</li>
+<li><b>{{ t.notes.charges }}</b> paiement{{ 's' if t.notes.charges != 1 }} qui reviennent d'après les relevés classés ({{ t.recurrences|selectattr('ignoree', 'equalto', false)|list|length }} charge{{ 's' if t.recurrences|selectattr('ignoree', 'equalto', false)|list|length != 1 }} régulière{{ 's' if t.recurrences|selectattr('ignoree', 'equalto', false)|list|length != 1 }} repérée{{ 's' if t.recurrences|selectattr('ignoree', 'equalto', false)|list|length != 1 }}). Les encaissements réguliers ne sont pas répétés : ils sont déjà dans les factures et le carnet.</li>
+<li><b>{{ t.notes.saisies }}</b> échéance{{ 's' if t.notes.saisies != 1 }} saisie{{ 's' if t.notes.saisies != 1 }} dans le <a href="/fin-annee/grand-livre#recurrences">grand livre</a> et <b>{{ t.notes.impots }}</b> échéance{{ 's' if t.notes.impots != 1 }} fiscale{{ 's' if t.notes.impots != 1 }} (section 4).</li>
+</ul>
+<details id="detailFlux"><summary>Voir chaque mouvement prévu (scénario normal)</summary>
+<div class="tablewrap"><table class="cards" id="tableFlux"><tr><th scope="col">Date</th><th scope="col">Quoi</th><th scope="col">Type</th><th scope="col" class="num">Montant</th></tr>
+{% for f in n.flux %}<tr><td class="nw" data-label="Date">{{ f.date|d }}</td><td data-label="Quoi">{{ f.libelle }}</td><td data-label="Type">{{ types_flux[f.categorie] }}</td><td class="num nw {% if f.montant < 0 %}neg{% endif %}" data-label="Montant">{{ f.montant|centimes|chf }} {{ P() }}</td></tr>{% else %}<tr><td colspan="4">Aucun mouvement prévu.</td></tr>{% endfor %}</table></div></details>
+<p class="hint"><b>Scénario prudent</b> : chaque encaissement arrive {{ t.reglages.tres_prudent_retard }} jours plus tard, seuls {{ t.reglages.tres_prudent_carnet }} % du travail pas encore facturé est comptée, et les paiements sont majorés de {{ t.reglages.tres_prudent_charges }} %. Les impôts ne sont jamais réduits. Ces trois chiffres se règlent plus bas (section 5).</p>
+
+<h3 style="font-size:14px;margin:18px 0 6px" id="echeances">4. Échéances fiscales et 3e pilier</h3>
+<p class="hint">Les dates et montants viennent <b>de vous</b> (courrier de l'administration fiscale, avis de taxation) : le programme n'en invente aucun. Les dates apparaissent aussi dans le <a href="/calendrier">calendrier</a>, <b>sans les montants</b> (ils restent sur cette page). Le solde d'impôt sans montant est estimé d'après la page <a href="/fin-annee/impot">Impôt</a> (estimation, à confirmer par la fiduciaire).</p>
+{% if t.fiscales %}<div class="tablewrap"><table class="cards" id="tableFiscales"><tr><th scope="col">Date</th><th scope="col">Échéance</th><th scope="col" class="num">Montant</th><th scope="col">Dans la prévision ?</th><th scope="col"><span class="vh">Action</span></th></tr>
+{% for e in t.fiscales %}<tr><td class="nw" data-label="Date">{{ e.date|d }}</td><td data-label="Échéance">{{ genres[e.genre] }}{% if e.genre in ('solde','declaration') %} <small>(exercice {{ e.annee }})</small>{% endif %}{% if e.libelle != genres[e.genre] %}<br><small>{{ e.libelle }}</small>{% endif %}</td>
+<td class="num nw" data-label="Montant">{% if e.montant_effectif %}{{ e.montant_effectif|centimes|chf }} {% if e.estime %}<span class="badge b-draft">estimé</span>{% else %}<span class="badge b-issued">saisi</span>{% endif %}{% elif e.genre == 'declaration' %}—{% else %}à estimer{% endif %}</td>
+<td data-label="Prévision">{{ {'comptee': 'oui, comptée', 'passee': 'non : date déjà passée (dans les relevés)', 'hors_horizon': 'non : après l\'horizon', 'hors_compte': 'non : ne part pas du compte de la société', 'montant_inconnu': 'non : montant inconnu', 'calendrier': 'calendrier seulement', 'non_calculee': 'non : pas de prévision'}[e.etat] }}</td>
+<td data-label="Action"><form method="post" action="/fin-annee/tresorerie/echeance/{{e.id}}/supprimer" class="inline" data-confirm="Supprimer cette échéance ?"><button class="secondary">Supprimer</button></form></td></tr>{% endfor %}</table></div>{% else %}<p class="hint" id="aucuneFiscale">Aucune échéance saisie : la prévision ne compte aucun impôt à venir. Ajoutez les acomptes et le solde que l'administration vous a demandés.</p>{% endif %}
+<details {% if not t.fiscales %}open{% endif %}><summary>Ajouter une échéance</summary>
+<form class="fields" method="post" action="/fin-annee/tresorerie/echeance" id="formEcheance">
+<div class="field"><label for="ecGenre">Laquelle ?</label><select id="ecGenre" name="genre">{% for k, v in genres.items() %}<option value="{{k}}">{{v}}</option>{% endfor %}</select></div>
+<div class="field"><label for="ecDate">Date limite</label><input id="ecDate" type="date" name="date" required></div>
+<div class="field"><label for="ecMontant">Montant (CHF)</label><input id="ecMontant" name="montant" inputmode="decimal" autocomplete="off" placeholder="Vide pour le solde : estimé"></div>
+<div class="field"><label for="ecAnnee">Exercice concerné</label><input id="ecAnnee" name="annee" inputmode="numeric" value="{{ t.aujourd_hui[:4] }}" required></div>
+<div class="field wide"><label for="ecLibelle">Précision (facultatif)</label><input id="ecLibelle" name="libelle" maxlength="80" placeholder="Acompte provisionnel n° 1"></div>
+<div class="field wide"><label for="ecCompte">Payé depuis…</label><select id="ecCompte" name="sur_compte"><option value="">le choix habituel (compte UBS de la société pour l'impôt, autre compte pour le 3e pilier)</option><option value="1">le compte UBS de la société</option><option value="0">un autre compte (pas compté dans la prévision)</option></select></div>
+<button class="secondary wide">Ajouter l'échéance</button></form></details>
+
+<h3 style="font-size:14px;margin:18px 0 6px" id="reglages">5. Réglages de la prévision</h3>
+<form class="fields" method="post" action="/fin-annee/tresorerie/reglages" id="formReglages">
+{% for cle, r in reglages_def.items() %}<div class="field {{ 'wide' if loop.last }}"><label for="rg_{{cle}}">{{ r[0] }}</label><input id="rg_{{cle}}" name="{{cle}}" inputmode="numeric" value="{{ t.reglages[cle] }}" required><small class="k-sub">{{ r[4] }} ({{ r[2] }} à {{ r[3] }})</small></div>{% endfor %}
+<button class="secondary wide">Enregistrer les réglages</button></form>
+
+<h3 style="font-size:14px;margin:18px 0 6px">6. Ce que cette page ne fait pas</h3>
+<ul class="hint"><li>Elle ne voit que le <b>compte UBS importé</b> : pas de caisse, pas d'autre banque, pas de carte.</li><li>Elle ne compte pas la TVA (société non assujettie) ni les salaires qui ne seraient pas déjà dans les relevés classés.</li><li>Elle n'invente aucune date fiscale : celles du calendrier fiscal genevois sont à confirmer par la fiduciaire ou le courrier de l'administration.</li><li>Une prévision se trompe : plus l'horizon est lointain, moins elle est sûre.</li></ul>
+{% endif %}{% endif %}
+</section>
+{% endblock %}

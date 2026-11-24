@@ -1,0 +1,17 @@
+Section	Groupe	Compte	Description	ClBil	Gr
+*			Exemple SA		
+	1		Actifs	1	
+	10		Actifs circulants	1	1
+		1000	Caisse	1	10
+		1020	Banque CHF	1	10
+		1100	Créances clients	1	10
+		1500	Machines et appareils	1	10
+		2000	Dettes fournisseurs	1	
+		2800	Capital-actions	1	
+		3400	Honoraires	3	
+		4000	Charges de matériel	3	
+		5000	Salaires	3	
+		6000	Loyer	3	
+		6510	Téléphone et internet	3	
+		6940	Frais bancaires	3	
+		8900	Impôts directs	3	

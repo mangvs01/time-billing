@@ -1,0 +1,16 @@
+Konto;Kontobezeichnung;Typ;Kategorie;MWST
+1;Aktiven;Titel;;
+100;Flüssige Mittel;Titel;;
+1000;Kasse;Konto;;
+1020;Bank CHF;Konto;;
+1100;Forderungen aus Lieferungen und Leistungen;Konto;;
+1500;Maschinen und Apparate;Konto;;
+2000;Verbindlichkeiten aus Lieferungen und Leistungen;Konto;;
+2800;Aktienkapital;Konto;;
+3400;Honorare;Konto;;
+4000;Materialaufwand;Konto;;
+5000;Löhne;Konto;;
+6000;Mietaufwand;Konto;;
+6510;Telefon und Internet;Konto;;
+6940;Bankspesen;Konto;;
+8900;Direkte Steuern;Konto;;

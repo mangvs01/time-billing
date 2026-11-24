@@ -1,0 +1,16 @@
+Numéro de compte:;0230 00777771.M1
+IBAN:;CH37 0023 0000 0007 7777 1
+Du:;2026-10-01
+Au:;2026-10-31
+Solde initial:;41250.00
+Solde final:;55037.00
+Evaluation en:;CHF
+Nombre de transactions dans cette période:;6
+
+Date de transaction;Heure de transaction;Date de comptabilisation;Date de valeur;Monnaie;Débit;Crédit;Sous-montant;Solde;N° de transaction;Description1;Description2;Description3;Notes de bas de page;
+2026-10-31;;2026-10-31;2026-10-31;CHF;-15.00;;;55037.00;FICT-0006;Frais de tenue de compte fictifs;;;;
+2026-10-20;;2026-10-20;2026-10-20;CHF;;3200.00;;55052.00;FICT-0005;Paiement client fictif 2;;;;
+2026-10-12;;2026-10-12;2026-10-12;CHF;-49.00;;;51852.00;FICT-0004;Achat carte débit Café Imaginaire;;;;
+2026-10-12;;2026-10-12;2026-10-12;CHF;-49.00;;;51901.00;FICT-0003;Achat carte débit Café Imaginaire;;;;
+2026-10-05;;2026-10-05;2026-10-05;CHF;-1800.00;;;51950.00;FICT-0002;Loyer bureau fictif octobre;;;;
+2026-10-02;;2026-10-02;2026-10-02;CHF;;12500.00;;53750.00;FICT-0001;Client Fictif SA;;;;

@@ -1,0 +1,56 @@
+{
+ "format": "csv",
+ "compte": "ubs",
+ "devise": "CHF",
+ "commentaire": "VARIANTE « une seule colonne de montant signée » (négatif = débit) de l'export CSV UBS : À CONFIRMER SUR UN VRAI RELEVÉ UBS, écrite d'après la documentation publique ; aucun fichier réel n'a été vu.",
+ "encodage": "utf-8-sig",
+ "separateur": ";",
+ "entete_auto": true,
+ "colonnes": {
+  "date": "Date de comptabilisation",
+  "valeur": "Date de valeur",
+  "devise": "Monnaie",
+  "sous_montant": "Sous-montant",
+  "solde": "Solde",
+  "libelle": [
+   "Description1",
+   "Description2",
+   "Description3"
+  ],
+  "montant": "Montant"
+ },
+ "format_date": [
+  "%Y-%m-%d",
+  "%d.%m.%Y",
+  "%d.%m.%y"
+ ],
+ "decimal": ".",
+ "debit_signe_libre": false,
+ "preambule": {
+  "iban": [
+   "IBAN"
+  ],
+  "solde_ouverture": [
+   "Solde initial"
+  ],
+  "solde_cloture": [
+   "Solde final"
+  ],
+  "devise": [
+   "Evaluation en",
+   "Évaluation en"
+  ],
+  "periode_debut": [
+   "Du"
+  ],
+  "periode_fin": [
+   "Au"
+  ]
+ },
+ "colonnes_optionnelles": [
+  "valeur",
+  "devise",
+  "sous_montant",
+  "solde"
+ ]
+}

@@ -1,0 +1,165 @@
+{
+ "version": 1,
+ "date_revue": "2026-11-19",
+ "statut": "a_verifier",
+ "source": "Règles écrites pour une société suisse de services (aucune donnée réelle vue : motifs usuels, à ajuster sur de vrais relevés). Le moteur est celui d'Akin Finances (voir docs/FIN-ANNEE-F3.md) ; les règles d'Akin (ménage) ne sont pas reprises.",
+ "avertissement": "Aucune règle ne cible les comptes de TVA (société non assujettie). Les règles `a_confirmer` ne font que proposer.",
+ "regles": [
+  {
+   "id": "b-prive-3e-pilier",
+   "priorite": 10,
+   "type": "mot_cle",
+   "motif": "3e pilier",
+   "compte": "2850",
+   "sens": "debit",
+   "a_confirmer": true,
+   "commentaire": "Un versement 3e pilier A est une déduction PERSONNELLE du propriétaire : jamais une charge de la société."
+  },
+  {
+   "id": "b-prive-3a",
+   "priorite": 10,
+   "type": "regex",
+   "motif": "\\b3a\\b",
+   "compte": "2850",
+   "sens": "debit",
+   "a_confirmer": true,
+   "commentaire": "idem"
+  },
+  {
+   "id": "b-impot",
+   "priorite": 12,
+   "type": "regex",
+   "motif": "administration fiscale|service des contributions|steuerverwaltung|\\bimp[oô]ts?\\b|\\bacomptes? d'imp",
+   "compte": "2208",
+   "sens": "debit",
+   "a_confirmer": true,
+   "commentaire": "Impôts : proposés, jamais classés seuls."
+  },
+  {
+   "id": "b-dividende",
+   "priorite": 14,
+   "type": "mot_cle",
+   "motif": "dividende",
+   "compte": "2261",
+   "sens": "debit",
+   "a_confirmer": true,
+   "commentaire": "Décision d'assemblée générale : à confirmer."
+  },
+  {
+   "id": "b-salaire",
+   "priorite": 16,
+   "type": "regex",
+   "motif": "\\bsalaires?\\b|\\blohn\\b|\\bsalary\\b",
+   "compte": "5000",
+   "sens": "debit",
+   "a_confirmer": true,
+   "commentaire": "Salaire, dividende ou remboursement de frais ? Conséquences fiscales différentes : à confirmer."
+  },
+  {
+   "id": "b-prive",
+   "priorite": 18,
+   "type": "regex",
+   "motif": "\\bpriv[eé]\\b|actionnaire|compte courant",
+   "compte": "2850",
+   "a_confirmer": true,
+   "commentaire": "Virements vers/depuis le propriétaire : à confirmer."
+  },
+  {
+   "id": "b-avs",
+   "priorite": 30,
+   "type": "regex",
+   "motif": "caisse (cantonale )?(genevoise )?de compensation|\\bccgc\\b|\\bavs\\b",
+   "compte": "5700",
+   "sens": "debit",
+   "commentaire": "Caisse de compensation AVS (canton de Genève : CCGC)."
+  },
+  {
+   "id": "b-lpp",
+   "priorite": 32,
+   "type": "regex",
+   "motif": "caisse de pension|pr[eé]voyance professionnelle|\\blpp\\b|fondation collective|sammelstiftung",
+   "compte": "5720",
+   "sens": "debit"
+  },
+  {
+   "id": "b-loyer",
+   "priorite": 40,
+   "type": "regex",
+   "motif": "\\bloyer\\b|\\bmiete\\b|g[eé]rance|r[eé]gie",
+   "compte": "6000",
+   "sens": "debit"
+  },
+  {
+   "id": "b-telecom",
+   "priorite": 42,
+   "type": "regex",
+   "motif": "\\b(swisscom|sunrise|salt mobile|wingo|yallo|quickline|init7)\\b",
+   "compte": "6510",
+   "sens": "debit"
+  },
+  {
+   "id": "b-frais-bancaires",
+   "priorite": 44,
+   "type": "regex",
+   "motif": "frais de (tenue de )?compte|prix du compte|business[- ]?paket|frais bancaires|d[eé]compte de prix|kontof[uü]hrung|kontoabschluss",
+   "compte": "6940",
+   "sens": "debit"
+  },
+  {
+   "id": "b-interets-crediteurs",
+   "priorite": 46,
+   "type": "regex",
+   "motif": "int[eé]r[eê]ts? cr[eé](?:anciers?|diteurs?)|haben ?zins",
+   "compte": "6950",
+   "sens": "credit"
+  },
+  {
+   "id": "b-interets-debiteurs",
+   "priorite": 46,
+   "type": "regex",
+   "motif": "int[eé]r[eê]ts? d[eé]biteurs?|soll ?zins",
+   "compte": "6900",
+   "sens": "debit"
+  },
+  {
+   "id": "b-assurances",
+   "priorite": 50,
+   "type": "regex",
+   "motif": "\\b(la mobili[eè]re|helvetia|axa|zurich|vaudoise|b[aâ]loise|allianz|generali)\\b",
+   "compte": "6300",
+   "sens": "debit",
+   "commentaire": "Assurances-choses de la société."
+  },
+  {
+   "id": "b-assurance-generique",
+   "priorite": 80,
+   "type": "mot_cle",
+   "motif": "assurance",
+   "compte": "6300",
+   "sens": "debit",
+   "sauf": [
+    {
+     "type": "regex",
+     "motif": "avs|sociale|maladie|accident|lpp|pr[eé]voyance|vie\\b"
+    }
+   ],
+   "commentaire": "Priorité basse : après les caisses sociales."
+  },
+  {
+   "id": "b-fiduciaire",
+   "priorite": 52,
+   "type": "regex",
+   "motif": "fiduciaire|treuhand|comptabilit[eé]|r[eé]vision|notaire|avocat",
+   "compte": "6530",
+   "sens": "debit"
+  },
+  {
+   "id": "b-informatique",
+   "priorite": 54,
+   "type": "regex",
+   "motif": "\\b(microsoft|google workspace|google cloud|adobe|github|dropbox|infomaniak|hostinger|cyon|digitalocean|ovh|notion|slack)\\b",
+   "compte": "6570",
+   "sens": "debit"
+  }
+ ]
+}

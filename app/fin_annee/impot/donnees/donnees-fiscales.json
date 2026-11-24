@@ -1,0 +1,81 @@
+{
+ "version": 1,
+ "statut_global": "a_verifier",
+ "revu_le": null,
+ "revu_par": null,
+ "avertissement": "Ces données sont recopiées de mémoire à partir des textes cités ; aucune n'a été confrontée à la version en vigueur sur Fedlex ni à l'administration fiscale genevoise. Statut « a_verifier » tant que la fiduciaire ne les a pas relues. Aucun taux cantonal ou communal n'est inscrit ici : il se saisit d'après l'avis de taxation.",
+ "parametres": [
+  {
+   "id": "ifd.taux_benefice",
+   "libelle": "Impôt fédéral direct : taux sur le bénéfice net des personnes morales",
+   "valeur": "8.5",
+   "unite": "pour cent",
+   "source": "Loi fédérale sur l'impôt fédéral direct (LIFD, RS 642.11), art. 68. À confronter à Fedlex (fedlex.admin.ch).",
+   "statut": "a_verifier",
+   "a_saisir": false
+  },
+  {
+   "id": "ifd.impots_deductibles",
+   "libelle": "Les impôts sur le bénéfice sont une charge justifiée par l'usage commercial : le bénéfice net imposable se calcule après leur déduction",
+   "valeur": true,
+   "unite": "oui/non",
+   "source": "LIFD (RS 642.11), art. 58 et 59 (charges justifiées par l'usage commercial). À confronter à Fedlex et à confirmer par la fiduciaire.",
+   "statut": "a_verifier",
+   "a_saisir": false
+  },
+  {
+   "id": "capital.impot_deductible",
+   "libelle": "L'impôt sur le capital est une charge déductible du bénéfice imposable",
+   "valeur": true,
+   "unite": "oui/non",
+   "source": "LIFD (RS 642.11), art. 59 ; LHID (RS 642.14), art. 25. À confirmer par la fiduciaire pour le canton de Genève.",
+   "statut": "a_verifier",
+   "a_saisir": false
+  },
+  {
+   "id": "pertes.exercices_reportables",
+   "libelle": "Nombre d'exercices pendant lesquels une perte fixée par une taxation peut être déduite (information)",
+   "valeur": "7",
+   "unite": "exercices",
+   "source": "LIFD (RS 642.11), art. 67 ; LHID (RS 642.14), art. 25. À confronter à Fedlex.",
+   "statut": "a_verifier",
+   "a_saisir": false
+  },
+  {
+   "id": "ifd.capital",
+   "libelle": "Impôt fédéral sur le capital",
+   "valeur": null,
+   "unite": "aucun",
+   "source": "La Confédération ne prélève pas d'impôt sur le capital des sociétés (seuls les cantons le font). À confirmer par la fiduciaire.",
+   "statut": "a_verifier",
+   "a_saisir": false
+  },
+  {
+   "id": "tva.seuil_chiffre_affaires",
+   "libelle": "TVA : chiffre d'affaires annuel à partir duquel une entreprise est assujettie (la société ne l'est pas aujourd'hui : seuil à surveiller)",
+   "valeur": "100000",
+   "unite": "francs",
+   "source": "Loi fédérale régissant la taxe sur la valeur ajoutée (LTVA, RS 641.20), art. 10 al. 2 let. a. À confronter à Fedlex et à confirmer par la fiduciaire (le seuil porte sur le chiffre d'affaires réalisé en Suisse, hors prestations exclues).",
+   "statut": "a_verifier",
+   "a_saisir": false
+  },
+  {
+   "id": "ge.taux_benefice",
+   "libelle": "Genève : taux d'impôt cantonal et communal sur le bénéfice",
+   "valeur": null,
+   "unite": "pour cent",
+   "source": "À saisir d'après le dernier avis de taxation de la société (administration fiscale cantonale de Genève). Aucune valeur n'est inscrite : pas de taux inventé.",
+   "statut": "a_saisir",
+   "a_saisir": true
+  },
+  {
+   "id": "ge.taux_capital",
+   "libelle": "Genève : taux d'impôt cantonal et communal sur le capital propre",
+   "valeur": null,
+   "unite": "pour mille",
+   "source": "À saisir d'après le dernier avis de taxation de la société (administration fiscale cantonale de Genève). Aucune valeur n'est inscrite : pas de taux inventé.",
+   "statut": "a_saisir",
+   "a_saisir": true
+  }
+ ]
+}

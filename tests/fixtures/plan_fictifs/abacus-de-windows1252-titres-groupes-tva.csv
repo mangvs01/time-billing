@@ -1,0 +1,19 @@
+Kontenplan Exemple SA;;;;
+Stand 18.11.2026;;;;
+;;;;
+Konto-Nr;Kontobezeichnung;Kontoart;MWST-Code;Währung
+1;Aktiven;Gruppe;;
+10;Umlaufvermögen;Gruppe;;
+1000;Kasse;Bestandeskonto;;CHF
+1020;Bank CHF;Bestandeskonto;;CHF
+1100;Forderungen aus Lieferungen und Leistungen;Bestandeskonto;;CHF
+1500;Maschinen und Apparate;Bestandeskonto;;CHF
+2000;Verbindlichkeiten aus Lieferungen und Leistungen;Bestandeskonto;;CHF
+2800;Aktienkapital;Bestandeskonto;;CHF
+3400;Honorare;Erfolgskonto;USt81;CHF
+4000;Materialaufwand;Erfolgskonto;USt81;CHF
+5000;Löhne;Erfolgskonto;USt81;CHF
+6000;Mietaufwand;Erfolgskonto;USt81;CHF
+6510;Telefon und Internet;Erfolgskonto;USt81;CHF
+6940;Bankspesen;Erfolgskonto;USt81;CHF
+8900;Direkte Steuern;Erfolgskonto;USt81;CHF

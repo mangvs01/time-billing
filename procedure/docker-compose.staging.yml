@@ -29,6 +29,7 @@ services:
       QR_BILL_ENABLED: ${QR_BILL_ENABLED:-}   # BILL-QR-PRET : QR-facture proposée seulement si .env porte QR_BILL_ENABLED=1 ; vide ou absent = ÉTEINTE (docs/QR-ALLUMAGE.md)
       AFFAIRES_PAIEMENTS_ENABLED: ${AFFAIRES_PAIEMENTS_ENABLED:-}   # BILL-RC49-FINAL : clôture d'affaires, paiements, relances, messages confirmables : seulement si .env porte AFFAIRES_PAIEMENTS_ENABLED=1 ; vide ou absent = ÉTEINT (docs/AFFAIRES-PAIEMENTS-ALLUMAGE.md)
       AFFAIRES_PAIEMENTS_LANCEMENT: ${AFFAIRES_PAIEMENTS_LANCEMENT:-}   # date de lancement AAAA-MM-JJ (règle « plus de 6 mois = payée », une seule fois, fenêtre de 14 jours) ; vide = aucune présomption
+      FIN_ANNEE_ENABLED: ${FIN_ANNEE_ENABLED:-}   # BILL-RC51 : module « Fin d'année » seulement si .env porte FIN_ANNEE_ENABLED=1 ; vide ou absent = ÉTEINT (aucun fichier fin-annee.db créé ; base séparée /data/fin-annee.db à côté de DB_PATH) — docs/RC51-NOTES.md
       ENV_LABEL: ${ENV_LABEL:-STAGING}
     volumes:
       - ./data:/data

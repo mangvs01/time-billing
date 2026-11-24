@@ -1,0 +1,50 @@
+{
+ "barre_laterale": [
+  "Calendrier -> /calendrier",
+  "Fin d'année -> /fin-annee",
+  "Calendrier -> /calendrier",
+  "Fin d'année -> /fin-annee",
+  "Mot de passe -> /compte/mot-de-passe"
+ ],
+ "bouton_plus_visible": false,
+ "parametres_acces": "Accès à l'application Changer mon mot de passe Vous restez connecté sur cet appareil ; les autres appareils sont déconnectés.",
+ "2-vue-ensemble": {
+  "statut": 200,
+  "titre": "Vue d'ensemble — Fin d'année — Time Billing V9.2",
+  "debordement_px": 0,
+  "extrait": "← Retour Fin d'année Vue d'ensemble Relevés UBS Paiements et factures Plan comptable Grand livre Impôt Trésorerie Et si ? À quoi sert cet écran ? Exercice 2026 : où en est la société, et combien d'impôt prévoir Ces chiffres sont une projection, pas une taxation ni la comptabilité officielle. La comptabilité et la déclaration restent celles de la fiduciaire. « Réel » = vient d'un relevé UBS ou d'une facture émise ; « Prévu » = calculé (paiements attendus, mandats à facturer, charges qui reviennent). Ce n'est pas un conseil fiscal. Exercice Afficher Réel jusqu'au 31.10.2026 (dernier relevé UBS importé), prévu ensuite jusqu'au 31.12.2026. Bénéfice avant impôt au 31.12 23 039,34 CHF Réel 17 706,00 CHF + Prévu 5 333,34 CHF Impôt estimé de l'exercice 3 860,72 CHF fédéral + Genève + capital Bénéfice après impôt estimé 19 178,62 CHF bénéfice avant impôt − impôt estimé Réserve d'impôt à mettre de côté 3 860,72 CHF impôt estimé − acomptes déjà versés (0,00 CHF) Exercice 2026 Réel Prévu Fin d'année Produits (honoraires, hors TVA) 19 850,00 CHF 5 633,34 CHF 25 483,34 CHF Charges (salaires, loyer, assurances, frais…) 2 144,00 CHF 300,00 CHF 2 444,00 CHF Bénéfice avant impôt 17 706,00 CHF 5 333,34 CHF 23 039,34 CHF Détail ligne par ligne : Grand livre · calcul de l'impôt pas à pas : Impôt. Compte UBS Compte UBS Montant Au 31.10.2026 (dernier relevé importé) — Réel 38 724,00 CHF Au 31.12.2026, scénario normal — Prévu 56 373,22 CHF Au 31.12.2026, scénario prudent — Prévu 53 526,55 CHF Point "
+ },
+ "3-grand-livre": {
+  "statut": 200,
+  "titre": "Grand livre — Fin d'année — Time Billing V9.2",
+  "debordement_px": 0,
+  "extrait": "← Retour Fin d'année Vue d'ensemble Relevés UBS Paiements et factures Plan comptable Grand livre Impôt Trésorerie Et si ? À quoi sert cet écran ? Grand livre prévisionnel 2026 : bilan et résultat au 31 décembre Ce sont des projections, pas la comptabilité officielle. La comptabilité et la déclaration restent celles de la fiduciaire. Chaque chiffre est marqué Réel (vient d'un relevé UBS, d'une facture émise ou d'un solde saisi) ou Prévu (calculé : paiements attendus, mandats à facturer, charges qui reviennent). L'impôt sur le bénéfice est compté comme une estimation (écriture « Prévu », voir la page Impôt). Réel jusqu'au 31.10.2026 (dernier relevé UBS importé), prévu ensuite jusqu'au 31.12.2026. Télécharger pour la fiduciaire (Excel) Bénéfice avant impôt au 31.12 23 039,34 CHF Réel 17 706,00 CHF + Prévu 5 333,34 CHF Produits (honoraires…) 25 483,34 CHF Réel 19 850,00 CHF · Prévu 5 633,34 CHF Charges 2 444,00 CHF Réel 2 144,00 CHF · Prévu 300,00 CHF Compte UBS au 31.12 59 590,67 CHF Réel 38 724,00 CHF · Prévu 20 866,67 CHF 1. Contrôles OK Partie double : chaque écriture est équilibrée (débit = crédit), 38 écritures. OK Bilan : total de l'actif = total du passif (réel, prévu et au 31/12). OK Compte UBS du grand livre = solde du dernier relevé (38’724.00 CHF). À regarder Le premier relevé commence le 01.10.2026 : les mouvements bancaires de janvier à cette date manquent. À regarder 8 mouvements UBS pas encore classés : en compte d'attente. Les classer dans « Plan comptable ». À r",
+  "bilan": "3. Bilan prévisionnel au 31.12.2026",
+  "resultat": "2. Compte de résultat prévisionnel"
+ },
+ "4-impot": {
+  "statut": 200,
+  "titre": "Impôt — Fin d'année — Time Billing V9.2",
+  "debordement_px": 0,
+  "extrait": "← Retour Fin d'année Vue d'ensemble Relevés UBS Paiements et factures Plan comptable Grand livre Impôt Trésorerie Et si ? À quoi sert cet écran ? Impôt estimé 2026 : combien mettre de côté Estimation, à confirmer par votre fiduciaire. Ce n'est ni une taxation ni un avis d'impôt : ces chiffres ne remplacent pas la déclaration de la société. Chaque chiffre est marqué [S] (il vient d'une source citée : texte de loi, avis de taxation que vous avez saisi, relevé de banque — mais rien n'est confirmé tant que la fiduciaire ne l'a pas relu) ou [E] (estimation calculée par le programme). ← Exercice 2025 · Exercice 2026 · Exercice 2027 → À regarder Les données légales de ce calcul (taux fédéral, règles de déduction) n'ont pas encore été relues par la fiduciaire : statut « à vérifier ». Voir la liste en bas de page. OK L'impôt estimé est compté dans le bilan prévisionnel (charge « impôts directs », dette « impôts courus »), le bilan reste équilibré. Impôt estimé de l'exercice [E] 3 860,72 CHF fédéral + Genève + capital Acomptes déjà versés [S] 0,00 CHF 0 dans les relevés, 0 saisi Reste à payer [E] 3 860,72 CHF impôt estimé − acomptes Réserve à mettre de côté [E] 3 860,72 CHF ce qu'il faut garder sur le compte UBS Estimation, à confirmer par votre fiduciaire. Pour 2026, il faudrait garder environ 3 860,72 CHF de côté pour l'impôt (impôt estimé 3 860,72 CHF moins 0,00 CHF déjà versés). 1. Bénéfice imposable, pas à pas Étape Montant Source Bénéfice (ou perte) avant impôt, d'après le grand "
+ },
+ "5-tresorerie": {
+  "statut": 200,
+  "titre": "Trésorerie — Fin d'année — Time Billing V9.2",
+  "debordement_px": 0,
+  "extrait": "← Retour Fin d'année Vue d'ensemble Relevés UBS Paiements et factures Plan comptable Grand livre Impôt Trésorerie Et si ? À quoi sert cet écran ? Trésorerie : le compte UBS dans les prochains mois Prévision, pas une promesse. Ces chiffres partent du dernier relevé UBS importé et ajoutent ce qui est connu : factures à encaisser, travail à facturer, charges qui reviennent, impôts que vous avez saisis. Réel = vient d'un relevé ; Prévu = calculé. Aucune TVA n'est comptée (la société n'y est pas assujettie). OK Dans les deux scénarios, le compte reste au-dessus de la marge de sécurité (450,00 CHF). À regarder 1 facture ouverte (1’500.00 CHF) semble déjà payée (un paiement du même montant est dans le relevé) : non comptée comme encaissement à venir. À rapprocher dans « Paiements et factures ». Solde au 31.10.2026 Réel 38 724,00 CHF dernier relevé UBS importé Au 28.02.2027, normal Prévu 58 246,62 CHF ce qui est attendu Au 28.02.2027, prudent Prévu 53 961,62 CHF encaissements en retard, charges majorées Point bas (prudent) Prévu 38 559,00 CHF le 15.11.2026 Au 31.10.2026 (dernier relevé importé), le compte UBS affichait 38 724,00 CHF. À la fin de la prévision (28.02.2027), il devrait atteindre 58 246,62 CHF si tout se passe normalement, ou 53 961,62 CHF dans le cas prudent. Son point le plus bas serait de 38 559,00 CHF le 15.11.2026 (cas prudent). Marge de sécurité : 450,00 CHF (3 mois de charges fixes, soit 150,00 CHF par mois). Horizon : 3 mois · 4 mois · 5 mois · 6 mois — jusqu'à l",
+  "fiscales": "Date Échéance Montant Dans la prévision ? Action 15.12.2026 Acompte d'impôt Acompte provisionnel fictif n° 1 3 217,45 CHF saisi oui, comptée Supprimer 31.12.2026 Versement au 3e pilier A 7 093,10 CHF saisi non : ne part pas du compte de la société Supprimer 31.01.2027 Solde de l'impôt d'un exercice (exercice 2026) Solde d'impôt fictif 643,27 CHF estimé oui, comptée Supprimer 30.06.2027 Dépôt de la déclaration d'impôt (exercice 2026) — calendrier seulement Supprimer"
+ },
+ "6-calendrier": {
+  "statut": 200,
+  "debordement_px": 0,
+  "contient_acompte": true,
+  "contient_pilier": true,
+  "montant_visible": false,
+  "extraits": [
+   "Acompte d'impôt à payer Acompte provisionnel fictif n° 1 — Montant : sur la page Trésorerie de Fin d'année (le calendrier ne montre que la date). Date saisie sur la page Trésorerie (Fin d'année). ← Décembre 2026 → Aujourd'hui Lun Mar Mer Jeu Ven Sam Dim 30 1 2",
+   "Acompte d'impôt à payer Acompte provisionnel fictif n° 1 — Montant : sur la page Trésorerie de Fin d'année (le calendrier ne montre que la date). Date saisie sur la page Trésorerie (Fin d'année). 21.12 lun. Vacances scolaires Vacances de Noël à vérifier du 21.",
+   "Versement au 3e pilier A prévu Versement au 3e pilier A — Montant : sur la page Trésorerie de Fin d'année (le calendrier ne montre que la date). Date saisie sur la page Trésorerie (Fin d'année). 31.12 jeu. Jour férié Restauration de la République règle légale "
+  ]
+ }
+}
