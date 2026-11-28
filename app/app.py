@@ -17,7 +17,7 @@ if SEC["trust_proxy"]:
  APP.wsgi_app=ProxyFix(APP.wsgi_app,x_for=1,x_proto=1,x_host=1)
 APP.config["MAX_CONTENT_LENGTH"]=15*1024*1024
 # Calendrier : rc36 CANDIDATE (tests only; not built, not deployed) — rc35 = thème sombre (autre mission)
-VERSION="9.2-rc51"
+VERSION="9.2-rc52"
 # Optional label shown in the page title (e.g. "STAGING" on the test instance); empty in production.
 ENV_LABEL=(os.environ.get("ENV_LABEL") or "").strip()[:30]
 DB=os.environ.get("DB_PATH","/data/timebilling.db")
@@ -1597,9 +1597,12 @@ def suggest():
   issued_clash=({"number":clash["number"],"period_label":f"{rules.fr_date(clash['period_from'])} → {rules.fr_date(clash['period_to'])}"} if clash else None),
   po_ordered_days=whole["ordered_days"],po_billed_days=whole["billed_days"],po_draft_days=whole["draft_days"])
 def _other_amount(v):
- d=money_field(v,"montant « autres »")
- if d<0: raise ValueError("le montant « autres » ne peut pas être négatif (pour un geste commercial, utiliser une note de crédit)")
- return d
+ """BILLING-AUTRES-NEGATIF (owner request 27.11.2026): a negative « AUTRES » is a rebate (commercial gesture) on the invoice. Comma or point; a negative amount is
+ written with ONE leading minus sign (-1300 or -1300,50): parentheses, a typographic minus or a trailing sign are refused with a plain explanation. Its bounds
+ (at most the service + manual lines, totals above zero) need the whole draft: billing_rules.rebate_problem, checked by the callers."""
+ raw=str(v or "").strip()
+ if any(ch in raw for ch in "()−–") or raw.endswith("-"): raise ValueError("montant « autres » invalide : pour une remise, écrire un seul signe moins devant le nombre (ex. -1300 ou -1300,50)")
+ return money_field(v,"montant « autres »")
 def _checked_description(v,lines=pdf_layout.INVOICE_DESCRIPTION_LINES):
  """The frozen PDF prints at most 4 lines of description: refuse a longer text instead of truncating it silently on an immutable document.
  D6 (2026-10-06): on an invoice the 4th line of the cell carries the invoiced period, so 3 lines; a credit note keeps 4."""
@@ -1610,6 +1613,7 @@ def _checked_other_label(v,amount=0,vat_mode="hors_tva"):
  """rc12: the « AUTRES » label (with its VAT suffix) wraps on at most 4 printed lines: refuse a longer one instead of cutting it.
  G4 (2026-10-06, R-E3-2): with an amount, the totals of the invoice print it on ONE line before that amount: refuse a label that would run over it."""
  lab=(v or "").strip()
+ if (amount or 0)<0 and not lab: raise ValueError("une remise (montant « AUTRES » négatif) doit avoir un libellé, imprimé sur la facture (ex. « 2 jours offerts »)")
  if pdf_layout.description_line_count(pdf_layout.other_label({"other_label":lab},1))>pdf_layout.MAX_DESCRIPTION_LINES: raise ValueError(f"libellé « autres » trop long pour le document imprimé ({pdf_layout.MAX_DESCRIPTION_LINES} lignes au maximum) : le raccourcir")
  if not pdf_layout.other_label_fits({"other_label":lab,"other_vat_mode":vat_mode},amount): raise ValueError("libellé « autres » trop long pour la ligne des totaux de la facture (il déborderait sur le montant) : le raccourcir")
  return lab
@@ -1633,6 +1637,12 @@ def draft_values(c,form,pid,exclude=None):
   if inv_date<f: raise ValueError("la date de facture ne peut pas précéder le début de la période facturée")
  return {"invoice_date":inv_date or None,"other_vat_mode":ovm,"period_from":f,"period_to":t,"qty":qty,"unit":unit,"rounding":mode,"rounding_step":float(step),"note":_checked_note(form.get("note")),
          "description":_checked_description(form.get("description")),"other_amount":(oa:=_other_amount(form.get("other_amount"))),"other_label":_checked_other_label(form.get("other_label"),oa,ovm),**qr_bill_choice(form)}
+def rebate_check(v,lines=()):
+ """BILLING-AUTRES-NEGATIF: refuse the save of a draft whose negative « AUTRES » (rebate) goes beyond what it reduces or brings a total to zero or below.
+ Nothing changes for a draft without a rebate (a draft at 0,00 because its mandate has no rate yet is still saved, and refused at issuance as before)."""
+ if (v.get("other_amount") or 0)>=0: return
+ why=rules.rebate_problem(rules.amounts(v["qty"],v["unit_rate"],v["vat"],v["other_amount"],v["other_vat_mode"],lines),v["other_vat_mode"])
+ if why: raise ValueError(why)
 def qr_bill_choice(form):
  """BQR3: {'qr_bill':0|1} when the form carries the box (field qr_bill_present, sent only while QR_BILL_ENABLED is on), else {} (the stored choice is left alone)."""
  return {"qr_bill":1 if form.get("qr_bill")=="1" else 0} if form.get("qr_bill_present") else {}
@@ -1673,6 +1683,7 @@ def invoice():
    v=draft_values(c,request.form,p["id"])
    v["unit_rate"]=p["rate"] if v["unit"]=="day" else p["rate"]/(p["day_hours"] or 8)
    v["vat"]=p["vat"]; v["project_id"]=p["id"]; v["description"]=v["description"] or p["name"]
+   rebate_check(v)
    c.execute("BEGIN IMMEDIATE")   # rc37 (P3): the proposal of the number and the insertion are one step (two creations cannot take the same number)
    v["id"]=c.execute("SELECT MAX(COALESCE((SELECT MAX(id) FROM invoices),0),COALESCE((SELECT MAX(invoice_id) FROM invoice_date_changes),0),COALESCE((SELECT MAX(target_invoice_id) FROM credit_operations),0))+1").fetchone()[0]
    v["number"]=number_hint(c,None,number_year(v["invoice_date"])); v["number_manual"]=0      # the draft RESERVES its proposed number at once (rc37, owner request 26.10)
@@ -1709,8 +1720,10 @@ def edit_recap(v,rows,unit_rate):
   vat=num_field(v.get("vat"),"taux de TVA",0.0,100.0,default=float(v.get("vat") or 0))
   oa=_other_amount(v.get("other_amount"))
   a=rules.amounts(qty,unit_rate,vat,oa,v.get("other_vat_mode"),lines)
-  return {"a":a,"lines":[dict(l,amount=rules.line_amount(l["qty"],l["unit_rate"])) for l in lines],"qty":qty,"unit_rate":unit_rate,"error":None}
- except ValueError as e: return {"a":None,"lines":[],"qty":None,"unit_rate":unit_rate,"error":str(e)}
+  # BILLING-AUTRES-NEGATIF: the totals stay shown with a rebate; what would refuse the save (rebate too large, total nil or negative) is said under them
+  return {"a":a,"lines":[dict(l,amount=rules.line_amount(l["qty"],l["unit_rate"])) for l in lines],"qty":qty,"unit_rate":unit_rate,"error":None,
+          "warning":rules.rebate_problem(a,v.get("other_vat_mode")),"rebate":a["other"]<0,"net_ht":a["subtotal"]+a["other"] if a["other"]<0 else None}
+ except ValueError as e: return {"a":None,"lines":[],"qty":None,"unit_rate":unit_rate,"error":str(e),"warning":None,"rebate":False,"net_ht":None}
 def edit_rate(i,unit):
  """Unit price the draft would have once saved with this unit: its own rate, or the mandate's when the unit changes (same rule as the save)."""
  want=float(i["rate"] or 0) if unit=="day" else float(i["rate"] or 0)/(i["day_hours"] or 8)
@@ -1794,6 +1807,7 @@ def invoice_edit(iid):
     empty_description=not v["description"]
     v["description"]=v["description"] or i["project"]
     lines=manual_lines.validate(rows,v["unit"])
+    rebate_check(v,lines)
     # rc37 (P2): the address choice is COPIED into the draft at the first save that carries a choice (D8) ; a form without the field (old script) leaves the draft as it is
     chosen=None
     if "billing_address_id" in request.form:
@@ -1856,7 +1870,8 @@ def invoice_preview(iid):
   v=edit_view(i,request.form); r=edit_recap(v,manual_lines.from_form(request.form),typed if typed is not None else edit_rate(i,v.get("unit")))
  if r["a"] is None: return jsonify(ok=False,error=r["error"])
  a=r["a"]; f=lambda d: fr_chf(d)
- return jsonify(ok=True,service=f(a["ht"]),lines=[f(l["amount"]) for l in r["lines"]],subtotal=f(a["subtotal"]),vat=f(a["tva"]),other=f(a["other"]),total=f(a["ttc"]))
+ return jsonify(ok=True,service=f(a["ht"]),lines=[f(l["amount"]) for l in r["lines"]],subtotal=f(a["subtotal"]),vat=f(a["tva"]),other=f(a["other"]),total=f(a["ttc"]),
+                warning=r["warning"] or "",net_ht=f(r["net_ht"]) if r["net_ht"] is not None else "")
 @APP.route("/invoice/<int:iid>/delete",methods=["POST"])
 @login_required
 def invoice_delete(iid):
@@ -1949,7 +1964,9 @@ def issue(iid):
   gaps=invoice_checks.exception_gaps(ctx["checks"])   # rc41: empty for every mandate but an exception mandate
   if ctx["date_problem"]: raise ValueError(ctx["date_problem"])
   if not pdf_layout.block_fits(invoice_service.live_data(c,iid)[0]): raise ValueError("adresse trop longue pour le document imprimé (bloc émetteur ou facturation) : la raccourcir dans les paramètres ou la fiche du mandat")
-  if ctx["amounts"]["ttc"]<=0: raise ValueError("le total de la facture est nul ou négatif : modifier le brouillon (quantité, montant « autres »)")
+  if ctx["amounts"]["ttc"]<=0: raise ValueError("le total de la facture est nul ou négatif : une facture doit être d'un montant positif. Modifier le brouillon (quantité, tarif, ou remise « AUTRES »)")
+  why=rules.rebate_problem(ctx["amounts"],ctx["i"]["other_vat_mode"])      # BILLING-AUTRES-NEGATIF: a rebate saved before a line was removed, or forged
+  if why: raise ValueError(why)
   seen=request.form.get("expected_reliquat")
   if seen is not None and abs(float(seen)-ctx["reliquat"])>1e-6: raise ValueError("la position du mandat a changé depuis l'affichage ; vérifier le reliquat")
   treatment=request.form.get("reliquat_treatment",""); note=(request.form.get("reliquat_note") or "").strip()

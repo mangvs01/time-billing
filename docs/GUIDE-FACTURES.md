@@ -34,7 +34,9 @@ Les noms de boutons et de champs ci-dessous sont recopiés tels qu'ils s'affiche
 | « Attention : les brouillons et factures émises (… j) dépassent le solde du bon de commande » | Avertissement seulement. Vérifier qu'un bon de commande complémentaire existe. |
 | « description trop longue pour le document imprimé … : la raccourcir » | Raccourcir la description (environ 35 caractères par ligne imprimée). |
 | « note de facture trop longue … (environ 90 caractères) » | Raccourcir la note : elle tient sur une seule ligne. |
-| « le montant « autres » ne peut pas être négatif (pour un geste commercial, utiliser une note de crédit) » | Ne jamais saisir de montant négatif : faire une note de crédit. |
+| « la remise « AUTRES » (…) dépasse le montant de la prestation et des lignes manuelles » ou « le total de la facture serait nul ou négatif » | Une remise (montant « AUTRES » négatif) ne peut pas dépasser ce qu'elle réduit et doit laisser un total positif : la réduire. |
+| « une remise (montant « AUTRES » négatif) doit avoir un libellé » | Écrire le libellé imprimé sur la facture (ex. « 2 jours offerts »). |
+| « montant « autres » invalide : pour une remise, écrire un seul signe moins devant le nombre » | Écrire par exemple -1300 ou -1300,50 (pas de parenthèses, pas d'espace). |
 
 ---
 
@@ -69,7 +71,8 @@ Si l'enregistrement échoue, la page affiche « **Brouillon non modifié : …**
 
 **La ligne « AUTRES » (à ne pas confondre avec les lignes manuelles)**
 
-Plus bas dans la page : **Montant « AUTRES » HT (CHF)**, **Libellé « AUTRES »** et **TVA sur « AUTRES »**. Elle s'imprime dans les totaux, seulement si le montant est supérieur à 0.
+Plus bas dans la page : **Montant « AUTRES » HT (CHF)**, **Libellé « AUTRES »** et **TVA sur « AUTRES »**. Elle s'imprime dans les totaux, seulement si le montant n'est pas nul.
+- **Remise (geste commercial) sur la facture :** saisir un montant **négatif** (ex. -1300, libellé « 2 jours offerts »). Un montant négatif est une remise ; le libellé est obligatoire et imprimé sur la facture. « Soumis à TVA » : la remise réduit la base de la TVA et la TVA ; « hors TVA » : la TVA reste calculée sur la prestation, la remise est retirée après. Sur la facture (et à l'écran du brouillon), la remise s'imprime **avant la TVA**, sous le SOUS-TOTAL, avec son libellé tel que saisi, puis une ligne « TOTAL HT » (montant après remise), puis TAUX TVA, TVA et TOTAL ; une remise hors TVA porte la mention « (hors TVA) » après son libellé, car sa TVA est calculée sur le SOUS-TOTAL et non sur le TOTAL HT. La remise ne peut pas dépasser la prestation + les lignes manuelles (une remise soumise à TVA : la partie soumise à TVA), et le total doit rester positif. Le total à payer, la QR-facture, le suivi des paiements, les rappels et le chiffre d'affaires sont ceux **après** remise. Pour un geste commercial sur une facture **déjà émise**, la note de crédit reste le seul moyen (une facture émise n'est jamais modifiée).
 - Le choix proposé pour la TVA vient de **Paramètres & sauvegardes**, réglage « Traitement TVA par défaut de la ligne « AUTRES » ». **Point à vérifier :** tant que ce réglage n'a pas été enregistré, l'application propose **hors TVA**, pas « soumis ». Pour que « AUTRES » soit soumis à TVA par défaut, régler ce paramètre sur « soumis à TVA » puis cliquer **Enregistrer les paramètres**. Il s'applique aux **nouveaux** brouillons ; sur un brouillon existant, changer la liste **TVA sur « AUTRES »**.
 - Si le libellé est rempli mais le montant est 0, l'application prévient : « Le libellé « AUTRES » n'est imprimé que si un montant est saisi… ».
 

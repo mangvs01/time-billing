@@ -33,6 +33,39 @@ def reference():
     return {os.path.basename(f)[:-3]: gzip.open(f).read() for f in sorted(glob.glob(os.path.join(FIX, "avant", "*.gz")))}
 
 
+# BILLING-AUTRES-NEGATIF (27.11.2026, voulu, sans rapport avec le suivi des paiements) : l'aide « montant négatif = remise » et la ligne « total HT après remise » de l'écran
+# du brouillon. Chaque fragment NOUVEAU est ramené à son texte d'avant, à l'octet, avant la comparaison ; tout autre écart reste détecté (et un fragment absent fait échouer).
+AUTRES_NEGATIF = (
+    ('<input name="other_amount" type="number" step="0.01" value="0"><div class="hint">Un montant négatif est une remise (geste commercial). Le libellé est imprimé sur la facture.</div>',
+     '<input name="other_amount" type="number" step="0.01" min="0" value="0">'),
+    ("#tb-r-warning[hidden],.tb-recap tr[hidden]{display:none}#tb-r-warning{margin-top:6px}\n", ""),
+    # BILL-RC52 (choix du propriétaire 28.11.2026) : la remise et le TOTAL HT après remise se lisent AVANT la TVA, comme sur le PDF (lignes cachées sans remise)
+    ('</td></tr>\n<tr id="tb-r-rebate-row" hidden><td>Remise « AUTRES »</td><td id="tb-r-rebate"></td></tr>\n'
+     '<tr id="tb-r-net-row" hidden><td>TOTAL HT après remise</td><td id="tb-r-net"></td></tr>\n<tr><td>TVA</td>', "</td></tr>\n<tr><td>TVA</td>"),
+    ('<div class="hint" id="tb-r-error"></div>\n<div class="warnbox" id="tb-r-warning" role="alert" hidden></div></div>', '<div class="hint" id="tb-r-error"></div></div>'),
+    ('<label for="tb-other-amount">Montant « AUTRES » HT (CHF)</label><input id="tb-other-amount" name="other_amount" type="number" step="0.01" value="0" aria-describedby="tb-other-hint">'
+     '<div class="hint" id="tb-other-hint">Un montant négatif est une remise (geste commercial). Le libellé est imprimé sur la facture.</div></div>',
+     '<label>Montant « AUTRES » HT (CHF)</label><input name="other_amount" type="number" min="0" step="0.01" value="0"></div>'),
+    ("Imprimé dans les totaux, seulement si le montant n'est pas nul ; obligatoire pour une remise.", "Imprimé dans les totaux, et seulement si le montant est supérieur à 0."),
+    ("set('tb-r-total',j.total);\nvar w=document.getElementById('tb-r-warning'),nr=document.getElementById('tb-r-net-row'),rr=document.getElementById('tb-r-rebate-row'),"
+     "orow=document.getElementById('tb-r-other');if(w){w.hidden=!j.warning;w.textContent=j.warning?"
+     "'Brouillon non enregistrable : '+j.warning+'.':''}if(nr){nr.hidden=!j.net_ht;set('tb-r-net',j.net_ht||'')}if(rr){rr.hidden=!j.net_ht;set('tb-r-rebate',j.net_ht?j.other:'')}"
+     "if(orow)orow.parentNode.hidden=!!j.net_ht}", "set('tb-r-total',j.total)}"),
+    ("« AUTRES » (ci-dessous) reste imprimé dans les totaux, sous la TVA ; une remise (montant négatif) s'imprime avant la TVA, suivie du TOTAL HT.</p>",
+     "« AUTRES » (ci-dessous) reste imprimé dans les totaux, sous la TVA.</p>"))
+PAGES_AUTRES_NEGATIF = {"09-brouillon-editeur.html": (1, 2, 3, 4, 5, 6, 7)}       # les écrans de l'accueil (01 à 06) ne portent que le 1er fragment
+
+
+def sans_remise(nom, corps):
+    """Le corps rendu, les fragments BILLING-AUTRES-NEGATIF ramenés à leur texte d'avant. Lève AssertionError si un fragment attendu manque (la neutralisation ne masque rien)."""
+    attendus = PAGES_AUTRES_NEGATIF.get(nom, (0,) if 'name="other_amount"' in corps else ())
+    for k in attendus:
+        new, old = AUTRES_NEGATIF[k]
+        if new not in corps: raise AssertionError("%s : fragment BILLING-AUTRES-NEGATIF n° %d absent" % (nom, k))
+        corps = corps.replace(new, old)
+    return corps
+
+
 def coupe(page):
     """(feuille de style, corps) : tout ce qui précède / suit la première balise de fin de style."""
     t = page.decode("utf-8"); a, _, b = t.partition("</style>"); return a, b
@@ -73,6 +106,8 @@ class DrapeauEteintRendu(unittest.TestCase):
                 if obtenu != attendu: out.append("%s : différent" % nom)
                 continue
             css_av, corps_av = coupe(attendu); css_ap, corps_ap = coupe(obtenu)
+            try: corps_ap = sans_remise(nom, corps_ap)
+            except AssertionError as e: out.append(str(e)); continue
             if corps_ap != corps_av: out.append("%s : le corps de la page a changé" % nom)
             try: ajout = regles_ajoutees(css_av, css_ap)
             except AssertionError as e: out.append("%s : %s" % (nom, e)); continue

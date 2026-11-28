@@ -68,7 +68,7 @@ def factures(billing_path):
 
 # ----------------------------------------------------------------------------------------------------------------------------------- lot F4 : grand livre (lecture seule aussi)
 def ecritures_factures(billing_path):
-    """Matière des écritures de produits, en centimes : {factures: [{id, numero, date, ht, tva, ttc}], avoirs: [{date, ht, tva, ttc, facture, reference}], historiques: [{date, ht, ref}]}.
+    """Matière des écritures de produits, en centimes : {factures: [{id, numero, date, ht, tva, ttc, remise}], avoirs: [{date, ht, tva, ttc, facture, reference}], historiques: [{date, ht, ref}]}.
     Mêmes fonctions de calcul que le PDF. Factures émises et numérotées seulement ; avoirs émis non annulés ; factures historiques VALIDÉES, datées et chiffrées."""
     c = _ouvrir(billing_path)
     try:
@@ -77,7 +77,9 @@ def ecritures_factures(billing_path):
         for i in c.execute("SELECT * FROM invoices WHERE status='issued' AND number IS NOT NULL AND TRIM(number)<>'' ORDER BY COALESCE(invoice_date, substr(issued_at,1,10)), id"):
             a = rules.invoice_amounts(i, par_facture.get(i["id"], []))
             ttc, tva = centimes(a["ttc"]), centimes(a["tva"])
-            factures.append(dict(id=i["id"], numero=i["number"].strip(), date=rules.doc_date(i), ht=ttc - tva, tva=tva, ttc=ttc)); numeros[i["id"]] = i["number"].strip()
+            # BILLING-AUTRES-NEGATIF: remise = the rebate (negative « AUTRES ») of the invoice, in positive centimes (0 without): ht stays the net HT after it
+            factures.append(dict(id=i["id"], numero=i["number"].strip(), date=rules.doc_date(i), ht=ttc - tva, tva=tva, ttc=ttc, remise=-centimes(rules.rebate(a["other"]))))
+            numeros[i["id"]] = i["number"].strip()
         avoirs = []
         for cn in c.execute("""SELECT * FROM credit_notes WHERE status='issued' AND id NOT IN (SELECT credit_note_id FROM credit_note_cancellations) ORDER BY COALESCE(issued_at,''), id"""):
             a = credits.credit_amounts(cn)

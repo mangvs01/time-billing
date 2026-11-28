@@ -263,6 +263,35 @@ def amounts(qty, unit_rate, vat, other=0, other_vat="hors_tva", lines=()):
             "lines_ht": taxed + untaxed, "lines_taxed": taxed, "lines_untaxed": untaxed, "subtotal": ht + taxed + untaxed}
 
 
+def rebate(other):
+    """BILLING-AUTRES-NEGATIF (owner request 27.11.2026): a NEGATIVE « AUTRES » amount is a rebate (commercial gesture) granted on the invoice itself.
+    Returns that negative amount (Decimal), or 0 for a positive or nil « AUTRES ». The turnover counts the rebate (it lowers what is earned); a positive
+    « AUTRES » stays out of the turnover as before (rc37, D6 = A)."""
+    o = Decimal(str(other or 0)).quantize(CENT, ROUND_HALF_UP)
+    return o if o < 0 else Decimal(0)
+
+
+TOTAL_NOT_POSITIVE = ("le total de la facture serait nul ou négatif ({total}) : une facture doit être d'un montant positif. Réduire la remise « AUTRES » "
+                      "(montant négatif) ou corriger la quantité")
+
+
+def rebate_problem(a, other_vat):
+    """Why the negative « AUTRES » of amounts `a` (result of amounts()) cannot stand, in plain French, or None (no rebate, or a valid one).
+    A rebate is bounded by what it reduces: at most the service line + the manual lines (SOUS-TOTAL); a rebate « soumis à TVA » at most the VAT base it
+    reduces (service + manual lines soumises), so the VAT is never negative; and the totals after the rebate (HT, TTC) stay above zero."""
+    oth = a["other"]
+    if oth >= 0: return None
+    if -oth > a["subtotal"]:
+        return (f"la remise « AUTRES » ({fr_chf(oth)}) dépasse le montant de la prestation et des lignes manuelles ({fr_chf(a['subtotal'])}) : "
+                "la réduire")
+    if other_vat_mode(other_vat) == "soumis" and -oth > a["subtotal"] - a["lines_untaxed"]:
+        return (f"la remise « AUTRES » soumise à TVA ({fr_chf(oth)}) dépasse la base TVA qu'elle réduit ({fr_chf(a['subtotal'] - a['lines_untaxed'])} : prestation et "
+                "lignes soumises à TVA) : la réduire, ou la mettre hors TVA")
+    if a["subtotal"] + oth <= 0 or a["ttc"] <= 0 or a["tva"] < 0:
+        return TOTAL_NOT_POSITIVE.format(total=fr_chf(min(a["subtotal"] + oth, a["ttc"])))
+    return None
+
+
 def invoice_amounts(i, lines=()):
     """Amounts of an invoice row with its own, explicit « AUTRES » VAT treatment (and, rc37, its manual lines)."""
     keys = i.keys()

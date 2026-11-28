@@ -141,8 +141,16 @@ def fully_credited(c, iid, exclude_credit=None):
     inv = c.execute("SELECT * FROM invoices WHERE id=?", (iid,)).fetchone()
     if not inv or inv["status"] != "issued": return False
     a = inv_amounts(c, inv); done = credited_on(c, iid, exclude_credit, statuses=("issued",))
-    return (a["ht"] + a["other"] + a["lines_ht"] > ZERO and a["ht"] - done["ht"] <= ZERO and a["other"] - done["other"] <= ZERO and a["lines_ht"] - done["lines"] <= ZERO
+    return (a["ht"] + a["other"] + a["lines_ht"] > ZERO and a["ht"] - done["ht"] <= ZERO and other_exhausted(a["other"], a["other"] - done["other"]) and a["lines_ht"] - done["lines"] <= ZERO
             and float(inv["qty"]) - done["qty"] <= 1e-6)
+
+
+def other_exhausted(invoiced, remaining, credited=ZERO):
+    """True when the « AUTRES » line of the invoice is entirely taken back once `credited` more is credited. BILLING-AUTRES-NEGATIF: a NEGATIVE « AUTRES » is a rebate;
+    a credit note mirrors it with a negative « AUTRES » of its own (a total credit gives back exactly the total after the rebate), so the rebate is exhausted when the
+    notes carry all of it (remaining − credited ≥ 0); a positive « AUTRES » when nothing positive is left (remaining − credited ≤ 0), as before."""
+    left = remaining - credited
+    return left >= ZERO if invoiced < ZERO else left <= ZERO
 
 
 def period_clash(c, project_id, period_from, period_to, exclude_id=None):
@@ -186,7 +194,7 @@ def check_creditable(c, inv, qty, a, exclude=None, line_amounts=None):
     if sum(line_amounts.values(), ZERO) != a["lines_ht"]:
         raise ValueError("le détail des lignes manuelles créditées ne correspond pas au montant des lignes de la note")
     # a note that exhausts every line is a total credit: explicit rule when the invoice received offsets
-    if a["ht"] >= k["remaining_service"] and a["other"] >= k["remaining_other"] and a["lines_ht"] >= k["remaining_lines"] and k["offsets_ttc"] > 0:
+    if a["ht"] >= k["remaining_service"] and other_exhausted(k["invoiced_other"], k["remaining_other"], a["other"]) and a["lines_ht"] >= k["remaining_lines"] and k["offsets_ttc"] > 0:
         why = total_credit_blockers(c, inv)
         if why: raise ValueError(why)
     by_id = {ln["id"]: ln for ln in k["lines"]}
@@ -200,7 +208,13 @@ def check_creditable(c, inv, qty, a, exclude=None, line_amounts=None):
     if a["ht"] > k["remaining_service"]:
         raise ValueError(f"le cumul crédité sur la prestation ({fr_chf(k['credited_service'] + a['ht'])} HT) dépasserait le montant créditable "
                          f"({fr_chf(k['invoiced_service'])} HT ; déjà crédité {fr_chf(k['credited_service'])} HT, solde créditable {fr_chf(k['remaining_service'])} HT)")
-    if a["other"] > k["remaining_other"]:
+    if k["invoiced_other"] < ZERO:
+        # BILLING-AUTRES-NEGATIF: rebate on the invoice. A note may only mirror it (negative « AUTRES », never beyond what is left of the rebate) or leave it alone (0):
+        # it never credits a positive « AUTRES » the invoice does not carry. The TTC limit below keeps every note within the total after the rebate.
+        if a["other"] > ZERO or a["other"] < k["remaining_other"]:
+            raise ValueError(f"la remise « AUTRES » de la facture ({fr_chf(k['invoiced_other'])}) ne peut être reprise par les notes de crédit que dans sa limite "
+                             f"(déjà reprise {fr_chf(k['credited_other'])}, reste {fr_chf(k['remaining_other'])})")
+    elif a["other"] > k["remaining_other"]:
         raise ValueError(f"le cumul crédité sur « AUTRES » ({fr_chf(k['credited_other'] + a['other'])}) dépasserait le montant facturé "
                          f"({fr_chf(k['invoiced_other'])} ; solde créditable {fr_chf(k['remaining_other'])})")
     if qty and qty > k["remaining_qty"] + 1e-9:

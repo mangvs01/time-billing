@@ -30,7 +30,7 @@ Contrôles techniques :
 - [ ] Suite de tests complète verte sur le commit livré (voir `FIN-ANNEE-F8.md`).
 - [ ] `golden_layout.json` inchangé ; `tests.test_empreinte_metier` vert.
 - [x] Simulateur « Et si ? » : depuis F9 les saisies (taux marginal, montants) voyagent en POST, plus dans l'adresse ; plus de réserve sur les journaux de Caddy pour ce point (seuls l'exercice et la fiche ouverte restent dans l'adresse).
-- [ ] Le clone de recette (`RUNBOOK-CLONE-ISOLE-RC25.md`, `procedure/…`) ne copie que `timebilling.db` : **ne jamais y copier `fin-annee.db`** (données bancaires réelles) ; l'écrire dans la liste d'interdits du clone.
+- [x] Le clone de recette (`RUNBOOK-CLONE-ISOLE-RC25.md`, à la racine du dépôt ; script `tests/recette_fonctionnelle/run_clone_recette.sh`) ne copie que `timebilling.db` : **ne jamais y copier `fin-annee.db`** (données bancaires réelles) ; interdiction écrite dans la liste d'interdits du runbook (§ 0), contrôle ajouté au § 2 (échec si `fin-annee.db` présente dans le clone) et rappel au § 4.4.
 
 ## 2. Activation (proposition ; par la procédure de déploiement existante)
 
@@ -77,5 +77,5 @@ La répétition (`docs/FIN-ANNEE-REPETITION.md`) a tourné sans Docker, sans ré
 - les droits réels du volume `./data` (uid 10001, système de fichiers en lecture seule, `/tmp` de 64 Mo : un relevé de 822 Ko, donc au-delà du seuil de 500 Ko qui bascule en fichier temporaire, passe sur le /tmp de la machine d'essai, pas sur le tmpfs du conteneur ; la limite d'import de 10 Mo reste très en dessous de 64 Mo) ;
 - les scripts `procedure/*.sh` (`20-backup`, `40-deploy`, `50-verify`, `90-rollback`, `backup-quotidien`, `verifier-sauvegarde`, `backup-offsite`) : lus, pas exécutés ; la sauvegarde SQLite en ligne a été jouée avec le même code Python que `backup-quotidien.sh`, hors conteneur ;
 - le reverse proxy (Caddy) et ses journaux ; la sauvegarde distante (restic/OneDrive) ;
-- le clone de recette (`RUNBOOK-CLONE-ISOLE-RC25.md`) : il ne copie que `timebilling.db` (constaté à la lecture) mais **n'écrit nulle part** l'interdiction de copier `fin-annee.db` : case du § 1 toujours à cocher ;
+- le clone de recette (`RUNBOOK-CLONE-ISOLE-RC25.md`) : il ne copie que `timebilling.db` (constaté à la lecture) et l'interdiction de copier `fin-annee.db` y est maintenant écrite (§ 0, § 2, § 4.4) : case du § 1 cochée ; reste non exécuté sur le vrai clone ;
 - la lecture d'un vrai relevé UBS et l'exactitude fiscale (voir § 6).

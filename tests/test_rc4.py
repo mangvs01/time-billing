@@ -265,11 +265,36 @@ class RefundDeadlineDisplay(Settlement):
         self.assertIn('sous 20 jour(s) après émission', pdf_text(self.c.get(f'/credit/{draft}.pdf').data))
 
 
+# BILL-RC52-PREPARER (28.11.2026) : le bloc « date » d'un événement du calendrier (tableau de bord, « À venir dans les 30 jours ») écrit le jour et le mois à la française,
+# « <b>25.12</b> » (Noël) : c'est une DATE, pas un nombre au format anglais. Le test échouait chaque année dès que Noël (ou tout autre événement daté) tombait dans les 30 jours.
+# Seul ce bloc exact, avec un jour 01-31 et un mois 01-12 réels, est retiré avant le contrôle des nombres ; tout autre « >nombre.nombre< » reste refusé.
+CAL_DATE = re.compile(r'<span class="cal-date"><b>(\d\d)\.(\d\d)</b><small>(?:lun|mar|mer|jeu|ven|sam|dim)\.</small></span>')
+
+
+def sans_dates_du_calendrier(page):
+    def retire(mt):
+        date(2024, int(mt.group(2)), int(mt.group(1)))      # ValueError (le test échoue) si ce n'est pas un vrai jour.mois : rien d'autre n'est excusé
+        return '<span class="cal-date"></span>'
+    return CAL_DATE.sub(retire, page)
+
+
 class ScreenFormat(Rc4):
+    def test_dates_du_calendrier_excusees_nombres_toujours_refuses(self):
+        """Indépendant du jour où la suite tourne : le bloc date du calendrier (rendu par la vraie macro, pour Noël) est excusé, un nombre au format anglais ne l'est jamais,
+        même dans un bloc « cal-date » ; un faux jour.mois n'est pas excusé non plus."""
+        with m.APP.test_request_context():
+            blocs = m.APP.jinja_env.get_template('_calendrier_blocs.html').module
+            noel = str(blocs.evenement({'date': date(2026, 12, 25), 'genre': 'ferie', 'titre': 'Noël'}, {'ferie': 'Jour férié'}))
+        self.assertIn('<b>25.12</b>', noel); self.assertRegex(noel, r'>\d+\.\d+<')                  # sans la neutralisation, le contrôle échouait sur Noël
+        self.assertNotRegex(sans_dates_du_calendrier(noel), r'>\d+\.\d+<')
+        self.assertRegex(sans_dates_du_calendrier(noel + '<td>5200.00</td>'), r'>\d+\.\d+<')
+        self.assertRegex(sans_dates_du_calendrier('<b>8.15</b>'), r'>\d+\.\d+<')
+        with self.assertRaises(ValueError): sans_dates_du_calendrier('<span class="cal-date"><b>81.50</b><small>lun.</small></span>')
+
     def test_french_numbers_on_screen(self):
         pid = self.load_reference()
         iid = self.issued(pid, '2025-11-01', '2026-09-30', 8, derogate=(12,))   # rc41: 8 j for 8.15 j worked, check 12 overridden
-        pages = ''.join(self.c.get(f'/?tab={t}').get_data(as_text=True) for t in ('dashboard', 'mandates', 'archive'))
+        pages = sans_dates_du_calendrier(''.join(self.c.get(f'/?tab={t}').get_data(as_text=True) for t in ('dashboard', 'mandates', 'archive')))
         self.assertIn('5 200,00\xa0CHF', pages); self.assertIn('8,15', pages)
         self.assertNotRegex(pages, r'CHF \d'); self.assertNotIn('5200.00', pages); self.assertNotRegex(pages, r'>\d+\.\d+<')
         self.assertIn('8 ', m.fr_chf(8000)); self.assertEqual(m.fr_num(-0.004), '0,00'); self.assertEqual(m.fr_g(0.125), '0,125')

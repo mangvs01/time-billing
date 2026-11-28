@@ -70,6 +70,7 @@ def rc19_problems(c):
     if not {"lines_taxed", "lines_untaxed"} <= ccols: out.append("colonnes rc38 de credit_notes absentes (lines_taxed, lines_untaxed)")
     cap = c.execute("SELECT sql FROM sqlite_master WHERE type='trigger' AND name='credit_ops_within_note'").fetchone()
     if cap and "lines_taxed" not in (cap[0] or ""): out.append("déclencheur credit_ops_within_note à l'ancienne formule (sans les lignes manuelles) : redémarrer l'application")
+    elif cap and credit_lines.OPS_CAP_MARK not in (cap[0] or ""): out.append("déclencheur credit_ops_within_note à l'ancienne formule (TVA de « AUTRES » sans son traitement, remise hors TVA) : redémarrer l'application")
     if "idx_invoices_number_norm" not in {r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='index'")}:
         dup = c.execute("SELECT upper(trim(number)) k,COUNT(*) n FROM invoices WHERE number IS NOT NULL GROUP BY k HAVING n>1").fetchall()
         out.append("index d'unicité normalisée des numéros de facture absent" + (f" (doublons à la casse près : {', '.join(r[0] for r in dup)} : à régler avant de le créer)" if dup else " (redémarrer l'application pour le créer)"))

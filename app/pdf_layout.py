@@ -428,6 +428,25 @@ def other_label(h, amount, prefix="AUTRES"):
     return label + f" ({OTHER_VAT_SHORT.get(h.get('other_vat_mode') or 'hors_tva', 'hors TVA')})"
 
 
+def rebate_label(h):
+    """Owner's choice of 28.11.2026 (BILL-RC52): the label of a rebate (negative « AUTRES ») row printed BEFORE the VAT, as typed. A rebate « hors TVA » adds
+    « (hors TVA) »: its VAT stays computed on the SOUS-TOTAL, and the reader must see why the VAT line is not computed on the TOTAL HT just above."""
+    label = (h.get("other_label") or "").strip() or "Remise"
+    return label + (" (hors TVA)" if rules.other_vat_mode(h.get("other_vat_mode")) == "hors_tva" else "")
+
+
+def invoice_totals(h, a, subtotal):
+    """Totals rows of an invoice. Without a rebate: SOUS-TOTAL / TAUX TVA / TVA / AUTRES / TOTAL, exactly as every release before rc52 (identical bytes).
+    With a rebate (negative « AUTRES », owner's choice 28.11.2026): SOUS-TOTAL / <label> / TOTAL HT / TAUX TVA / TVA / TOTAL, so the VAT base reads on the invoice
+    (rebate « soumis » : TVA = TAUX × TOTAL HT ; « hors TVA » : TVA = TAUX × SOUS-TOTAL, label suffixed « (hors TVA) »)."""
+    other = Decimal(str(a["other"]))
+    if other < 0:
+        return [("SOUS-TOTAL", money(subtotal)), (rebate_label(h), money(other)), ("TOTAL HT", money(Decimal(str(subtotal)) + other)),
+                ("TAUX TVA", num(h["vat"]) + "%"), ("TVA", money(a["tva"], True)), ("TOTAL", money(a["ttc"]))]
+    return [("SOUS-TOTAL", money(subtotal)), ("TAUX TVA", num(h["vat"]) + "%"), ("TVA", money(a["tva"], True)),
+            (other_label(h, a["other"]), money(a["other"], True)), ("TOTAL", money(a["ttc"]))]
+
+
 def other_label_fits(h, amount):
     """The totals print the « AUTRES » row on ONE line, from x 210 up to its amount right-aligned at x 552: True when the label of the invoice
     (and the « AUTRES CRÉDITÉ » one of a credit note on it) stops 6 pt before that amount."""
@@ -628,6 +647,7 @@ def first_page_bottom(h):
     for ln in h.get("lines") or ():
         table["lines"].append({"manual": True, "description": ln["description"], "qty": manual_qty_text(ln, h["unit"]), "rate": rate_money(ln["unit_rate"]), "amount": money(rules.line_amount(ln["qty"], ln["unit_rate"]))})
     totals = [("SOUS-TOTAL", ""), ("TAUX TVA", ""), ("TVA", ""), ("AUTRES", ""), ("TOTAL", "")]
+    if Decimal(str(a.get("other") or 0)) < 0: totals.append(("", ""))      # rc52: a rebate prints one row more (its label, then TOTAL HT, before the VAT)
     offsets = h.get("offsets") or []
     if offsets: totals += [("", "")] * (len(offsets) + 1)      # one row per imputation + NET À PAYER (TOTAL FACTURE replaces TOTAL)
     fixed = h.get("note") if h.get("note") and note_fits(h["note"]) else None
@@ -652,8 +672,7 @@ def render_invoice(h, annex, issued=True):
         table["lines"].append({"manual": True, "description": ln["description"], "qty": manual_qty_text(ln, h["unit"]), "rate": rate_money(ln["unit_rate"]),
                                "amount": money(rules.line_amount(ln["qty"], ln["unit_rate"]))})
     subtotal = a["ht"] + a.get("lines_ht", 0)
-    totals = [("SOUS-TOTAL", money(subtotal)), ("TAUX TVA", num(h["vat"]) + "%"), ("TVA", money(a["tva"], True)),
-              (other_label(h, a["other"]), money(a["other"], True)), ("TOTAL", money(a["ttc"]))]
+    totals = invoice_totals(h, a, subtotal)
     offsets = h.get("offsets") or []
     if offsets:
         # TOTAL stays the invoiced amount (VAT unchanged); the credit note is a settlement deducted from what is due

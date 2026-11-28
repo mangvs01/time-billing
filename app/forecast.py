@@ -37,14 +37,16 @@ def build(c, today):
             m["amount"] += amount; m["detail"].append((p["name"], amount))
     actual = {}
     mlines = rules.invoice_lines_by_id(c)
-    for r in c.execute("SELECT id, invoice_date, issued_at, qty, unit_rate, vat FROM invoices WHERE status='issued'"):
+    for r in c.execute("SELECT id, invoice_date, issued_at, qty, unit_rate, vat, other_amount FROM invoices WHERE status='issued'"):
         y = rules.doc_date(r)[:4]  # D9: the year of the invoice date (work of 2026 invoiced in 2027 belongs to 2027); legacy rows: Zurich day of issuance
-        # rc37 (D6 = A): the manual lines of an invoice are part of its turnover (« AUTRES » stays out, as before)
-        actual[y] = actual.get(y, Decimal(0)) + rules.amounts(r["qty"], r["unit_rate"], 0, lines=mlines.get(r["id"], ()))["subtotal"]
+        # rc37 (D6 = A): the manual lines of an invoice are part of its turnover (a positive « AUTRES » stays out, as before);
+        # BILLING-AUTRES-NEGATIF: a negative « AUTRES » is a rebate and lowers the turnover (rules.rebate)
+        actual[y] = actual.get(y, Decimal(0)) + rules.amounts(r["qty"], r["unit_rate"], 0, lines=mlines.get(r["id"], ()))["subtotal"] + rules.rebate(r["other_amount"])
     # service HT only, like invoices above; cancelled credit notes are neutralised by their cancellation document
     for r in c.execute("""SELECT issued_at, qty, unit_rate, amount, other_amount, lines_taxed, lines_untaxed FROM credit_notes WHERE status='issued'
                           AND id NOT IN (SELECT credit_note_id FROM credit_note_cancellations)"""):
         ht = rules.amounts(1, r["amount"], 0)["ht"] + Decimal(str(r["lines_taxed"] or 0)) + Decimal(str(r["lines_untaxed"] or 0))  # service HT of the note + (rc38) the manual lines it credits
+        ht += rules.rebate(r["other_amount"])   # BILLING-AUTRES-NEGATIF: a note that takes back a rebate gives back the total after it
         y = rules.local_date(r["issued_at"])[:4]  # Zurich calendar year of the document (UTC timestamp near New Year differs)
         actual[y] = actual.get(y, Decimal(0)) - ht
     # G4: invoices issued outside the application and VALIDATED by the user count in the turnover of their year (service HT, by invoice date)

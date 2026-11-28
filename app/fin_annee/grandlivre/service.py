@@ -209,9 +209,13 @@ def construire(fin_path, billing_path, annee, aujourd_hui):
     mat = facturation.ecritures_factures(billing_path)
     for f in mat["factures"]:
         if not debut <= f["date"] <= fin or f["ttc"] <= 0: continue
-        credits = ([(mo.HONORAIRES, f["ht"])] if f["ht"] > 0 else []) + ([(mo.TVA_DUE, f["tva"])] if f["tva"] > 0 else [])
+        # BILLING-AUTRES-NEGATIF: a rebate granted on the invoice (negative « AUTRES ») is booked like the credit notes, on the reductions account (3800): the fees
+        # account receives the amount before the rebate, the reductions account the rebate; the net HT and the debtor stay those of the invoice. Without a rebate: unchanged.
+        remise = f.get("remise") or 0
+        credits = ([(mo.HONORAIRES, f["ht"] + remise)] if f["ht"] + remise > 0 else []) + ([(mo.TVA_DUE, f["tva"])] if f["tva"] > 0 else [])
         alertes_tva += 1 if f["tva"] else 0
-        ecr.append(mo.ecriture(f["date"], mo.REEL, "facture", "Facture " + f["numero"], [(mo.DEBITEURS, f["ttc"])], credits, ref=f["numero"], piece="Facture " + f["numero"]))
+        ecr.append(mo.ecriture(f["date"], mo.REEL, "facture", "Facture " + f["numero"], [(mo.DEBITEURS, f["ttc"])] + ([(mo.REDUCTIONS, remise)] if remise > 0 else []), credits,
+                               ref=f["numero"], piece="Facture " + f["numero"]))
     for a in mat["avoirs"]:
         if not debut <= a["date"] <= fin or a["ttc"] <= 0: continue
         debits = ([(mo.REDUCTIONS, a["ht"])] if a["ht"] > 0 else []) + ([(mo.TVA_DUE, a["tva"])] if a["tva"] > 0 else [])

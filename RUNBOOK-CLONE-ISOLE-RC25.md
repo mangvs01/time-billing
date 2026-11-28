@@ -10,6 +10,7 @@ empreinte du code (méthode de `procedure/tb-common.sh::app_digest`) : `41d09748
 ## 0. Règles absolues (rappel)
 Aucune écriture dans la base du staging d'origine (`/opt/time-billing-v9-staging`) ni en production (`/opt/time-billing-v9`) ; aucun merge ni déploiement ; aucune installation de garde, aucun cron, aucune sauvegarde automatique ;
 **ne jamais coller de mot de passe, de clé ou de `docker inspect` dans un chat, un ticket ou un commit** ; ne lancer **aucun** `--apply` (`mandats_appliquer.py`, `appliquer_emetteur.py`), aucun script d'import.
+**INTERDIT — `fin-annee.db` : ne jamais copier `/data/fin-annee.db` (ni ses sauvegardes du dossier `fin-annee/`, ni aucune copie ou export de cette base) dans le clone ni dans `$C/data`, `$E` ou tout dossier de preuves.** Raison : elle contient les relevés bancaires réels (données personnelles), qui n'ont aucune place dans une recette. Le clone ne reçoit que `timebilling.db` (facturation) ; ne jamais copier un dossier `data` entier (`cp -r`, `rsync`, `tar` de `/data`), seulement le fichier `timebilling.db` nommé explicitement.
 Toute commande ci-dessous vise **uniquement** le conteneur `billing-rc25-isolated` et le dossier `/opt/time-billing-rc25-isolated`. En cas de doute sur une cible : **STOP**.
 
 ## 0 bis. Raccourci scripté (recommandé) — `tests/recette_fonctionnelle/run_clone_recette.sh`
@@ -50,6 +51,7 @@ if [ -e "$STG" ]; then [ "$(stat -c %d:%i "$C/data/timebilling.db")" != "$(stat 
 # le fichier vu DANS le conteneur est bien le fichier du clone (contenu identique octet pour octet)
 H1=$(docker exec "$N" python -c "import hashlib;print(hashlib.sha256(open('/data/timebilling.db','rb').read()).hexdigest())"); H2=$(sha256sum "$C/data/timebilling.db" | cut -d' ' -f1)
 [ "$H1" = "$H2" ] || fail "le fichier /data/timebilling.db du conteneur diffère du fichier du clone ($H1 ≠ $H2)"
+[ ! -e "$C/data/fin-annee.db" ] || fail "fin-annee.db (données bancaires réelles) présente dans le clone : l'en retirer et rechercher l'origine de la copie avant toute recette"
 echo "ISOLEMENT OK" | tee "$E/isolement.txt"
 curl -s http://127.0.0.1:$P/health | tee "$E/health-avant.txt"     # attendu : {"status":"ok","version":"9.2-rc25"}
 ```
@@ -82,7 +84,7 @@ docker rm -f "$N"
 docker run -d --name "$N" -p 127.0.0.1:$P:8000 -v "$C/data:/data" -e SECRET_KEY="$(openssl rand -hex 32)" -e COOKIE_SECURE=0 -e INVOICE_CHECK_WORDS= \
   -e DB_PATH=/data/timebilling.db -e ENV_LABEL=RECETTE -e APP_PASSWORD="$(cat "$C/pw.txt")" "$IMG"
 for i in $(seq 1 40); do curl -sf http://127.0.0.1:$P/health >/dev/null && break; sleep 1; done; curl -s http://127.0.0.1:$P/health
-# 4.4 fonction de restauration entre lots (le clone seulement)
+# 4.4 fonction de restauration entre lots (le clone seulement) — seule copie vers $C/data : golden.db -> timebilling.db ; JAMAIS fin-annee.db ni son dossier de sauvegardes
 restore_golden() { docker stop "$N" >/dev/null; rm -f "$C/data/timebilling.db-wal" "$C/data/timebilling.db-shm"; cp "$E/golden.db" "$C/data/timebilling.db"
   chown 10001:10001 "$C/data/timebilling.db"; chmod 600 "$C/data/timebilling.db"; docker start "$N" >/dev/null
   for i in $(seq 1 40); do curl -sf http://127.0.0.1:$P/health >/dev/null && return 0; sleep 1; done; echo "STOP : le clone ne redémarre pas"; return 1; }

@@ -25,10 +25,16 @@ class RepeterMigrationRc51(unittest.TestCase):
         env = {"PATH": "/usr/bin:/bin", "PYTHONDONTWRITEBYTECODE": "1"}
         cls.r = subprocess.run([sys.executable, "-I", OUTIL], env=env, capture_output=True, text=True, timeout=550, cwd=ROOT)
 
+    # BILL-RC52-PREPARER (28.11.2026) : ÉCHECS ATTENDUS, consignés en `expectedFailure` comme les 5 échecs attendus du projet. L'outil rc51 (non modifié : il documente une release
+    # déjà relue et mise en ligne) compare PAR CONSTRUCTION le code de CE dépôt à rc50 (be77084) et exige « aucune différence » ; depuis rc52 le dépôt porte la version 9.2-rc52 (A2,
+    # B1, C1), le déclencheur credit_ops_within_note réécrit (A3, B4, D6, E5) et l'aide « AUTRES » des écrans de l'accueil (C2) : ces contrôles échouent, c'est voulu. La migration
+    # en vigueur (rc51 -> rc52) est répétée par outils/repeter_migration_rc52.py (tests.test_rc52_repeter_migration). Le 3e test (aucune base réelle, aucun réseau) reste exigé.
+    @unittest.expectedFailure
     def test_conforme_code_zero(self):
         self.assertEqual(self.r.returncode, 0, self.r.stdout[-2000:] + self.r.stderr[-500:])
         self.assertIn("CONFORME", self.r.stdout.splitlines()[-1]); self.assertNotIn("ÉCHEC", self.r.stdout)
 
+    @unittest.expectedFailure
     def test_controles_essentiels_presents(self):
         for code in ("A1", "A3", "A6", "B2", "B3", "B4", "B5", "B6", "C1", "C2", "C3", "D2", "D3", "D6", "D8", "E1", "E3", "E4", "E5", "E6"):
             self.assertRegex(self.r.stdout, r"OK +%s " % code)

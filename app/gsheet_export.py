@@ -144,14 +144,14 @@ def documents(conn):
     """The documents of Billing's turnover, as the forecast counts them: [{project_id, date, kind ('invoice'|'credit'|'historical'), ht (Decimal), days}]."""
     out = []
     mlines = rules.invoice_lines_by_id(conn)
-    for r in conn.execute("""SELECT i.id,i.project_id,i.invoice_date,i.issued_at,i.qty,i.unit,i.unit_rate,p.day_hours FROM invoices i JOIN projects p ON p.id=i.project_id
+    for r in conn.execute("""SELECT i.id,i.project_id,i.invoice_date,i.issued_at,i.qty,i.unit,i.unit_rate,i.other_amount,p.day_hours FROM invoices i JOIN projects p ON p.id=i.project_id
                              WHERE i.status='issued'"""):
-        # rc37 (D6 = A): the manual lines count in the turnover (HT); they are not days of the mandate
-        out.append({"project_id": r["project_id"], "date": rules.doc_date(r), "kind": "invoice", "ht": rules.amounts(r["qty"], r["unit_rate"], 0, lines=mlines.get(r["id"], ()))["subtotal"],
+        # rc37 (D6 = A): the manual lines count in the turnover (HT); they are not days of the mandate. BILLING-AUTRES-NEGATIF: a rebate (negative « AUTRES ») lowers it
+        out.append({"project_id": r["project_id"], "date": rules.doc_date(r), "kind": "invoice", "ht": rules.amounts(r["qty"], r["unit_rate"], 0, lines=mlines.get(r["id"], ()))["subtotal"] + rules.rebate(r["other_amount"]),
                     "days": rules.days(r["qty"], r["unit"], r["day_hours"])})
-    for r in conn.execute("""SELECT i.project_id,cn.issued_at,cn.qty,cn.amount,cn.lines_taxed,cn.lines_untaxed,i.unit,p.day_hours FROM credit_notes cn JOIN invoices i ON i.id=cn.invoice_id
+    for r in conn.execute("""SELECT i.project_id,cn.issued_at,cn.qty,cn.amount,cn.other_amount,cn.lines_taxed,cn.lines_untaxed,i.unit,p.day_hours FROM credit_notes cn JOIN invoices i ON i.id=cn.invoice_id
                              JOIN projects p ON p.id=i.project_id WHERE cn.status='issued' AND cn.id NOT IN (SELECT credit_note_id FROM credit_note_cancellations)"""):
-        out.append({"project_id": r["project_id"], "date": rules.local_date(r["issued_at"]), "kind": "credit", "ht": -rules.amounts(1, r["amount"], 0, lines=_credited_lines(r))["subtotal"],
+        out.append({"project_id": r["project_id"], "date": rules.local_date(r["issued_at"]), "kind": "credit", "ht": -(rules.amounts(1, r["amount"], 0, lines=_credited_lines(r))["subtotal"] + rules.rebate(r["other_amount"])),
                     "days": -rules.days(r["qty"], r["unit"], r["day_hours"]) if r["qty"] is not None else 0.0})
     for r in conn.execute("""SELECT project_id,invoice_date,qty_days,amount_ht FROM historical_invoices WHERE status='validated' AND invoice_date IS NOT NULL
                              AND amount_ht IS NOT NULL"""):

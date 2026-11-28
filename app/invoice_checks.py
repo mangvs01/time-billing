@@ -19,6 +19,8 @@ and 13 and no business decision has extended it; no reason, for 14 or for 12, is
                                                     13 the invoiced period ends on or before the invoice date
   14 the net quantity invoiced, cumulated, does not exceed the quantity worked, cumulated (never derogable)
   15 (BQR3, only when the box « Ajouter la QR-facture » is ticked) the Swiss payment slip can be produced (never derogable; untick the box to leave)
+  16 (BILLING-AUTRES-NEGATIF, only when « AUTRES » is negative: a rebate) the rebate has its printed label, stays within what it reduces and leaves totals above
+     zero (never derogable). Its label fitting on the totals row is check 11, as for any « AUTRES ».
 """
 import hashlib, json, os, re, unicodedata
 from decimal import Decimal, ROUND_HALF_UP
@@ -254,6 +256,16 @@ def run_checks(conn, iid):
             "toutes les informations du bulletin sont présentes (IBAN, adresses du créancier et du client, montant)" if qr_why is None else
             qr_why + " — à corriger : " + _qr_where(qr_why) + " ; ou décocher « Ajouter la QR-facture » (case de cet écran, étape 1)")
         res[-1]["links"] = _qr_links(qr_why, pid)
+    # 16 — BILLING-AUTRES-NEGATIF (owner request 27.11.2026): a rebate on the invoice (negative « AUTRES »). Only listed for such a draft: an invoice without a rebate keeps
+    # its list unchanged. Recomputed here from the printed amounts by the shared rule (billing_rules.rebate_problem); the issuance refuses a nil or negative total anyway.
+    if a["other"] < 0:
+        bad16 = []
+        if not (h.get("other_label") or "").strip(): bad16.append("remise sans libellé : saisir le libellé imprimé sur la facture (ex. « 2 jours offerts »)")
+        why16 = rules.rebate_problem(a, h.get("other_vat_mode"))
+        if why16: bad16.append(why16)
+        add(16, "La remise « AUTRES » est complète et laisse un total positif", not bad16,
+            "; ".join(bad16) or f"remise de {rules.fr_chf(a['other'])} ({'soumise à TVA' if h.get('other_vat_mode') == 'soumis' else 'hors TVA'}) « {h.get('other_label')} » ; "
+                                f"total HT après remise {rules.fr_chf(a['subtotal'] + a['other'])}, TVA {rules.fr_chf(a['tva'])}, total {rules.fr_chf(a['ttc'])}")
     return res
 
 

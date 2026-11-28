@@ -55,7 +55,11 @@ Rien de ce qui suit n'a été exécuté. Chaque étape suit la procédure exista
 
 ## Points connus, non traités
 - Le JSON `/backup` de la facturation ne contient toujours pas `fin-annee.db` (conception F8) : la fenêtre de rappel mensuelle (BSAV1) ne parle que de la facturation.
-- Le clone de recette ne doit jamais recevoir `fin-annee.db` (données bancaires) : interdiction toujours à écrire dans `RUNBOOK-CLONE-ISOLE-RC25.md` (case du § 1 de `FIN-ANNEE-MISE-EN-PRODUCTION.md`).
+- Le clone de recette ne doit jamais recevoir `fin-annee.db` (données bancaires) : interdiction désormais écrite dans `RUNBOOK-CLONE-ISOLE-RC25.md` (§ 0, contrôle au § 2, rappel § 4.4) ; case du § 1 de `FIN-ANNEE-MISE-EN-PRODUCTION.md` cochée.
+
+## Mise en ligne
+
+rc51 en ligne le 24/11/2026 17:16 WITA, Fin d'année allumé, copie de nuit installée dans `/usr/local/sbin/billing-backup-quotidien.sh` (et non `procedure/backup-quotidien.sh` : le cron n'appelle pas ce dernier).
 - Non vérifié : vrai `docker compose`, droits réels du volume, cron réel, thème clair, vrai téléphone, vrai relevé UBS.
 
 ## Tests

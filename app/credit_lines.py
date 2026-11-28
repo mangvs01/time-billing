@@ -39,9 +39,15 @@ CREATE TRIGGER IF NOT EXISTS credit_lines_totals_match BEFORE UPDATE OF status O
 """
 
 # cap of the refunds / imputations of a note: its TTC (the VAT only on what is subject to it) + 5 cents. Before rc38 the same formula without the lines.
+# BILLING-AUTRES-NEGATIF: the former formula put the VAT on « AUTRES » whatever its treatment: an upper bound for a positive « AUTRES » hors TVA, but BELOW the real
+# TTC for a NEGATIVE one hors TVA (a total credit of an invoice carrying a rebate hors TVA could not be refunded in full). The cap is now the larger of the former
+# formula and the exact one (VAT on « AUTRES » only when it is « soumis »): never lower than before for any existing note, exact for a rebate.
+OPS_CAP_MARK = "other_vat_mode"
 OPS_CAP_TRIGGER = """CREATE TRIGGER credit_ops_within_note BEFORE INSERT ON credit_operations WHEN NEW.kind IN ('refund','offset') AND
     COALESCE((SELECT SUM(CASE WHEN kind IN ('refund','offset') THEN amount ELSE -amount END) FROM credit_operations WHERE credit_note_id=NEW.credit_note_id),0)+NEW.amount >
-    (SELECT (amount+COALESCE(other_amount,0)+COALESCE(lines_taxed,0))*(1+COALESCE(vat,0)/100.0)+COALESCE(lines_untaxed,0)+0.05 FROM credit_notes WHERE id=NEW.credit_note_id)
+    (SELECT MAX((amount+COALESCE(other_amount,0)+COALESCE(lines_taxed,0))*(1+COALESCE(vat,0)/100.0)+COALESCE(lines_untaxed,0),
+                (amount+COALESCE(lines_taxed,0)+CASE WHEN other_vat_mode='soumis' THEN COALESCE(other_amount,0) ELSE 0 END)*(1+COALESCE(vat,0)/100.0)
+                +COALESCE(lines_untaxed,0)+CASE WHEN other_vat_mode='soumis' THEN 0 ELSE COALESCE(other_amount,0) END)+0.05 FROM credit_notes WHERE id=NEW.credit_note_id)
     BEGIN SELECT RAISE(ABORT,'The operations of a credit note cannot exceed its amount'); END;"""
 
 
@@ -118,7 +124,7 @@ def rollback_within_line(c):
 
 def ops_cap_is_current(c):
     row = c.execute("SELECT sql FROM sqlite_master WHERE type='trigger' AND name='credit_ops_within_note'").fetchone()
-    return bool(row and row[0] and "lines_taxed" in row[0])
+    return bool(row and row[0] and "lines_taxed" in row[0] and OPS_CAP_MARK in row[0])
 
 
 def migrate(c):
