@@ -9,7 +9,7 @@
  "colonnes": {
   "date": "Date de comptabilisation",
   "valeur": "Date de valeur",
-  "devise": "Monnaie",
+  "devise": "Monnaie|Devise",
   "sous_montant": "Sous-montant",
   "solde": "Solde",
   "libelle": [

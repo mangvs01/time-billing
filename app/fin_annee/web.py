@@ -43,13 +43,24 @@ def register(flask_app, login_required, billing_db_path, version, env_label):
         try:
             p = ensure(); journal.log(p, "ecran_ouvert"); v = schema.version(p)
             _, fin = releves.compte_attendu(p)
-            return dict(erreur="", schema_version=v, imports=releves.lister(p), nb_mouvements=releves.totaux(p), compte_fin=fin, resultat=resultat)
+            return dict(erreur="", schema_version=v, imports=releves.lister(p), nb_mouvements=releves.totaux(p), compte_fin=fin, resultat=resultat,
+                        association_active=releves.association_gardee(p) is not None)
         except (sqlite3.Error, OSError):
             return dict(erreur="La base séparée de Fin d'année n'est pas disponible (fichier fin-annee.db). Rien d'autre n'est touché dans l'application.",
-                        schema_version=0, imports=[], nb_mouvements=0, compte_fin=None, resultat=None)
+                        schema_version=0, imports=[], nb_mouvements=0, compte_fin=None, resultat=None, association_active=False)
 
-    def page(resultat=None):
-        return render_template("fin_annee.html", version=version, env_label=env_label, active_tab="fin_annee", **contexte(resultat))
+    def page(resultat=None, analyse=None, choix=None):
+        """`analyse` (BILL-RC53) : titres des colonnes d'un CSV non reconnu (« Associer les colonnes ») ou lignes anonymisées ; jamais une valeur du fichier."""
+        return render_template("fin_annee.html", version=version, env_label=env_label, active_tab="fin_annee", analyse=analyse, choix=choix or {}, **contexte(resultat))
+
+    CODES_ASSOCIER = ("profil_ubs_non_reconnu", "pdf_tableau_introuvable", "association_invalide", "association_incomplete", "association_sans_montant",
+                      "association_montant_ambigu", "association_colonne_repetee")
+
+    def analyse_si_besoin(res, octets):
+        """Refus parce que les colonnes (CSV) ou le tableau (PDF) ne sont pas reconnus -> de quoi afficher « Associer les colonnes » ou le diagnostic anonymisé."""
+        if res.statut == "rejete" and any(c in CODES_ASSOCIER for c, _, _ in res.rejets):
+            return releves.analyser_colonnes(octets)
+        return None
 
     @login_required
     def _ecran():
@@ -66,13 +77,35 @@ def register(flask_app, login_required, billing_db_path, version, env_label):
     def importer():
         f = request.files.get("releve")
         if not f or not f.filename:
-            flash("Choisir d'abord un fichier de relevé (camt.053 en .xml, ou export CSV de l'e-banking UBS)."); return redirect("/fin-annee#releves")
+            flash("Choisir d'abord un fichier de relevé (export CSV ou relevé PDF de l'e-banking UBS)."); return redirect("/fin-annee#releves")
         octets = f.read(TAILLE_MAX + 1)               # lu en mémoire par l'application ; au-delà de 500 Ko, Werkzeug garde le dépôt dans un fichier temporaire privé (0600) effacé à la fermeture de la requête : jamais conservé
         try:
-            res = releves.importer(ensure(), octets)
+            res = releves.importer(ensure(), octets, compte_confirme=request.form.get("compte_confirme") == "1")
         except (sqlite3.Error, OSError):
             flash("Import impossible : la base séparée de Fin d'année n'est pas disponible. Rien n'a été enregistré."); return redirect("/fin-annee#releves")
-        return page(res)
+        return page(res, analyse_si_besoin(res, octets))
+
+    def associer():
+        """BILL-RC53 « Associer les colonnes » : la personne redonne le MÊME fichier (il n'est jamais gardé) et ses choix ; import, puis choix gardé pour le compte."""
+        f = request.files.get("releve")
+        choix = {k: request.form.get(k, "") for k in ("date", "libelle", "libelle2", "libelle3", "montant", "debit", "credit", "solde")}
+        if not f or not f.filename:
+            flash("Pour associer les colonnes, choisir de nouveau le même fichier (il n'est jamais gardé sur le serveur)."); return redirect("/fin-annee#releves")
+        octets = f.read(TAILLE_MAX + 1)
+        try:
+            res = releves.associer_et_importer(ensure(), octets, choix, request.form.get("empreinte", ""), compte_confirme=request.form.get("compte_confirme") == "1")
+        except (sqlite3.Error, OSError):
+            flash("Import impossible : la base séparée de Fin d'année n'est pas disponible. Rien n'a été enregistré."); return redirect("/fin-annee#releves")
+        return page(res, analyse_si_besoin(res, octets), choix)
+
+    def associer_oublier():
+        try:
+            ok = releves.oublier_association(ensure())
+        except (sqlite3.Error, OSError):
+            ok = None
+        if ok is None: flash("Réglage impossible : la base séparée de Fin d'année n'est pas disponible.")
+        else: flash("Les colonnes associées ont été oubliées : le prochain fichier de cette forme vous les redemandera." if ok else "Aucune association de colonnes n'était gardée.")
+        return redirect("/fin-annee#releves")
 
     def compte():
         txt = request.form.get("iban", "")
@@ -558,6 +591,8 @@ def register(flask_app, login_required, billing_db_path, version, env_label):
     flask_app.jinja_env.filters["centimes"] = lambda n: None if n is None else "%s%d.%02d" % ("-" if n < 0 else "", abs(n) // 100, abs(n) % 100)
     flask_app.add_url_rule("/fin-annee/releves/importer", "fin_annee_importer", garde(importer), methods=["POST"])
     flask_app.add_url_rule("/fin-annee/releves/compte", "fin_annee_compte", garde(compte), methods=["POST"])
+    flask_app.add_url_rule("/fin-annee/releves/associer", "fin_annee_associer", garde(associer), methods=["POST"])
+    flask_app.add_url_rule("/fin-annee/releves/associer/oublier", "fin_annee_associer_oublier", garde(associer_oublier), methods=["POST"])
     flask_app.add_url_rule("/fin-annee/releves/<int:import_id>/supprimer", "fin_annee_supprimer", garde(supprimer), methods=["POST"])
     flask_app.add_url_rule("/fin-annee/paiements", "fin_annee_paiements", garde(paiements_ecran), methods=["GET"])
     flask_app.add_url_rule("/fin-annee/paiements/auto", "fin_annee_paiements_auto", garde(paiements_auto), methods=["POST"])

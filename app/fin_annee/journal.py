@@ -8,6 +8,7 @@ ACTION_RE = re.compile(r"^[a-z][a-z_]{0,39}$")
 SHA_RE = re.compile(r"^[0-9a-f]{64}$")
 ACTIONS = ("schema_migre", "ecran_ouvert",       # lot F0
            "import_ok", "import_deja_connu", "import_rejete", "import_supprime", "compte_configure",      # lot F1 : compteur = nombre de mouvements (ou de motifs), empreinte = SHA-256 du fichier
+           "association_gardee", "association_oubliee",      # BILL-RC53 : colonnes associées par la personne (aucun titre, aucune valeur)
            "rapprochement_auto", "rapprochement_confirme", "rapprochement_manuel", "rapprochement_annule",      # lot F2 : compteur = nombre de rapprochements créés ou annulés
            "plan_initialise", "plan_apercu", "plan_importe", "plan_import_rejete", "plan_fiduciaire_retire", "categorisation_lancee", "categorisation_validee", "regle_acceptee", "regle_refusee", "regle_desactivee",
            "grandlivre_ouvert", "ouverture_enregistree", "ouverture_effacee", "echeance_ajoutee", "echeance_supprimee", "recurrence_ignoree", "recurrence_reprise", "cout_horaire_regle", "export_excel",

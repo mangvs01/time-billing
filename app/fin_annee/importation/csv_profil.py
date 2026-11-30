@@ -102,8 +102,8 @@ def _decoder(octets, encodage):
 def _indices(profil, entete):
     """-> {role: indice | tuple d'indices (libellé)}. Un nom d'en-tête absent ou ambigu refuse tout le fichier."""
     def trouver(nom, facultative=False):
-        voulu = _nom(nom)
-        positions = [i for i, c in enumerate(entete) if _nom(c) == voulu]
+        voulus = {_nom(n) for n in nom.split("|")}       # ADAPTATION BILL-RC53 : « Monnaie|Devise » = l'un ou l'autre titre (les vrais exports UBS écrivent « Devise »)
+        positions = [i for i, c in enumerate(entete) if _nom(c) in voulus]
         if not positions and facultative:
             return None                                  # ADAPTATION BFA-UBS-CSV : colonne facultative absente de cet export
         if len(positions) != 1:
@@ -150,7 +150,7 @@ def lire_csv_profil(octets, profil, compte=None):
     except csv.Error:
         raise ErreurFormat("csv_mal_forme") from None
     besoin = max(i for v in indices.values() for i in (v if isinstance(v, tuple) else (v,)))
-    rejets, txs, soldes, lues, ignorees, pieds, suites = [], [], [], 0, 0, 0, 0
+    rejets, txs, soldes, lues, ignorees, pieds, suites, totaux = [], [], [], 0, 0, 0, 0, []
     largeur = len(entete) if entete else None
     try:
         for row in lecteur:
@@ -162,6 +162,10 @@ def lire_csv_profil(octets, profil, compte=None):
                 ignorees += 1
                 continue
             genre = _hors_mouvement(row, indices, profil, preambule, bool(txs))
+            if genre == "total":                          # ADAPTATION BILL-RC53 : ligne « Total » de pied, comparée aux mouvements (jamais importée)
+                totaux.append((lecteur.line_num, row))
+                pieds += 1
+                continue
             if genre == "suite":                          # ADAPTATION BFA-UBS-CSV : libellé qui continue sur la ligne suivante
                 txs[-1] = _avec_libelle(txs[-1], txs[-1].libelle_brut + " " + _libelle(row, indices))
                 suites += 1
@@ -181,6 +185,9 @@ def lire_csv_profil(octets, profil, compte=None):
         raise ErreurFormat("csv_mal_forme") from None
     if lues == 0:
         raise ErreurFormat("aucune_ligne")
+    for numero, row in totaux:
+        if not _total_juste(row, indices, profil, txs):
+            rejets.append((numero, "totaux_imprimes_differents"))
     avertissements = []
     if pieds:
         avertissements.append("lignes_de_pied_ignorees")
@@ -190,6 +197,8 @@ def lire_csv_profil(octets, profil, compte=None):
         txs = _ordonner_selon_soldes(txs)
     elif "solde" in indices and any(s is not None for s in soldes) and not rejets:
         avertissements.append("soldes_partiels")        # l'ordre des opérations ne peut pas être établi : aucun solde de banque ne sera affiché
+    if txs and not all(s is not None for s in soldes) and txs[0].date > txs[-1].date:
+        txs = txs[::-1]                                  # ADAPTATION BILL-RC53 : export sans soldes du plus récent au plus ancien -> remis de l'ancien au récent (par les dates)
     empreinte = sha256(octets)
     txs = finaliser([replace(t, source=empreinte) for t in txs])
     ouverture = cloture = origine = None
@@ -262,20 +271,20 @@ def _ordonner_selon_soldes(txs):
 def _entete_auto(lecteur, profil, preambule):
     """ADAPTATION F1 : avance jusqu'à la première ligne qui contient TOUS les noms de colonnes du profil (au plus 80 lignes de préambule). Les lignes « clé;valeur »
     qui la précèdent alimentent `preambule` selon `profil.preambule`. Aucun en-tête trouvé -> ErreurFormat('entete_absent')."""
-    voulus = set()
+    voulus = []
     for role, spec in profil.colonnes.items():
         if role in profil.optionnelles:
             continue                                     # une colonne facultative ne sert pas à reconnaître l'en-tête
         for n in (spec if isinstance(spec, tuple) else (spec,)):
-            voulus.add(_nom(n))
+            voulus.append({_nom(x) for x in n.split("|")})
     etiquettes = {_nom(e): role for role, noms in profil.preambule.items() for e in noms}
     for _ in range(80):
         ligne = next(lecteur)
         noms = {_nom(c) for c in ligne}
-        if voulus <= noms:
+        if all(v & noms for v in voulus):
             return ligne, _indices(profil, ligne)
-        if len(ligne) >= 2 and _nom(ligne[0]) in etiquettes:
-            preambule.setdefault(etiquettes[_nom(ligne[0])], ligne[1].strip())
+        if len(ligne) >= 2 and _nom(ligne[0]) in etiquettes and ligne[1].strip():
+            preambule.setdefault(etiquettes[_nom(ligne[0])], ligne[1].strip())   # ADAPTATION BILL-RC53 : « Solde initial:;; » VIDE (vrais exports UBS) = absent, pas illisible
     raise ErreurFormat("entete_absent")
 
 
@@ -295,6 +304,35 @@ MOTS_CLOTURE = ("soldefinal", "soldedecloture", "soldecloture", "closingbalance"
 
 def _libelle(row, indices):
     return espaces(" ".join(_cellule(row, i) for i in indices["libelle"]))
+
+
+MOTS_TOTAL = ("total", "totaux", "totale", "summe", "somme", "umsatz")
+
+
+def _est_total(row):
+    """ADAPTATION BILL-RC53 (repris d'Akin Bilan `releve_csv._est_total`) : une cellule de texte commence ou finit par un mot de total."""
+    for c in row:
+        n = _nom(c)
+        if n and not n.isdigit() and any(n.startswith(m) or n.endswith(m) for m in MOTS_TOTAL):
+            return True
+    return False
+
+
+def _total_juste(row, indices, profil, txs):
+    """La ligne « Total » donne (sorties, entrées) ou (montant net) : -> vrai si elle tombe juste sur les mouvements lus (au signe près des sorties)."""
+    try:
+        if "montant" in indices:
+            return montant_strict(_cellule(row, indices["montant"]), profil.decimal) == sum(t.montant_centimes for t in txs)
+        d, c = _cellule(row, indices["debit"]), _cellule(row, indices["credit"])
+        td = abs(montant_strict(d, profil.decimal)) if d else 0
+        tc = montant_strict(c, profil.decimal) if c else 0
+    except ErreurLigne:
+        return False
+    sorties = sum(-t.montant_centimes for t in txs if t.montant_centimes < 0)
+    entrees = sum(t.montant_centimes for t in txs if t.montant_centimes > 0)
+    if profil.signe_inverse:
+        sorties, entrees = entrees, sorties
+    return (td, tc) == (sorties, entrees)
 
 
 def _avec_libelle(t, brut):
@@ -317,6 +355,8 @@ def _hors_mouvement(row, indices, profil, preambule, a_precedent):
     Les soldes lus dans une ligne de pied complètent le préambule sans jamais le remplacer."""
     montants = [indices[r] for r in ("montant", "debit", "credit", "sous_montant") if r in indices]
     if any(_cellule(row, i) for i in montants):
+        if not _cellule(row, indices["date"]) and _est_total(row):
+            return "total"                               # ADAPTATION BILL-RC53 : « Total » sans date (pied d'export) : contrôlé, jamais un mouvement
         return None
     pleines = [i for i, c in enumerate(row) if c.strip()]
     cases_libelle = set(indices["libelle"])

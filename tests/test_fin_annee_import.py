@@ -87,7 +87,8 @@ class LectureCamt(SansReseau):
 
     def test_xml_dangereux_ou_invalide_refuse_avec_un_code(self):
         casos = {fx.camt(fx.stmt([], 0, "2026-10-01", "2026-10-31"), doctype=True): "xml_entite_refusee", b"<Document><oups>": "xml_mal_forme", b"<Autre/>": "pas_camt053",
-                 b"<Document><BkToCstmrStmt></BkToCstmrStmt></Document>": "aucun_releve", b"": "fichier_vide", b"   \n": "fichier_vide", b"%PDF-1.4 ...": "format_inconnu"}
+                 b"<Document><BkToCstmrStmt></BkToCstmrStmt></Document>": "aucun_releve", b"": "fichier_vide", b"   \n": "fichier_vide",
+                 b"%PDF-1.4 ...": "pdf_illisible"}      # BILL-RC53 : les PDF sont désormais lus ; un PDF abîmé est refusé comme tel (avant : format_inconnu)
         for d, code in casos.items():
             with self.subTest(code=code):
                 with self.assertRaises(Refus) as r: lire(d)

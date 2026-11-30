@@ -170,16 +170,21 @@ class CsvFormatInconnu(Base):
         self.assertEqual(codes(fichier("rejet-csv-colonnes-inconnues.csv")), [("profil_ubs_non_reconnu", 1)])
 
     def test_utf16_et_tableur_et_pdf(self):
-        self.assertEqual(codes(fichier("rejet-utf16.csv")), [("encodage_utf16", 1)])
+        # BILL-RC53 : l'UTF-16 (« Unicode » d'un tableur) est désormais LU (avant : refus encodage_utf16) ; un PDF abîmé est refusé comme PDF illisible
+        # (avant : format_inconnu, les PDF n'étaient pas lus) ; le classeur .xlsx reste refusé
+        self.verifie_octobre("rejet-utf16.csv")
         self.assertEqual(codes(fichier("rejet-tableur.xlsx")), [("format_inconnu", 1)])
-        self.assertEqual(codes(b"%PDF-1.7\n..."), [("format_inconnu", 1)])
+        self.assertEqual(codes(b"%PDF-1.7\n..."), [("pdf_illisible", 1)])
 
-    def test_tabulation_non_prise_en_charge_refusee(self):
+    def test_tabulation_lue_par_les_titres(self):
+        # BILL-RC53 : la tabulation (export ré-enregistré par un tableur) est désormais lue par les titres de colonnes, avec les mêmes contrôles
         x = fichier("csv-fr-debit-credit-utf8-bom.csv").replace(b";", b"\t")
-        self.assertEqual(codes(x), [("profil_ubs_non_reconnu", 1)])
+        l = lire(x)
+        self.assertEqual((l.controle, l.solde_ouverture, l.solde_cloture), ("ok", OUV, CLO))
+        self.assertEqual(sorted((t.date, t.montant_centimes) for t in l.transactions), REFERENCE)
 
     def test_chaque_code_de_rejet_a_une_phrase_en_francais(self):
-        for nom in ("rejet-csv-decimale-virgule.csv", "rejet-csv-virgule-non-guillemetee.csv", "rejet-csv-colonnes-inconnues.csv", "rejet-utf16.csv", "rejet-tableur.xlsx"):
+        for nom in ("rejet-csv-decimale-virgule.csv", "rejet-csv-virgule-non-guillemetee.csv", "rejet-csv-colonnes-inconnues.csv", "rejet-tableur.xlsx"):
             for code, _ in codes(fichier(nom)):
                 self.assertNotIn("Fichier refusé (code", service.message(code), code)
                 self.assertGreater(len(service.message(code)), 25)
@@ -264,7 +269,7 @@ class ServiceVariantes(SansReseau):
             r = service.importer(db, fichier(nom))
             self.assertEqual((r.statut, r.nb_nouveaux, r.controle), ("importe", 6, "ok"), nom)
         for nom in sorted(CATALOGUE):
-            if nom.startswith("rejet-"):
+            if nom.startswith("rejet-") and nom != "rejet-utf16.csv":          # BILL-RC53 : l'UTF-16 est désormais lu (test_utf16_et_tableur_et_pdf)
                 r = service.importer(self.db, fichier(nom)); self.assertEqual(r.statut, "rejete", nom)
                 self.assertTrue(r.rejets[0][2], nom)
         self.assertEqual(service.totaux(self.db), 0)
@@ -287,7 +292,7 @@ class EcranVariantes(_import.Ecran):
 
     def test_format_inconnu_refus_lisible_et_rien_d_ecrit(self):
         self.compte()
-        for nom, phrase in (("rejet-csv-colonnes-inconnues.csv", "ne correspondent à aucun modèle UBS connu"), ("rejet-utf16.csv", "UTF-16"),
+        for nom, phrase in (("rejet-csv-colonnes-inconnues.csv", "ne correspondent à aucun modèle UBS connu"),      # BILL-RC53 : l'UTF-16 est désormais lu
                             ("rejet-tableur.xlsx", "n'est pas pris en charge"), ("rejet-csv-decimale-virgule.csv", "montant du fichier est illisible"),
                             ("rejet-csv-virgule-non-guillemetee.csv", "plus de cellules que de titres")):
             h = self.depose(fichier(nom), nom).get_data(as_text=True)
