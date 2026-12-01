@@ -117,8 +117,10 @@ def construire(fin_path, billing_path, aujourd_hui, horizon=None):
     try:
         dernier = c.execute("SELECT solde_cloture, periode_fin FROM fin_import WHERE periode_fin IS NOT NULL ORDER BY periode_fin DESC, id DESC LIMIT 1").fetchone()
         premier = c.execute("SELECT periode_debut FROM fin_import WHERE periode_debut IS NOT NULL ORDER BY periode_debut ASC, id ASC LIMIT 1").fetchone()
+        # BILL-RC54 : la trésorerie suit l'ARGENT du compte : le total d'un ordre groupé (payé en une fois), jamais ses parties en plus
         mouvements = [dict(r) for r in c.execute("""SELECT m.id, m.date, m.montant_centimes, m.libelle, m.contrepartie, z.compte AS compte_classe FROM fin_mouvement m
-                                                    LEFT JOIN fin_categorisation z ON z.mouvement_id=m.id AND z.etat IN ('categorisee','validee') ORDER BY m.date, m.id""")]
+                                                    LEFT JOIN fin_categorisation z ON z.mouvement_id=m.id AND z.etat IN ('categorisee','validee')
+                                                    WHERE m.id NOT IN (SELECT mouvement_id FROM fin_sous_mouvement) ORDER BY m.date, m.id""")]
         liens = [dict(r) for r in c.execute("SELECT id, mouvement_id, facture_id, montant_centimes FROM fin_rapprochement WHERE statut='actif'")]
         saisies_f4 = [dict(r) for r in c.execute("SELECT * FROM fin_echeance ORDER BY premiere, id")]
         ignorees = {(r["cle"], r["compte"]) for r in c.execute("SELECT cle, compte FROM fin_recurrence_ignoree")}

@@ -14,6 +14,7 @@ from app.fin_annee.paiements import service as pay
 from app.fin_annee.comptabilite import service as cs
 from app.fin_annee.grandlivre import export, moteur as mo, recurrences as rec, service as gl
 from tests import fixtures_fin_annee as fx, fixtures_fin_annee_f2 as f2, fixtures_fin_annee_f3 as f3, fixtures_fin_annee_f4 as f4
+from tests.fixtures_fin_annee_impot_taux import SansBareme
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 E_ = mo.ecriture
@@ -167,7 +168,7 @@ class Base(unittest.TestCase):
         s = mo.soldes(g["ecritures"]).get(compte, {"reel": 0, "prevu": 0}); return s
 
 
-class Scenario(Base):
+class Scenario(SansBareme, Base):          # BILLING-IMPOT-TAUX : chemin « sans barème » (taux d'avis inventés ou aucun taux), voir tests/fixtures_fin_annee_impot_taux.py
     """Le scénario complet de tests/fixtures_fin_annee_f4.py : chaque valeur attendue vient du calcul à la main de ce fichier."""
     def setUp(self):
         super().setUp(); self.prepare(); gl.regler_cout_horaire(self.fin, chf(90))
@@ -363,7 +364,7 @@ class Reglages(Base):
     def test_echeance_ajout_refus_et_suppression(self):
         ok = lambda **k: gl.ajouter_echeance(self.fin, **dict(dict(libelle="Loyer", compte="6000", sens="debit", centimes=1000, premiere="2026-11-01", periodicite="mensuelle"), **k))
         self.assertEqual(ok(), "ok"); self.assertEqual(len(gl.echeances(self.fin)), 1)
-        for k, code in (({"libelle": " "}, "libelle_invalide"), ({"libelle": "x" * 81}, "libelle_invalide"), ({"compte": "9999"}, "compte_inconnu"), ({"compte": "2200"}, "compte_non_utilise"), ({"compte": "1100"}, "compte_bilan_refuse"),
+        for k, code in (({"libelle": " "}, "libelle_invalide"), ({"libelle": "x" * 81}, "libelle_invalide"), ({"compte": "9999"}, "compte_inconnu"), ({"compte": "1170"}, "compte_non_utilise"), ({"compte": "1100"}, "compte_bilan_refuse"),
                         ({"sens": "x"}, "sens_invalide"), ({"centimes": 0}, "montant_invalide"), ({"centimes": 1.5}, "montant_invalide"), ({"premiere": "2026-13-01"}, "date_invalide"),
                         ({"derniere": "2026-10-01"}, "date_invalide"), ({"periodicite": "x"}, "periodicite_invalide")):
             self.assertEqual(ok(**k), code, k)
@@ -463,7 +464,7 @@ class ExportExcel(Base):
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------------- écran
-class Ecran(Base):
+class Ecran(SansBareme, Base):          # BILLING-IMPOT-TAUX : chemin « sans barème » (taux d'avis inventés ou aucun taux), voir tests/fixtures_fin_annee_impot_taux.py
     def setUp(self):
         super().setUp()
         self._sock = socket.socket.connect

@@ -4,6 +4,9 @@
 # (FournisseurIA, Suggestion, _suggerer) : aucune IA, règles seulement ; (3) champ de règle `a_confirmer` : la règle ne fait que PROPOSER, l'humain confirme (salaires, impôts, privé…) ;
 # (4) `forfait` retiré (alerte de frais de ménage) ; (5) seuil « grosse dépense » : un débit de charge au-dessus du seuil passe en « à valider » (charge ou investissement ?) ; (6) source
 # « rapprochement » ajoutée côté service (encaissement relié à une facture) ; (7) `proposer_regle` choisit la contrepartie si elle existe, et le libellé sinon ; (8) `categoriser` ne reçoit plus d'IA.
+# ADAPTATION BILL-RC54 (01/12/2026) : (9) type de règle « tiers » (motif « iban:<empreinte> » ou « nom:<nom normalisé> ») cherché par INDEX (une règle par tiers, des centaines
+# possibles) ; il ne change pas l'ordre des autres règles (priorité puis type puis identifiant) ; (10) champ `sans_seuil` : une règle posée par un classement humain (même tiers
+# -> même compte) n'est pas retenue par le seuil « grosse dépense » (l'humain a déjà répondu « charge » pour ce tiers).
 """Catégorisation : règles déclaratives (fichier versionné + règles apprises) -> validation humaine.
 
 Garanties :
@@ -15,12 +18,12 @@ import hashlib
 import json
 import re
 import unicodedata
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import Optional
 
 from ..importation.modele import ErreurFormat
 
-TYPES_REGLE = ("qr", "marchand", "regex", "mot_cle")   # ordre de départage à priorité égale
+TYPES_REGLE = ("qr", "marchand", "regex", "mot_cle", "tiers")   # ordre de départage à priorité égale
 SENS = (None, "debit", "credit")
 LONGUEUR_MAX_REGEX = 200
 NATURES = ("actif", "passif", "produit", "charge", "mixte", "cloture")
@@ -61,6 +64,7 @@ class Regle:
     a_confirmer: bool = False        # la règle PROPOSE ; l'humain confirme (cas qui exigent l'humain)
     active: bool = True
     commentaire: str = ""
+    sans_seuil: bool = False         # BILL-RC54 : règle « même tiers » posée par l'humain : le seuil « grosse dépense » ne la retient pas
 
 
 @dataclass(frozen=True)
@@ -68,7 +72,8 @@ class Regles:
     version: int
     empreinte: str                   # SHA-256 du fichier de règles : trace de la version appliquée
     categories: dict                 # numéro -> Compte (le plan comptable)
-    regles: tuple                    # triées par évaluation
+    regles: tuple                    # triées par évaluation (sans les règles « tiers »)
+    tiers: dict = field(default_factory=dict, compare=False)   # BILL-RC54 : motif « iban:… » / « nom:… » -> règles « tiers » triées
 
     def avec_regle(self, regle):
         """Nouvel ensemble avec une règle en plus (une proposition acceptée par l'humain). Ne modifie aucun fichier."""
@@ -137,7 +142,11 @@ def charger_regles(donnees, comptes, supplementaires=()):
         raise ErreurFormat("regle_identifiant_en_double")
     for r in supplementaires:
         _verifier_regle(r, comptes)
-    return Regles(doc["version"], hashlib.sha256(donnees).hexdigest(), dict(comptes), _trier(regles))
+    index = {}
+    for r in _trier([r for r in regles if r.type == "tiers"]):
+        index.setdefault(r.motif, []).append(r)
+    return Regles(doc["version"], hashlib.sha256(donnees).hexdigest(), dict(comptes), _trier([r for r in regles if r.type != "tiers"]),
+                  {k: tuple(v) for k, v in index.items()})
 
 
 def _texte(t):
@@ -149,7 +158,19 @@ def _regex(motif):
     return re.compile(motif, re.IGNORECASE)
 
 
+def cles_tiers(t):
+    """Motifs « tiers » qui désignent le tiers d'un mouvement : son IBAN (empreinte) d'abord, puis son nom normalisé."""
+    out = []
+    if getattr(t, "tiers_iban", None):
+        out.append("iban:" + t.tiers_iban)
+    if getattr(t, "tiers_cle", None):
+        out.append("nom:" + t.tiers_cle)
+    return out
+
+
 def _correspond(type_, motif, t):
+    if type_ == "tiers":
+        return motif in cles_tiers(t)
     if type_ == "qr":
         return bool(t.reference) and (t.reference.startswith(motif[:-1]) if motif.endswith("*") else t.reference == motif)
     if type_ == "marchand":
@@ -173,9 +194,24 @@ def regle_applicable(r, t):
     return not any(_correspond(c.type, c.motif, t) for c in r.sauf)
 
 
+def _rang(r):
+    return (r.priorite, TYPES_REGLE.index(r.type), r.id)
+
+
 def appliquer_regles(regles, t):
-    """-> première règle applicable (priorité puis type puis identifiant) ou None."""
-    return next((r for r in regles.regles if regle_applicable(r, t)), None)
+    """-> première règle applicable (priorité puis type puis identifiant) ou None. Les règles « tiers » sont cherchées par index (BILL-RC54)."""
+    meilleure = None
+    for k in cles_tiers(t):
+        for r in regles.tiers.get(k, ()):
+            if regle_applicable(r, t) and (meilleure is None or _rang(r) < _rang(meilleure)):
+                meilleure = r
+                break
+    for r in regles.regles:
+        if meilleure is not None and _rang(r) >= _rang(meilleure):
+            break
+        if regle_applicable(r, t):
+            return r
+    return meilleure
 
 
 @dataclass(frozen=True)
@@ -205,7 +241,7 @@ def categoriser(transactions, regles, seuil_grosse_depense=None):
         nature = regles.categories[r.categorie].nature
         if r.a_confirmer:
             sortie.append(Categorisation(t.identifiant, regle=r.id, categorie_proposee=r.categorie, motif="confirmation_obligatoire", priorite_file="confirmation"))
-        elif seuil_grosse_depense is not None and t.montant_centimes < 0 and abs(t.montant_centimes) >= seuil_grosse_depense and nature == "charge":
+        elif seuil_grosse_depense is not None and t.montant_centimes < 0 and abs(t.montant_centimes) >= seuil_grosse_depense and nature == "charge" and not r.sans_seuil:
             sortie.append(Categorisation(t.identifiant, regle=r.id, categorie_proposee=r.categorie, motif="grosse_depense", priorite_file="confirmation"))
         else:
             sortie.append(Categorisation(t.identifiant, r.categorie, "regle", r.id, etat="categorisee"))

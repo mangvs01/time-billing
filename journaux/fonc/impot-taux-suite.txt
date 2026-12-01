@@ -1,0 +1,53 @@
+run_tests_parallel: 111 module(s) in 16 batch(es), 2 process(es) at a time [RC25_FAST=1: no fsync on the throw-away databases]
+  batch  2:  7 modules, 154 tests, 32 s, OK
+  batch  3:  6 modules, 182 tests, 22 s, OK
+  batch  1:  1 modules, 37 tests, 56 s, OK
+  batch  5:  6 modules, 178 tests, 24 s, OK
+  batch  4:  6 modules, 99 tests, 30 s, OK
+  batch  7:  7 modules, 180 tests, 25 s, OK
+  batch  6:  8 modules, 190 tests, 31 s, OK
+  batch  9:  7 modules, 134 tests, 28 s, OK
+  batch  8:  8 modules, 197 tests, 34 s, OK
+  batch 11:  7 modules, 153 tests, 23 s, OK
+  batch 12:  8 modules, 173 tests, 21 s, OK
+  batch 10:  7 modules, 133 tests, 55 s, OK
+  batch 13:  7 modules, 153 tests, 25 s, OK
+  batch 14:  7 modules, 122 tests, 28 s, OK
+  batch 15:  7 modules, 156 tests, 28 s, OK
+  batch 16: 12 modules, 135 tests, 83 s, OK
+
+Slowest 30 tests (seconds, measured inside their process):
+    16.25  tests.test_gate_prototype.GatePrototype.test_file_growing_during_read_is_cut_at_the_limit_not_loaded_in_memory
+    13.55  tests.test_rc3.CumulativeRounding.test_random_sequences
+     9.88  tests.test_bill_rc48_fix.CD_return_tool.test_json_mode_never_opens_nor_migrates_the_database_pointed_by_DB_PATH
+     6.36  tests.test_bill_rc48_fix.CD_return_tool.test_json_mode_builds_an_rc47_schema_file_with_the_data_of_the_backup
+     5.53  tests.test_perf_ecrans.Generation.test_deterministe_et_valide
+     5.51  tests.test_rc10_security.Inputs.test_workbook_row_limit
+     3.68  tests.test_rc19.Robustness.test_concurrent_start_of_two_workers_migrates_once_and_leaves_working_triggers
+     3.08  tests.test_gate_prototype.GatePrototype.test_source_file_replaced_by_identical_content_between_check_and_open_is_refused
+     3.07  tests.test_gate_prototype.GatePrototype.test_trusted_key_replaced_between_check_and_open_is_refused
+     3.06  tests.test_gate_prototype.GatePrototype.test_trusted_key_made_writable_between_check_and_open_is_refused
+     3.06  tests.test_gate_prototype.GatePrototype.test_trusted_key_chowned_between_check_and_open_is_refused
+     3.06  tests.test_gate_prototype.GatePrototype.test_source_file_swapped_for_a_symlink_between_check_and_open_is_refused
+     2.36  tests.test_qr_recette.Recette.test_A_facture_scor_de_bout_en_bout
+     2.11  tests.test_qr_recette.Recette.test_C_avoir_impute_le_montant_du_bulletin_est_le_net_a_payer
+     2.10  tests.test_preparer_release.Refus.test_depassement_du_delai_refuse
+     2.04  tests.test_fin_annee_rc55_haut.Haut.test_aucune_redirection_post_de_fin_d_annee_ne_porte_d_ancre
+     2.03  tests.test_procedure_adverse.Adverse.test_with_dash_p_inherited_functions_are_ignored_and_the_guard_still_decides
+     1.97  tests.test_qr_recette.Recette.test_B_facture_qr_iban_reference_qrr
+     1.97  tests.test_fin_annee_repetition.Repetition.test_drapeau_absent_aucun_fichier
+     1.79  tests.test_procedure_adverse.Adverse.test_protection_files_not_owned_by_root_or_writable_lose_the_exception
+     1.78  tests.test_g4_fidelite.ImportIdentity.test_B1_a_line_changed_in_the_workbook_since_its_import_overwrites_its_entry_only_by_explicit_choice
+     1.71  tests.test_rc10_readonly.ReadOnly.test_r1_r4_consultation_changes_nothing
+     1.54  tests.test_bmdp1_mot_de_passe.Precedence.test_database_wins_over_the_environment_hash
+     1.53  tests.test_gate_prototype.GatePrototype.test_replacing_the_source_while_the_script_runs_has_no_effect
+     1.52  tests.test_fin_annee_repetition.Repetition.test_drapeau_allume_la_base_est_creee_et_migree_au_demarrage
+     1.39  tests.test_journaux_sensibles.Journaux.test_une_fuite_dans_un_parcours_serait_vue
+     1.27  tests.test_rc25_restore.RestoreSafety.test_backup_without_a_business_table_is_refused_and_destroys_nothing
+     1.22  tests.test_bmdp1_mot_de_passe.Change.test_old_password_is_refused_afterwards_and_the_new_one_is_needed_next_time
+     1.14  tests.test_rc25_restore.RestoreSafety.test_row_count_mismatch_is_refused_and_destroys_nothing
+     1.07  tests.test_procedure_guard.Guard.test_the_approved_name_is_not_enough_without_the_matching_hash
+
+----------------------------------------------------------------------
+Ran 2376 tests in 304.4s (wall clock; CPU of the processes: 404.8s)
+OK (expected failures=9)

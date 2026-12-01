@@ -1,9 +1,9 @@
 {
- "version": 1,
- "date_revue": "2026-11-19",
+ "version": 3,
+ "date_revue": "2026-12-01",
  "statut": "a_verifier",
- "source": "Règles écrites pour une société suisse de services (aucune donnée réelle vue : motifs usuels, à ajuster sur de vrais relevés). Le moteur est celui d'Akin Finances (voir docs/FIN-ANNEE-F3.md) ; les règles d'Akin (ménage) ne sont pas reprises.",
- "avertissement": "Aucune règle ne cible les comptes de TVA (société non assujettie). Les règles `a_confirmer` ne font que proposer.",
+ "source": "Règles écrites pour une société suisse de services (aucune donnée réelle vue : motifs usuels, à ajuster sur de vrais relevés). Le moteur est celui d'Akin Finances (voir docs/FIN-ANNEE-F3.md) ; les règles d'Akin (ménage) ne sont pas reprises. Version 2 (BILL-RC54, 01/12/2026) : libellés suisses courants ajoutés (assurances sociales, LAA/IJM, LPP, administrations fiscales, régies, leasing, énergie, frais UBS, cartes de crédit, logiciels, transports, repas, fournitures) ; « zurich » ne désigne plus que l'assureur (les libellés UBS portent l'adresse du tiers, souvent une ville). Toutes ces règles passent APRÈS les règles apprises de vos classements (même tiers -> même compte). Version 3 (BILL-RC54-GL, 01/12/2026) : ESTV / AFC fédérale = TVA due (2200 ; société assujettie), impôt anticipé (2206) seulement si le libellé le dit ; IJM en 5740 (plus en 5730).",
+ "avertissement": "Les paiements à l'ESTV qui parlent de TVA vont au compte 2200 « TVA due » (société assujettie, superviseur 01/12/2026). Les règles `a_confirmer` ne font que proposer. Aucun montant n'est inventé : une règle choisit seulement un compte.",
  "regles": [
   {
    "id": "b-prive-3e-pilier",
@@ -26,14 +26,52 @@
    "commentaire": "idem"
   },
   {
+   "id": "b-estv-anticipe",
+   "priorite": 11,
+   "type": "regex",
+   "motif": "imp[oô]ts? anticip[eé]s?|verrechnungssteuer|imposta preventiva|droit de timbre|stempelabgabe",
+   "compte": "2206",
+   "sens": "debit",
+   "a_confirmer": true,
+   "commentaire": "Impôt anticipé (Verrechnungssteuer) ou droit de timbre, seulement si le libellé le dit : 2206, à confirmer (souvent lié à un dividende). Passe avant la règle TVA (« Abrechnung Verrechnungssteuer »)."
+  },
+  {
+   "id": "b-estv-tva",
+   "priorite": 11,
+   "type": "regex",
+   "motif": "(?=.*(\\bestv\\b|eidg\\S* ?steuerverwaltung|administration f[eé]d[eé]rale des contributions))(?=.*(\\bmwst\\b|\\btva\\b|\\biva\\b|mehrwertsteuer|\\babrechnung|d[eé]compte))",
+   "compte": "2200",
+   "sens": "debit",
+   "commentaire": "Société assujettie à la TVA (superviseur, 01/12/2026) : un paiement à l'administration fédérale des contributions (ESTV) qui parle de TVA, MWST ou d'un décompte (Abrechnung) est la TVA due : classé d'office en 2200."
+  },
+  {
+   "id": "b-tva-decompte",
+   "priorite": 11,
+   "type": "regex",
+   "motif": "(?=.*\\bafc\\b)(?=.*(\\bmwst\\b|\\btva\\b))|d[eé]compte (de )?tva|mwst-?abrechnung|abrechnung mwst|hauptabteilung mehrwertsteuer|division principale de la tva",
+   "compte": "2200",
+   "sens": "debit",
+   "commentaire": "TVA due (suite de b-estv-tva, motif scindé : 200 caractères au plus) : « AFC » avec TVA/MWST, « décompte TVA », « MWST-Abrechnung », division principale de la TVA : 2200 d'office. « AFC » seule avec « décompte » reste l'administration fiscale cantonale (règle impôts)."
+  },
+  {
+   "id": "b-estv",
+   "priorite": 12,
+   "type": "regex",
+   "motif": "\\bestv\\b|eidg(en[oö]ssische|\\.)? ?steuerverwaltung|administration f[eé]d[eé]rale des contributions",
+   "compte": "2200",
+   "sens": "debit",
+   "a_confirmer": true,
+   "commentaire": "ESTV / AFC fédérale sans autre indice : presque toujours la TVA (société assujettie) : 2200 proposé, à confirmer. Passe avant la règle « impôts » (même priorité, identifiant plus petit)."
+  },
+  {
    "id": "b-impot",
    "priorite": 12,
    "type": "regex",
-   "motif": "administration fiscale|service des contributions|steuerverwaltung|\\bimp[oô]ts?\\b|\\bacomptes? d'imp",
+   "motif": "administration fiscale|service des contributions|steuerverwaltung|steueramt|\\bimp[oô]ts?\\b|\\bacomptes? d'imp|\\bafc\\b|\\bicc\\b|\\bifd\\b|staatssteuer|gemeindesteuer|bundessteuer|steuerrechnung|taxation",
    "compte": "2208",
    "sens": "debit",
    "a_confirmer": true,
-   "commentaire": "Impôts : proposés, jamais classés seuls."
+   "commentaire": "Impôts cantonaux, communaux et fédéral direct : proposés, jamais classés seuls."
   },
   {
    "id": "b-dividende",
@@ -49,11 +87,11 @@
    "id": "b-salaire",
    "priorite": 16,
    "type": "regex",
-   "motif": "\\bsalaires?\\b|\\blohn\\b|\\bsalary\\b",
+   "motif": "\\bsalaires?\\b|\\blohn\\b|\\bl[oö]hne\\b|lohnzahlung|\\bgehalt\\b|\\bsalary\\b|\\bstipendio\\b",
    "compte": "5000",
    "sens": "debit",
    "a_confirmer": true,
-   "commentaire": "Salaire, dividende ou remboursement de frais ? Conséquences fiscales différentes : à confirmer."
+   "commentaire": "Salaire, dividende ou remboursement de frais ? Conséquences fiscales différentes : à confirmer (une fois confirmé pour un employé, ses salaires suivants se classent seuls : règle apprise)."
   },
   {
    "id": "b-prive",
@@ -68,16 +106,43 @@
    "id": "b-avs",
    "priorite": 30,
    "type": "regex",
-   "motif": "caisse (cantonale )?(genevoise )?de compensation|\\bccgc\\b|\\bavs\\b",
+   "motif": "caisse (cantonale )?(genevoise )?de compensation|caisse (de compensation )?avs|ausgleichskasse|cassa (cantonale )?di compensazione|\\bccgc\\b|\\bfer ciam\\b|\\bciam\\b|\\bavs\\b",
    "compte": "5700",
    "sens": "debit",
-   "commentaire": "Caisse de compensation AVS (canton de Genève : CCGC)."
+   "commentaire": "Caisses de compensation AVS / AI / APG / AC (canton de Genève : CCGC, FER CIAM)."
+  },
+  {
+   "id": "b-avs-2",
+   "priorite": 30,
+   "type": "regex",
+   "motif": "\\bahv\\b|\\bavs/ai\\b|\\bahv/iv\\b|\\bapg\\b|allocations familiales|familienzulagen|assurance[- ]ch[oô]mage",
+   "compte": "5700",
+   "sens": "debit",
+   "commentaire": "AVS (suite) : AHV, AI/IV, APG, allocations familiales, assurance-chômage."
+  },
+  {
+   "id": "b-ijm",
+   "priorite": 31,
+   "type": "regex",
+   "motif": "\\bijm\\b|indemnit[eé]s? journali[eè]res?|krankentaggeld|\\btaggeld|perte de gain (en cas de )?maladie|assurance perte de gain|kollektivtaggeld",
+   "compte": "5740",
+   "sens": "debit",
+   "commentaire": "Assurance indemnités journalières maladie (IJM, Krankentaggeld, perte de gain maladie) : compte 5740, comme le plan suisse PME (pas 5730, réservé à la LAA). Passe avant b-laa (même priorité, identifiant plus petit)."
+  },
+  {
+   "id": "b-laa",
+   "priorite": 31,
+   "type": "regex",
+   "motif": "\\bsuva\\b|\\blaa\\b|\\buvg\\b|assurance[- ]accidents?|unfallversicherung",
+   "compte": "5730",
+   "sens": "debit",
+   "commentaire": "Assurance-accidents (SUVA, LAA, UVG) : compte 5730. Les indemnités journalières maladie (IJM) ont leur compte 5740 (règle b-ijm)."
   },
   {
    "id": "b-lpp",
    "priorite": 32,
    "type": "regex",
-   "motif": "caisse de pension|pr[eé]voyance professionnelle|\\blpp\\b|fondation collective|sammelstiftung",
+   "motif": "caisse de pension|caisse de pr[eé]voyance|pr[eé]voyance professionnelle|\\blpp\\b|\\bbvg\\b|pensionskasse|fondation collective|sammelstiftung|2e pilier|2[eè]me pilier",
    "compte": "5720",
    "sens": "debit"
   },
@@ -85,17 +150,35 @@
    "id": "b-loyer",
    "priorite": 40,
    "type": "regex",
-   "motif": "\\bloyer\\b|\\bmiete\\b|g[eé]rance|r[eé]gie",
+   "motif": "\\bloyers?\\b|\\bmiete\\b|mietzins|g[eé]rance|r[eé]gie|charges locatives|nebenkosten|\\bnaef\\b|pilet & renaud|brolliet|moser vernet|comptoir immobilier|wincasa|\\blivit\\b|privera",
    "compte": "6000",
    "sens": "debit"
+  },
+  {
+   "id": "b-leasing",
+   "priorite": 41,
+   "type": "regex",
+   "motif": "\\bleasing\\b|amag leasing|bmw financial|mercedes-benz financial|multilease",
+   "compte": "6200",
+   "sens": "debit",
+   "commentaire": "Leasing (le plus souvent un véhicule) : 6200 ; à corriger s'il s'agit de matériel informatique."
   },
   {
    "id": "b-telecom",
    "priorite": 42,
    "type": "regex",
-   "motif": "\\b(swisscom|sunrise|salt mobile|wingo|yallo|quickline|init7)\\b",
+   "motif": "\\b(swisscom|sunrise|salt mobile|wingo|yallo|quickline|init7|upc|naxoo|netplus|lebara|digital republic|m-budget mobile)\\b|green\\.ch",
    "compte": "6510",
    "sens": "debit"
+  },
+  {
+   "id": "b-energie",
+   "priorite": 43,
+   "type": "regex",
+   "motif": "\\bsig\\b|services industriels|romande [eé]nergie|groupe e\\b|\\bbkw\\b|\\bewz\\b|\\bewb\\b|\\biwb\\b|\\bckw\\b|\\baxpo\\b|alpiq|viteos|\\bseic\\b|elektrizit[aä]tswerk",
+   "compte": "6400",
+   "sens": "debit",
+   "commentaire": "Électricité, gaz, eau (SIG, Romande Énergie, Groupe E, BKW, EWZ…)."
   },
   {
    "id": "b-frais-bancaires",
@@ -103,7 +186,17 @@
    "type": "regex",
    "motif": "frais de (tenue de )?compte|prix du compte|business[- ]?paket|frais bancaires|d[eé]compte de prix|kontof[uü]hrung|kontoabschluss",
    "compte": "6940",
-   "sens": "debit"
+   "sens": "debit",
+   "commentaire": "Frais UBS : « Frais de tenue de compte », « Décompte de prix »."
+  },
+  {
+   "id": "b-frais-ubs",
+   "priorite": 44,
+   "type": "regex",
+   "motif": "tenue de compte|\\bprix pour\\b|preis f[uü]r|\\bprice for\\b|preisabrechnung|frais de virement|frais e-banking",
+   "compte": "6940",
+   "sens": "debit",
+   "commentaire": "Frais UBS (suite) : « Prix pour… », « Preis für… », « Price for… »."
   },
   {
    "id": "b-interets-crediteurs",
@@ -122,13 +215,23 @@
    "sens": "debit"
   },
   {
+   "id": "b-carte-credit",
+   "priorite": 48,
+   "type": "regex",
+   "motif": "d[eé]compte (de )?carte|carte de cr[eé]dit|kreditkarte|credit card|viseca|swisscard|cornercard|card ?center",
+   "compte": "6500",
+   "sens": "debit",
+   "a_confirmer": true,
+   "commentaire": "Paiement du décompte d'une carte de crédit : plusieurs dépenses en un seul paiement. Proposé en frais d'administration ; à ventiler (bouton « Ventiler ») s'il mélange des natures."
+  },
+  {
    "id": "b-assurances",
    "priorite": 50,
    "type": "regex",
-   "motif": "\\b(la mobili[eè]re|helvetia|axa|zurich|vaudoise|b[aâ]loise|allianz|generali)\\b",
+   "motif": "\\b(la mobili[eè]re|mobiliar|helvetia|axa|zurich (compagnie|versicherung|insurance|assurances?)|vaudoise|b[aâ]loise|allianz|generali|smile\\.direct|emmental versicherung)\\b",
    "compte": "6300",
    "sens": "debit",
-   "commentaire": "Assurances-choses de la société."
+   "commentaire": "Assurances-choses et responsabilité civile de la société."
   },
   {
    "id": "b-assurance-generique",
@@ -140,7 +243,7 @@
    "sauf": [
     {
      "type": "regex",
-     "motif": "avs|sociale|maladie|accident|lpp|pr[eé]voyance|vie\\b"
+     "motif": "avs|sociale|maladie|accident|lpp|pr[eé]voyance|vie\\b|ch[oô]mage"
     }
    ],
    "commentaire": "Priorité basse : après les caisses sociales."
@@ -159,7 +262,53 @@
    "type": "regex",
    "motif": "\\b(microsoft|google workspace|google cloud|adobe|github|dropbox|infomaniak|hostinger|cyon|digitalocean|ovh|notion|slack)\\b",
    "compte": "6570",
-   "sens": "debit"
+   "sens": "debit",
+   "commentaire": "Logiciels, abonnements et hébergement."
+  },
+  {
+   "id": "b-informatique-2",
+   "priorite": 54,
+   "type": "regex",
+   "motif": "\\b(hostpoint|metanet|cloudflare|atlassian|zoom\\.us|figma|canva|1password|bexio|swisssign|godaddy|gandi|amazon web services|aws emea)\\b|apple\\.com/bill|icloud",
+   "compte": "6570",
+   "sens": "debit",
+   "commentaire": "Logiciels, abonnements et hébergement (suite)."
+  },
+  {
+   "id": "b-voyages",
+   "priorite": 56,
+   "type": "regex",
+   "motif": "\\b(cff|sbb|ffs|swisspass|unireso|easyjet|lufthansa|uber|taxi|booking\\.com|airbnb|h[oô]tel)\\b|swiss international",
+   "compte": "6640",
+   "sens": "debit",
+   "commentaire": "Train, avion, taxi, hôtel : frais de voyage."
+  },
+  {
+   "id": "b-vehicule",
+   "priorite": 57,
+   "type": "regex",
+   "motif": "carburant|\\bessence\\b|\\bbenzin\\b|\\b(shell|esso|tamoil|socar|agrola|avia)\\b|\\bparking\\b|parkhaus|mobility (cooperative|genossenschaft)",
+   "compte": "6200",
+   "sens": "debit",
+   "commentaire": "Carburant, parking, autopartage."
+  },
+  {
+   "id": "b-repas",
+   "priorite": 58,
+   "type": "regex",
+   "motif": "\\brestaurant\\b|brasserie|pizzeria|traiteur|mcdonald|starbucks|uber eats|\\bsmood\\b|just eat",
+   "compte": "6640",
+   "sens": "debit",
+   "commentaire": "Repas d'affaires et représentation."
+  },
+  {
+   "id": "b-fournitures",
+   "priorite": 59,
+   "type": "regex",
+   "motif": "fournitures|b[uü]romaterial|office world|lyreco|\\bstaples\\b|mat[eé]riel de bureau",
+   "compte": "6500",
+   "sens": "debit",
+   "commentaire": "Fournitures et matériel de bureau."
   }
  ]
 }

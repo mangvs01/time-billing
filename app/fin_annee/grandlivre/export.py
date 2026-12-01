@@ -3,6 +3,7 @@ Feuilles : Lisez-moi (français simple : contenu, état du dossier, ce qu'on dem
 Soldes d'ouverture, Grand livre, Écritures (avec la pièce de chaque écriture réelle), Impôt (estimation), Plan comptable (numéros de la fiduciaire s'ils sont importés).
 Chaque feuille porte la mention « Réel » ou « Prévu ». Montants : nombres (CHF, 2 décimales), jamais du texte. Le numéro de compte de la fiduciaire est toujours la dernière colonne des feuilles qui portent des comptes. Les textes qui viennent des relevés (libellés, noms) sont neutralisés
 contre l'injection de formule : un texte qui commencerait par = + - @ est précédé d'une apostrophe."""
+from decimal import Decimal
 import gc
 import io
 import re
@@ -123,7 +124,7 @@ def _lisez_moi(wb, g):
               ("", "Plan de la fiduciaire", ("importé : %d des %d comptes utilisés portent un numéro de la fiduciaire. Les autres sont signalés « à rattacher » dans la feuille Plan comptable." % (nb_ratt, nb_util)) if importe else
                                             "PAS ENCORE IMPORTÉ : les numéros de compte de ce fichier sont ceux du plan de départ de l'application, à titre indicatif, pas ceux de la fiduciaire."),
               ("", "Mouvements UBS", ("%d mouvement%s pas encore classé%s, placé%s au compte d'attente 1099 : à classer avant l'envoi." % (g["nb_non_classes"], "s" if g["nb_non_classes"] > 1 else "", "s" if g["nb_non_classes"] > 1 else "", "s" if g["nb_non_classes"] > 1 else "")) if g["nb_non_classes"] else "Tous les mouvements UBS de l'exercice sont classés."),
-              ("", "Impôt", ("estimé à %s CHF (estimation) : voir la feuille Impôt (estimation)." % _chf(i["calcul"]["impot_total"])) if i.get("calculable") else "NON CALCULÉ : les taux de l'avis de taxation ne sont pas saisis (le programme n'invente jamais un taux). Aucun impôt n'est compté dans ce fichier."),
+              ("", "Impôt", ("estimé à %s CHF (estimation) : voir la feuille Impôt (estimation)." % _chf(i["calcul"]["impot_total"])) if i.get("calculable") else "NON CALCULÉ : il manque un taux de Genève ou le capital propre (le programme n'invente jamais un taux ; l'écran Impôt explique où les trouver). Aucun impôt n'est compté dans ce fichier."),
               ("", "", ""),
               ("h", "Contrôles faits par l'application", "")]
     lignes += [("", "", ("OK — " if x["niveau"] == "ok" else "Attention — " if x["niveau"] == "alerte" else "BLOQUANT — ") + x["texte"]) for x in g["controles"]]
@@ -312,21 +313,33 @@ def _feuille_impot(wb, g):
         r += 1; ws.cell(r, 1, t).font = Font(bold=True); ws.cell(r, 1).fill = PatternFill("solid", fgColor="DDE6F3"); r += 1
     if i.get("erreur"):
         ligne("État", "Non calculé", "Le fichier des données fiscales n'a pas pu être lu : aucun impôt n'est compté dans ce fichier.", True); _largeurs(ws, [58, 22, 90]); return
-    ligne("État", "Estimation calculée" if i.get("calculable") else "NON CALCULÉ", "" if i.get("calculable") else "Valeurs à saisir d'après l'avis de taxation : %s. Aucun impôt n'est compté dans ce fichier (jamais un « 0 » à la place d'un taux manquant)." % (", ".join({"taux_benefice": "taux sur le bénéfice", "taux_capital": "taux sur le capital", "capital_propre": "capital propre"}.get(x, x) for x in c.get("manquants", [])) or "voir la page Impôt"), True)
+    methode = {"bareme": "Barème officiel %s de Genève, commune de %s (calculette de l'administration fiscale cantonale ; à relire par la fiduciaire ; l'avis de taxation prévaut)." % ((i.get("bareme") or {}).get("periode", ""), i.get("commune") or ""),
+               "estimation": "Estimation d'après l'an dernier : un seul taux (impôts ÷ bénéfice avant impôts de l'an dernier), à confirmer par la fiduciaire.",
+               "avis": "Taux de l'avis de taxation saisis."}.get(i.get("methode"), "")
+    ligne("État", "Estimation calculée" if i.get("calculable") else "NON CALCULÉ", methode if i.get("calculable") else "Valeurs à saisir d'après l'avis de taxation : %s. Aucun impôt n'est compté dans ce fichier (jamais un « 0 » à la place d'un taux manquant)." % (", ".join({"taux_benefice": "taux sur le bénéfice", "taux_capital": "taux sur le capital", "capital_propre": "capital propre"}.get(x, x) for x in c.get("manquants", [])) or "voir la page Impôt"), True)
     ligne("Bénéfice comptable avant impôt (estimation de l'exercice complet)", i["avant_impot"], "Réel + prévu au 31.12, avant tout impôt sur le bénéfice.")
     titre("Données saisies ou reprises")
     for libelle, cle in (("Taux sur le bénéfice (canton et commune)", "taux_benefice"), ("Taux sur le capital", "taux_capital")):
         t = i.get(cle)
         par = (i.get("parametres") or {}).get("ge_" + cle) or {}
+        if c.get("mode") == "bareme":
+            eff = c["taux_effectif_benefice"] if cle == "taux_benefice" else c["taux_effectif_capital"]
+            ligne(libelle, "%s %s" % (format(eff.quantize(Decimal("0.0001")).normalize(), "f"), "%" if cle == "taux_benefice" else "‰ (avant réduction)"), "Barème officiel (calculette %s de Genève, commune de %s), statut « à vérifier »." % (i["bareme"]["periode"], i.get("commune")))
+            continue
         ligne(libelle, (t["valeur"] + (" %" if cle == "taux_benefice" else " ‰")) if t else "à saisir", ("Source : %s%s" % (par.get("source") or "avis de taxation saisi", " (repris de l'année %d)" % par["annee_saisie"] if par.get("repris") else "")) if t else "")
     ligne("Taux de l'impôt fédéral direct", i["taux_ifd"] if isinstance(i.get("taux_ifd"), str) else format(i["taux_ifd"].normalize(), "f") + " %", "Donnée du fichier fiscal de l'application (statut « à vérifier »).")
     ligne("Capital propre retenu", c.get("capital_propre") if c.get("capital_propre") is not None else "à saisir", {"saisi": "Saisi à la main.", "ouverture": "Calculé d'après les soldes d'ouverture (capital + réserves + bénéfice reporté)."}.get(i.get("capital_source"), ""))
     ligne("Pertes reportées déduites", c.get("perte_reportee", 0) if c else 0)
     for x in i.get("corrections") or []: ligne("Correction fiscale : " + x["libelle"], x["montant"], "Positif = charge non admise (ajoutée au bénéfice) ; négatif = déduction.")
-    if c.get("calculable"):
+    if c.get("calculable") and c.get("mode") == "estimation":
+        titre("Résultat de l'estimation")
+        ligne("Bénéfice après corrections", c["apres_corrections"]); ligne("Base de l'estimation (après pertes reportées, jamais négative)", c["base_estimation"])
+        ligne("Taux d'après l'an dernier", format(c["taux_global"].normalize(), "f") + " %", "Impôt fédéral, Genève et capital ensemble (non séparés).")
+    elif c.get("calculable"):
         titre("Résultat de l'estimation")
         ligne("Bénéfice après corrections", c["apres_corrections"]); ligne("Bénéfice imposable (fédéral)", c["benefice_imposable"]); ligne("Impôt fédéral direct (estimation)", c["ifd"])
         ligne("Impôt cantonal et communal sur le bénéfice (estimation)", c["impot_benefice_cantonal"]); ligne("Impôt sur le capital (estimation)", c["impot_capital"])
+    if c.get("calculable"):
         ligne("Impôt total estimé", c["impot_total"], "", True)
         titre("Acomptes et reste à payer")
         a = i["acomptes"]; ligne("Acomptes versés (relevés UBS classés au compte 2208 + saisis à la main)", a["total"])

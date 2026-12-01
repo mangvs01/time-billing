@@ -17,6 +17,7 @@ from app.fin_annee.simulateur import service as sv
 from app.fin_annee.tresorerie import service as ts
 from tests import fixtures_fin_annee as fx, fixtures_fin_annee_f2 as f2, fixtures_fin_annee_f4 as f4
 from tests import test_fin_annee_grandlivre as t4
+from tests.fixtures_fin_annee_impot_taux import SansBareme
 
 ANNEE = 2026
 AUJ = f4.AUJOURDHUI          # 2026-11-18
@@ -221,7 +222,7 @@ class Pret(t4.Base):
     def page(self, url): r = self.c.get(url); self.assertEqual(r.status_code, 200, url); return r.get_data(as_text=True)
 
 
-class VueEnsemble(Pret):
+class VueEnsemble(SansBareme, Pret):          # BILLING-IMPOT-TAUX : chemin « sans barème » (taux d'avis inventés ou aucun taux), voir tests/fixtures_fin_annee_impot_taux.py
     def test_les_chiffres_de_la_vue_d_ensemble_sont_ceux_des_pages_grand_livre_impot_et_tresorerie(self):
         t = self.page("/fin-annee/vue-ensemble?annee=2026"); v = chiffres(t[t.index('id="ensemble"'):])
         for attendu in ("25199.34", "4220.72", "20978.62", "3020.72", "19850.00", "59590.67", "56744.00", "38559.00"): self.assertIn(attendu, v, attendu)          # bénéfice, impôt, après impôt, réserve, produits, compte UBS au 31.12 (normal, prudent), point bas

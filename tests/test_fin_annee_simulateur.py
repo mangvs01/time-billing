@@ -22,6 +22,7 @@ from app.fin_annee.simulateur import fiches as fi, service as sv
 from app.fin_annee.tresorerie import service as ts
 from tests import fixtures_fin_annee as fx, fixtures_fin_annee_f3 as f3, fixtures_fin_annee_f4 as f4
 from tests import test_fin_annee_grandlivre as t4
+from tests.fixtures_fin_annee_impot_taux import SansBareme
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ANNEE = 2026
@@ -212,10 +213,11 @@ class Schema(unittest.TestCase):
     def test_migration_v8_additive_depuis_v7_et_retour_arriere(self):
         tmp = tempfile.mkdtemp()
         try:
-            p = os.path.join(tmp, "f.db"); schema.migrate(p); self.assertEqual(schema.version(p), 8); self.assertIn("fin_scenario", schema.tables(p))
+            # BILL-RC54 : la dernière version est la v9 (ajouts seulement) ; la v8 se rejoue toujours depuis la v7
+            p = os.path.join(tmp, "f.db"); schema.migrate(p); self.assertEqual(schema.version(p), 9); self.assertIn("fin_scenario", schema.tables(p))
             c = sqlite3.connect(p); c.execute("DROP TABLE fin_scenario"); c.execute("UPDATE fin_meta SET value=7 WHERE key='schema_version'"); c.commit(); c.close()
-            av = schema.tables(p); self.assertNotIn("fin_scenario", av); self.assertEqual(schema.migrate(p), 8); self.assertEqual(sorted(set(schema.tables(p)) - {"fin_scenario"}), av)
-            self.assertEqual(schema.migrate(p), 8)                                    # idempotente
+            av = schema.tables(p); self.assertNotIn("fin_scenario", av); self.assertEqual(schema.migrate(p), 9); self.assertEqual(sorted(set(schema.tables(p)) - {"fin_scenario"}), av)
+            self.assertEqual(schema.migrate(p), 9)                                    # idempotente
             schema.rollback(p); self.assertEqual(schema.tables(p), [])
         finally: shutil.rmtree(tmp, ignore_errors=True)
 
@@ -230,7 +232,7 @@ class Schema(unittest.TestCase):
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------------ scénario réel fictif : les trois modules F4-F6 recalculés
-class Scenario(t4.Base):
+class Scenario(SansBareme, t4.Base):          # BILLING-IMPOT-TAUX : chemin « sans barème » (taux d'avis inventés ou aucun taux), voir tests/fixtures_fin_annee_impot_taux.py
     def setUp(self):
         super().setUp(); self.prepare(); gl.regler_cout_horaire(self.fin, chf(90))
         gl.ajouter_echeance(self.fin, "Assurance RC fictive", "6300", "debit", chf(150), "2026-11-15", "mensuelle")
@@ -353,7 +355,7 @@ class Scenario(t4.Base):
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------------ écran
-class Ecran(t4.Base):
+class Ecran(SansBareme, t4.Base):          # BILLING-IMPOT-TAUX : chemin « sans barème » (taux d'avis inventés ou aucun taux), voir tests/fixtures_fin_annee_impot_taux.py
     def setUp(self):
         super().setUp(); self._sock = socket.socket.connect
         def refuse(*a, **k): raise AssertionError("accès réseau interdit")

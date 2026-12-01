@@ -383,10 +383,11 @@ def lire_csv_detecte(donnees, association=None):
                 continue                                              # pied de page, avis, ligne de commentaire : ni date ni montant
             raise ErreurFormat("ligne:montant_absent")
         if not any(montants) and detail:
+            desc = tuple(_cellule(row, i) for i in col["libelle"])            # BILL-RC54 : bénéficiaire et motif de chaque facture de l'ordre groupé
             try:
-                suite.append(("detail", montant_strict(detail, decimal)))    # détail d'un ordre groupé : déjà compté par sa ligne principale (contrôlé plus bas)
+                suite.append(("detail", montant_strict(detail, decimal), desc))    # détail d'un ordre groupé : déjà compté par sa ligne principale (contrôlé plus bas)
             except ErreurLigne:
-                suite.append(("detail", None))
+                suite.append(("detail", None, desc))
             continue
         try:
             date_souple(brut_date)
@@ -404,7 +405,9 @@ def lire_csv_detecte(donnees, association=None):
         par_ligne.setdefault("iban", _cellule(row, col["ibancompte"]) if "ibancompte" in col else "")
     if not ops:
         raise ErreurFormat("aucune_ligne")
-    details, groupes_faux = _details(suite, ops)
+    details, groupes_faux, rattaches = _details(suite, ops)
+    for k, lignes in rattaches.items():
+        ops[k] = replace(ops[k], details=ops[k].details + tuple(lignes))
     if groupes_faux:
         anomalies.append("ecriture_groupee_incoherente")
     if totaux and "debit" in col and "credit" in col:
@@ -451,8 +454,10 @@ def lire_csv_detecte(donnees, association=None):
 
 def _details(suite, ops):
     """Lignes « sous-montant seul » (ordre groupé) : chaque groupe consécutif doit tomber juste sur la ligne principale juste avant ou juste après
-    (somme des sous-montants = montant, au signe près). -> (nombre de lignes de détail, nombre de groupes qui ne tombent pas juste)."""
-    n, faux, k = 0, 0, 0
+    (somme des sous-montants = montant, au signe près). -> (nombre de lignes de détail, nombre de groupes qui ne tombent pas juste, {indice de la ligne
+    principale: [(sous-montant, descriptions)]}). BILL-RC54 : chaque groupe est rattaché à la ligne principale sur laquelle il tombe juste (celle d'avant
+    d'abord) ; s'il ne tombe juste sur aucune, à celle d'avant (l'import le garde alors entier et le signale)."""
+    n, faux, k, rattaches = 0, 0, 0, {}
     while k < len(suite):
         if suite[k][0] != "detail":
             k += 1
@@ -460,13 +465,17 @@ def _details(suite, ops):
         j = k
         while j < len(suite) and suite[j][0] == "detail":
             j += 1
-        valeurs = [v for _, v in suite[k:j]]
+        valeurs = [s[1] for s in suite[k:j]]
         n += j - k
-        voisins = [ops[suite[v][1]].montant_centimes for v in (k - 1, j) if 0 <= v < len(suite) and suite[v][0] == "op"]
-        if None in valeurs or not any(sum(valeurs) == m or sum(abs(v) for v in valeurs) == abs(m) for m in voisins):
+        voisins = [suite[v][1] for v in (k - 1, j) if 0 <= v < len(suite) and suite[v][0] == "op"]
+        justes = [i for i in voisins if None not in valeurs and (sum(valeurs) == ops[i].montant_centimes or sum(abs(v) for v in valeurs) == abs(ops[i].montant_centimes))]
+        if not justes:
             faux += 1
+        cible = justes[0] if justes else (voisins[0] if voisins and k > 0 and suite[k - 1][0] == "op" else None)
+        if cible is not None:
+            rattaches.setdefault(cible, []).extend((s[1], s[2]) for s in suite[k:j])
         k = j
-    return n, faux
+    return n, faux, rattaches
 
 
 def _ligne(row, col, decimal, devise):
@@ -495,7 +504,8 @@ def _ligne(row, col, decimal, devise):
         raise ErreurLigne("libelle_absent")
     propre, mode, ref = nettoyer(brut or contre)
     return Transaction(compte=COMPTE, date=date, valeur=valeur, montant_centimes=m, devise=devise, libelle=propre or brut or contre, libelle_brut=brut or contre,
-                       contrepartie=contre or None, reference=ref, type_reference="QRR" if ref else None, mode=mode, solde_apres=solde)
+                       contrepartie=contre or None, reference=ref, type_reference="QRR" if ref else None, mode=mode, solde_apres=solde,
+                       descriptions=tuple(_cellule(row, i) for i in col["libelle"]))
 
 
 # ----------------------------------------------------------------------------------------------- repli « Associer les colonnes »

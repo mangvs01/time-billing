@@ -150,6 +150,7 @@ def lire_csv_profil(octets, profil, compte=None):
     except csv.Error:
         raise ErreurFormat("csv_mal_forme") from None
     besoin = max(i for v in indices.values() for i in (v if isinstance(v, tuple) else (v,)))
+    notes = _indice_notes(entete)                       # ADAPTATION BILL-RC56 : IBAN, référence et communication des lignes de détail d'un ordre groupé
     rejets, txs, soldes, lues, ignorees, pieds, suites, totaux = [], [], [], 0, 0, 0, 0, []
     largeur = len(entete) if entete else None
     try:
@@ -160,6 +161,8 @@ def lire_csv_profil(octets, profil, compte=None):
                 continue
             if _est_sous_ligne(row, indices):
                 ignorees += 1
+                if txs:                                   # ADAPTATION BILL-RC54 : le détail (bénéficiaire, motif, sous-montant) est rattaché à la ligne totale qui le précède
+                    txs[-1] = replace(txs[-1], details=txs[-1].details + (_detail(row, indices, profil, notes),))
                 continue
             genre = _hors_mouvement(row, indices, profil, preambule, bool(txs))
             if genre == "total":                          # ADAPTATION BILL-RC53 : ligne « Total » de pied, comparée aux mouvements (jamais importée)
@@ -248,7 +251,34 @@ def _ligne(row, indices, besoin, profil, compte, largeur=None):
     propre, mode, ref = nettoyer(brut)
     return Transaction(compte=compte, date=date, valeur=valeur, montant_centimes=m, devise=devise, libelle=propre or brut, libelle_brut=brut,
                        contrepartie=espaces(_cellule(row, indices["contrepartie"])) or None if "contrepartie" in indices else None,
-                       reference=ref, type_reference="QRR" if ref else None, mode=mode, solde_apres=solde)
+                       reference=ref, type_reference="QRR" if ref else None, mode=mode, solde_apres=solde,
+                       descriptions=tuple(_cellule(row, i) for i in indices["libelle"]))
+
+
+def _detail(row, indices, profil, notes=None):
+    """ADAPTATION BILL-RC54 : ligne de détail d'un ordre groupé -> (sous-montant en centimes | None si illisible, (Description1, 2, 3[, Notes])).
+    ADAPTATION BILL-RC56 : sur les vrais exports, le bénéficiaire est en Description1, son adresse en Description2 et l'IBAN, la référence QR et la communication
+    dans « Notes de bas de page » : cette cellule est ajoutée (si elle n'est pas vide) pour reconnaître le tiers par son IBAN et montrer le motif."""
+    try:
+        v = montant_strict(_cellule(row, indices["sous_montant"]), profil.decimal)
+    except ErreurLigne:
+        v = None
+    desc = tuple(_cellule(row, i) for i in indices["libelle"])
+    if notes is not None and _cellule(row, notes):
+        desc += (_cellule(row, notes),)
+    return (v, desc)
+
+
+TITRES_NOTES = ("notesdebasdepage", "notes", "fussnoten", "funoten", "footnotes", "noteapiedipagina")
+
+
+def _indice_notes(entete):
+    """ADAPTATION BILL-RC56 : position de la colonne « Notes de bas de page » (FR/DE/EN/IT) dans la ligne des titres, ou None. Jamais utilisée pour un mouvement :
+    seulement pour le détail d'un ordre groupé (ni la clé de déduplication, ni le libellé d'une ligne du compte ne changent)."""
+    for i, t in enumerate(entete or ()):
+        if _nom(t) in TITRES_NOTES:
+            return i
+    return None
 
 
 def _optionnelles_seules(row, indices, besoin):

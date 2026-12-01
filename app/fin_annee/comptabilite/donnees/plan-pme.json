@@ -36,7 +36,7 @@
    "numero": "1170",
    "libelle": "Impôt préalable TVA sur matériel et prestations",
    "utilise": 0,
-   "note": "Société non assujettie à la TVA (réponse du propriétaire, 18/11/2026) : compte conservé pour la structure, aucune règle ni écriture ne l'alimente."
+   "note": "Non utilisé : la société est assujettie à la TVA (superviseur, 01/12/2026 ; la TVA due va au compte 2200), mais aucune règle ne récupère l'impôt préalable (méthode du taux de la dette fiscale nette présumée, à confirmer avec la fiduciaire ; à activer si la méthode effective est appliquée)."
   },
   {
    "numero": "1176",
@@ -74,8 +74,7 @@
   {
    "numero": "2200",
    "libelle": "TVA due",
-   "utilise": 0,
-   "note": "Société non assujettie à la TVA (réponse du propriétaire, 18/11/2026) : compte conservé pour la structure, aucune règle ni écriture ne l'alimente."
+   "note": "Société assujettie à la TVA (superviseur, 01/12/2026, d'après les documents 2025 ; remplace la réponse « non assujettie » du 18/11/2026, à faire confirmer par le propriétaire) : les paiements à l'ESTV vont ici."
   },
   {
    "numero": "2206",
@@ -174,6 +173,10 @@
   {
    "numero": "5730",
    "libelle": "Assurance-accidents (LAA)"
+  },
+  {
+   "numero": "5740",
+   "libelle": "Assurance indemnités journalières maladie (IJM)"
   },
   {
    "numero": "5810",

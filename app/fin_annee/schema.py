@@ -199,8 +199,107 @@ CREATE TABLE IF NOT EXISTS fin_scenario(
   nom TEXT NOT NULL CHECK(length(nom) BETWEEN 1 AND 80),
   parametres TEXT NOT NULL CHECK(length(parametres) BETWEEN 2 AND 800),
   cree_le TEXT NOT NULL CHECK(length(cree_le)=20))""",)
-MIGRATIONS = ((1, V1), (2, V2), (3, V3), (4, V4), (5, V5), (6, V6), (7, V7), (8, V8))
+# v9 (BILL-RC54, 01/12/2026) : classement appris par TIERS, ordres groupés découpés, ventilation, lots annulables, exercices précédents. Que des CRÉATIONS (aucun ALTER).
+# fin_regle_tiers = règle « même tiers -> même compte » (clé : empreinte de l'IBAN du tiers, ou son nom normalisé ; source « appris » = posée par un classement humain,
+# « grand_livre » = reprise des grands livres de la fiduciaire) ; visible, modifiable, désactivable. fin_sous_mouvement = un mouvement qui est une PARTIE d'un autre
+# (ligne de détail d'un ordre groupé UBS, ventilation saisie à la main, part « rattachée à l'exercice précédent ») : la partie est une ligne de fin_mouvement (même relevé)
+# et son parent (le total payé par la banque) n'est plus compté dans le grand livre — il reste la seule ligne de la trésorerie et du rapprochement. fin_ordre_signale =
+# ordre groupé dont le détail ne tombe pas juste (gardé entier). fin_lot / fin_lot_ligne / fin_lot_regle = ce qu'un geste a changé (état avant / après), pour l'annuler
+# d'un coup. fin_anterieur_* = comptes annuels et grands livres des exercices précédents (le PDF n'est jamais gardé : seulement les lignes lues), soldes repris.
+V9 = ("""
+CREATE TABLE IF NOT EXISTS fin_regle_tiers(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  genre TEXT NOT NULL CHECK(genre IN ('iban','nom')),
+  cle TEXT NOT NULL CHECK(length(cle) BETWEEN 1 AND 80),
+  sens TEXT NOT NULL CHECK(sens IN ('debit','credit')),
+  compte TEXT NOT NULL REFERENCES fin_compte(numero),
+  source TEXT NOT NULL CHECK(source IN ('appris','grand_livre')),
+  nom TEXT NOT NULL CHECK(length(nom) BETWEEN 1 AND 80),
+  active INTEGER NOT NULL DEFAULT 1 CHECK(active IN (0,1)),
+  cree_le TEXT NOT NULL CHECK(length(cree_le)=20),
+  maj_le TEXT NOT NULL CHECK(length(maj_le)=20),
+  UNIQUE(genre, cle, sens, source))""",
+      """
+CREATE TABLE IF NOT EXISTS fin_sous_mouvement(
+  mouvement_id INTEGER PRIMARY KEY REFERENCES fin_mouvement(id) ON DELETE CASCADE,
+  parent_id INTEGER NOT NULL REFERENCES fin_mouvement(id) ON DELETE CASCADE,
+  rang INTEGER NOT NULL CHECK(rang BETWEEN 1 AND 999),
+  origine TEXT NOT NULL CHECK(origine IN ('releve','manuel','anterieur')),
+  cree_le TEXT NOT NULL CHECK(length(cree_le)=20),
+  UNIQUE(parent_id, rang))""",
+      "CREATE INDEX IF NOT EXISTS fin_sous_mouvement_parent ON fin_sous_mouvement(parent_id)",
+      """
+CREATE TABLE IF NOT EXISTS fin_ordre_signale(
+  mouvement_id INTEGER PRIMARY KEY REFERENCES fin_mouvement(id) ON DELETE CASCADE,
+  motif TEXT NOT NULL CHECK(motif IN ('sous_montants_differents','detail_illisible')),
+  nb_lignes INTEGER NOT NULL CHECK(nb_lignes BETWEEN 0 AND 999))""",
+      """
+CREATE TABLE IF NOT EXISTS fin_lot(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  genre TEXT NOT NULL CHECK(genre IN ('page','mouvement','tiers','ventilation','anterieur','regle','import','bilan')),
+  nb INTEGER NOT NULL CHECK(nb>=0),
+  cree_le TEXT NOT NULL CHECK(length(cree_le)=20),
+  annule_le TEXT CHECK(annule_le IS NULL OR length(annule_le)=20))""",
+      """
+CREATE TABLE IF NOT EXISTS fin_lot_ligne(
+  lot_id INTEGER NOT NULL REFERENCES fin_lot(id) ON DELETE CASCADE,
+  mouvement_id INTEGER NOT NULL,
+  avant TEXT CHECK(avant IS NULL OR length(avant)<=300),
+  apres TEXT CHECK(apres IS NULL OR length(apres)<=300),
+  PRIMARY KEY(lot_id, mouvement_id))""",
+      """
+CREATE TABLE IF NOT EXISTS fin_lot_regle(
+  lot_id INTEGER NOT NULL REFERENCES fin_lot(id) ON DELETE CASCADE,
+  regle_id INTEGER NOT NULL,
+  avant TEXT CHECK(avant IS NULL OR length(avant)<=300),
+  apres TEXT CHECK(apres IS NULL OR length(apres)<=300),
+  PRIMARY KEY(lot_id, regle_id))""",
+      """
+CREATE TABLE IF NOT EXISTS fin_anterieur_document(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  genre TEXT NOT NULL CHECK(genre IN ('comptes_annuels','grand_livre')),
+  annee INTEGER NOT NULL CHECK(annee BETWEEN 2000 AND 2100),
+  sha256 TEXT NOT NULL UNIQUE CHECK(length(sha256)=64 AND sha256 NOT GLOB '*[^0-9a-f]*'),
+  nb_lignes INTEGER NOT NULL CHECK(nb_lignes>=0),
+  nb_non_comprises INTEGER NOT NULL CHECK(nb_non_comprises>=0),
+  controle TEXT NOT NULL CHECK(controle IN ('ok','ecart','non_verifiable')),
+  ecart INTEGER,
+  repris INTEGER NOT NULL DEFAULT 0 CHECK(repris IN (0,1)),
+  depose_le TEXT NOT NULL CHECK(length(depose_le)=20))""",
+      """
+CREATE TABLE IF NOT EXISTS fin_anterieur_poste(
+  document_id INTEGER NOT NULL REFERENCES fin_anterieur_document(id) ON DELETE CASCADE,
+  rang INTEGER NOT NULL,
+  section TEXT NOT NULL CHECK(section IN ('actif','passif','charge','produit','resultat')),
+  numero TEXT CHECK(numero IS NULL OR (length(numero) BETWEEN 3 AND 12 AND numero NOT GLOB '*[^0-9.]*')),
+  libelle TEXT NOT NULL CHECK(length(libelle) BETWEEN 1 AND 160),
+  nature TEXT NOT NULL CHECK(nature IN ('compte','poste','total','resultat')),
+  montant INTEGER,
+  precedent INTEGER,
+  compte TEXT REFERENCES fin_compte(numero),
+  PRIMARY KEY(document_id, rang))""",
+      """
+CREATE TABLE IF NOT EXISTS fin_anterieur_ecriture(
+  document_id INTEGER NOT NULL REFERENCES fin_anterieur_document(id) ON DELETE CASCADE,
+  rang INTEGER NOT NULL,
+  compte TEXT NOT NULL CHECK(length(compte) BETWEEN 3 AND 12),
+  compte_libelle TEXT CHECK(compte_libelle IS NULL OR length(compte_libelle)<=160),
+  date TEXT NOT NULL CHECK(length(date)=10),
+  contrepartie TEXT CHECK(contrepartie IS NULL OR length(contrepartie)<=12),
+  libelle TEXT NOT NULL CHECK(length(libelle)<=300),
+  debit INTEGER NOT NULL DEFAULT 0,
+  credit INTEGER NOT NULL DEFAULT 0,
+  tiers TEXT CHECK(tiers IS NULL OR length(tiers)<=80),
+  PRIMARY KEY(document_id, rang))""",
+      "CREATE INDEX IF NOT EXISTS fin_anterieur_ecriture_tiers ON fin_anterieur_ecriture(tiers)")
+MIGRATIONS = ((1, V1), (2, V2), (3, V3), (4, V4), (5, V5), (6, V6), (7, V7), (8, V8), (9, V9))
 VERSION = MIGRATIONS[-1][0]
+# retour arrière v9 : les PARTIES de mouvements (lignes de détail d'ordres groupés, ventilations) sont des lignes de fin_mouvement : elles sont retirées AVANT la table qui
+# les signale, pour que le relevé redevienne exactement celui de la v8 (le total de l'ordre groupé reste, comme avant).
+ROLLBACK_V9 = ("DROP INDEX IF EXISTS fin_anterieur_ecriture_tiers", "DROP TABLE IF EXISTS fin_anterieur_ecriture", "DROP TABLE IF EXISTS fin_anterieur_poste",
+               "DROP TABLE IF EXISTS fin_anterieur_document", "DROP TABLE IF EXISTS fin_lot_regle", "DROP TABLE IF EXISTS fin_lot_ligne", "DROP TABLE IF EXISTS fin_lot",
+               "DROP TABLE IF EXISTS fin_ordre_signale", "DROP INDEX IF EXISTS fin_sous_mouvement_parent", "DROP TABLE IF EXISTS fin_sous_mouvement",
+               "DROP TABLE IF EXISTS fin_regle_tiers")
 ROLLBACK_V8 = ("DROP TABLE IF EXISTS fin_scenario",)
 ROLLBACK_V7 = ("DROP TABLE IF EXISTS fin_tresor_echeance",)
 ROLLBACK_V6 = ("DROP TABLE IF EXISTS fin_impot_acompte_exclu", "DROP TABLE IF EXISTS fin_impot_acompte", "DROP TABLE IF EXISTS fin_impot_correction", "DROP TABLE IF EXISTS fin_impot_parametre")
@@ -261,11 +360,41 @@ def rollback(path):
     try:
         c.execute("BEGIN IMMEDIATE")
         try:
-            for s in ROLLBACK_V8 + ROLLBACK_V7 + ROLLBACK_V6 + ROLLBACK_V5 + ROLLBACK_V4 + ROLLBACK_V3 + ROLLBACK_V2 + ROLLBACK_V1: c.execute(s)
+            _retirer_parties(c)
+            for s in ROLLBACK_V9 + ROLLBACK_V8 + ROLLBACK_V7 + ROLLBACK_V6 + ROLLBACK_V5 + ROLLBACK_V4 + ROLLBACK_V3 + ROLLBACK_V2 + ROLLBACK_V1: c.execute(s)
             c.execute("COMMIT")
         except Exception:
             c.execute("ROLLBACK"); raise
         return 0
+    finally: c.close()
+
+
+def _retirer_parties(c):
+    """Avant de retirer la v9 : les parties de mouvements (lignes de fin_mouvement créées par la v9) sont supprimées ; le relevé redevient celui de la v8."""
+    if c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='fin_sous_mouvement'").fetchone():
+        c.execute("DELETE FROM fin_mouvement WHERE id IN (SELECT mouvement_id FROM fin_sous_mouvement)")
+
+
+def retour_v8(path):
+    """BILL-RC54 — retour arrière du SEUL lot v9 (le reste des données est gardé) : parties de mouvements retirées, objets v9 supprimés, version remise à 8.
+    Idempotent ; sans effet sur une base en v8 ou moins. -> version atteinte."""
+    if not os.path.exists(path): return 0
+    c = _open(path)
+    try:
+        c.execute("BEGIN IMMEDIATE")
+        try:
+            r = c.execute("SELECT value FROM fin_meta WHERE key='schema_version'").fetchone() if c.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='fin_meta'").fetchone() else None
+            have = r[0] if r else 0
+            if have >= 9:
+                _retirer_parties(c)
+                for s in ROLLBACK_V9: c.execute(s)
+                c.execute("UPDATE fin_meta SET value=8 WHERE key='schema_version'")
+                have = 8
+            c.execute("COMMIT")
+        except Exception:
+            c.execute("ROLLBACK"); raise
+        return have
     finally: c.close()
 
 

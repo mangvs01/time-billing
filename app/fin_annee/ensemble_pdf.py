@@ -35,7 +35,7 @@ def actions(r):
     for a in r["alertes"]:
         if a["niveau"] == "bloquant": ajouter(a["texte"], "Vue d'ensemble")
     if r["impot"] is None:
-        ajouter("Saisir le taux de votre avis de taxation (impôt sur le bénéfice et sur le capital) : sans lui, l'impôt reste « à calculer ».", "Impôt")
+        ajouter("Obtenir les taux de Genève (avis de taxation, fiduciaire, ou estimation d'après les comptes de l'an dernier) : sans eux, l'impôt reste « à calculer ».", "Impôt")
     p = r["paiements"]
     if p["non_rapproches"]:
         qui = "le paiement reçu" if p["non_rapproches"] == 1 else "les %d paiements reçus" % p["non_rapproches"]

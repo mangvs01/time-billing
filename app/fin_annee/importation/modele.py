@@ -29,6 +29,10 @@ class Transaction:
     cle_dedup: str = ""                   # (compte, date, montant, libellé nettoyé, référence)
     rang_jour: int = 1                    # rang d'occurrence de la clé (deux cafés identiques : 1 puis 2)
     cle_externe: Optional[str] = None     # identifiant propre à la banque, fiable (OFX FITID) : même compte + même identifiant = même opération
+    # ADAPTATION BILL-RC54 : cellules de description SÉPARÉES (Description1, 2, 3 d'un export UBS) pour isoler le tiers ; jamais dans la clé de déduplication
+    descriptions: tuple = ()
+    # ADAPTATION BILL-RC54 : lignes de détail d'un ordre groupé qui suivent la ligne totale : ((sous-montant en centimes, (Description1, 2, 3)), …)
+    details: tuple = ()
 
     @property
     def identifiant(self) -> str:

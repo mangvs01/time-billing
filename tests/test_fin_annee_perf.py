@@ -8,7 +8,7 @@ os.environ.setdefault("APP_PASSWORD", "mot-de-passe-de-test-123"); os.environ.se
 os.environ.setdefault("DB_PATH", os.path.join(tempfile.gettempdir(), "bfa-perf-test-boot.db"))
 import app.app as m
 from app import billing_rules as rules
-from app.fin_annee.comptabilite import categorisation as cat
+from app.fin_annee.comptabilite import categorisation as cat, plan
 from app.fin_annee.grandlivre import export as gl_export
 from app.fin_annee.paiements import regles as pay, facturation
 from outils import generer_annee_chargee as gen
@@ -38,7 +38,9 @@ class Generateur(unittest.TestCase):
         r1 = gen.camt_mensuels(); r2 = gen.camt_mensuels()
         self.assertEqual(len(r1), 34); self.assertEqual(r1, r2)
         self.assertEqual(hashlib.sha256(b"".join(o for _, o in r1)).hexdigest(), hashlib.sha256(b"".join(o for _, o in r2)).hexdigest())
-        lignes = gen.csv_plan_80().decode("utf-8").strip().split("\n"); self.assertEqual(len(lignes) - 1, 80)
+        lignes = gen.csv_plan_80().decode("utf-8").strip().split("\n")
+        # BILL-RC54-GL : le plan de départ a 63 comptes (5740 « IJM » ajouté) -> 63 + 18 = 81 (le jeu chargé reste le même ; le nom du test date du plan à 62)
+        self.assertEqual(len(lignes) - 1, len(plan.lire_plan_pme()["comptes"]) + len(gen.COMPTES_AJOUTES)); self.assertEqual(len(lignes) - 1, 81)
 
     def test_aucune_donnee_reelle(self):
         src = open(gen.__file__, encoding="utf-8").read()

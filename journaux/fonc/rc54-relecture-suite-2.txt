@@ -1,0 +1,53 @@
+run_tests_parallel: 108 module(s) in 16 batch(es), 2 process(es) at a time [RC25_FAST=1: no fsync on the throw-away databases]
+  batch  2:  7 modules, 194 tests, 28 s, OK
+  batch  3:  7 modules, 193 tests, 18 s, OK
+  batch  1:  1 modules, 37 tests, 50 s, OK
+  batch  4:  6 modules, 163 tests, 34 s, OK
+  batch  5:  6 modules, 94 tests, 35 s, OK
+  batch  6:  6 modules, 110 tests, 31 s, OK
+  batch  7:  7 modules, 165 tests, 29 s, OK
+  batch  8:  7 modules, 124 tests, 25 s, OK
+  batch  9:  7 modules, 167 tests, 31 s, OK
+  batch 10:  7 modules, 117 tests, 26 s, OK
+  batch 11:  7 modules, 180 tests, 35 s, OK
+  batch 12:  7 modules, 139 tests, 32 s, OK
+  batch 13:  7 modules, 153 tests, 36 s, OK
+  batch 15:  6 modules, 139 tests, 56 s, OK
+  batch 14:  7 modules, 175 tests, 141 s, OK
+  batch 16: 13 modules, 177 tests, 95 s, OK
+
+Slowest 30 tests (seconds, measured inside their process):
+    12.29  tests.test_gate_prototype.GatePrototype.test_file_growing_during_read_is_cut_at_the_limit_not_loaded_in_memory
+     9.07  tests.test_bill_rc48_fix.CD_return_tool.test_json_mode_builds_an_rc47_schema_file_with_the_data_of_the_backup
+     6.51  tests.test_rc3.CumulativeRounding.test_random_sequences
+     6.44  tests.test_rc10_security.Inputs.test_workbook_row_limit
+     5.20  tests.test_bill_rc48_fix.CD_return_tool.test_json_mode_never_opens_nor_migrates_the_database_pointed_by_DB_PATH
+     4.98  tests.test_rc19.Robustness.test_concurrent_start_of_two_workers_migrates_once_and_leaves_working_triggers
+     4.73  tests.test_perf_ecrans.Generation.test_deterministe_et_valide
+     4.23  tests.test_procedure_adverse.Adverse.test_with_dash_p_inherited_functions_are_ignored_and_the_guard_still_decides
+     3.31  tests.test_rc25_restore.RestoreSafety.test_row_count_mismatch_is_refused_and_destroys_nothing
+     3.20  tests.test_gate_prototype.GatePrototype.test_trusted_key_replaced_between_check_and_open_is_refused
+     3.19  tests.test_rc7.ConfirmedOffsetRule.test_consumed_offset_never_cancelled_implicitly
+     3.10  tests.test_gate_prototype.GatePrototype.test_source_file_replaced_by_identical_content_between_check_and_open_is_refused
+     3.09  tests.test_gate_prototype.GatePrototype.test_trusted_key_made_writable_between_check_and_open_is_refused
+     3.06  tests.test_gate_prototype.GatePrototype.test_trusted_key_chowned_between_check_and_open_is_refused
+     3.05  tests.test_gate_prototype.GatePrototype.test_source_file_swapped_for_a_symlink_between_check_and_open_is_refused
+     2.34  tests.test_rc10_readonly.ReadOnly.test_r1_r4_consultation_changes_nothing
+     2.27  tests.test_qr_recette.Recette.test_A_facture_scor_de_bout_en_bout
+     2.15  tests.test_rc4.AnnexLayout.test_pagination_page_x_of_y
+     2.13  tests.test_affaires_paiements.Relance.test_qr_facture_ajoutee_quand_active_pour_la_facture
+     2.09  tests.test_billing_autres_negatif.Apercu.test_liste_et_ecran_d_emission
+     2.09  tests.test_preparer_release.Refus.test_depassement_du_delai_refuse
+     2.05  tests.test_procedure_conf.ConfNeverExecuted.test_symlinks_cannot_borrow_an_approval
+     2.03  tests.test_bmdp1_mot_de_passe.Precedence.test_database_wins_over_the_environment_hash
+     2.02  tests.test_rc7.A6InvoiceDate.test_no_day_limit_backdating_with_explicit_confirmation
+     1.97  tests.test_procedure_adverse.Adverse.test_protection_files_not_owned_by_root_or_writable_lose_the_exception
+     1.96  tests.test_rc7.ConfirmedOffsetRule.test_origin_invoice_stays_creditable_up_to_its_balance
+     1.91  tests.test_qr_recette.Recette.test_C_avoir_impute_le_montant_du_bulletin_est_le_net_a_payer
+     1.89  tests.test_procedure_adverse.Adverse.test_conf_given_as_pipe_device_or_odd_filename_is_not_executed
+     1.86  tests.test_qr_bill_option.Ticked.test_issued_invoice_never_changes
+     1.84  tests.test_qr_bill_egg.Snapshot.test_unverified_blocks_check_15_then_verified_and_actualised_passes_and_prints_the_slip
+
+----------------------------------------------------------------------
+Ran 2327 tests in 366.5s (wall clock; CPU of the processes: 376.6s)
+OK (expected failures=9)

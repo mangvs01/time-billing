@@ -14,6 +14,7 @@ from app.fin_annee.importation import service as releves
 from app.fin_annee.impot import calcul, donnees, service as imp
 from tests import fixtures_fin_annee as fx, fixtures_fin_annee_f3 as f3, fixtures_fin_annee_f4 as f4
 from tests import test_fin_annee_grandlivre as t4
+from tests.fixtures_fin_annee_impot_taux import SansBareme
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ANNEE = 2026
@@ -48,7 +49,7 @@ class Donnees(unittest.TestCase):
         return p
 
     def test_le_fichier_versionne_se_lit_et_chaque_donnee_a_sa_source_et_son_statut(self):
-        self.assertEqual(self.d["statut_global"], "a_verifier"); self.assertEqual(self.d["version"], 1)
+        self.assertEqual(self.d["statut_global"], "a_verifier"); self.assertEqual(self.d["version"], 2)          # v2 : barème officiel 2026 de Genève (BILLING-IMPOT-TAUX)
         for cle, p in self.d["parametres"].items():
             self.assertTrue(p["source"].strip(), cle); self.assertIn(p["statut"], donnees.STATUTS, cle); self.assertTrue(p["libelle"].strip(), cle)
 
@@ -234,7 +235,7 @@ class Reglages(t4.Base):
         for marque in ("Secr", "11.5", "98765", "4321", "987.65"): self.assertNotIn(marque, texte)
 
     def test_schema_v6_aller_retour_et_depuis_v5(self):
-        self.assertEqual(schema.version(self.fin), schema.VERSION); self.assertEqual(schema.VERSION, 8); self.assertTrue({"fin_impot_parametre", "fin_impot_correction", "fin_impot_acompte", "fin_impot_acompte_exclu"} <= set(schema.tables(self.fin)))
+        self.assertEqual(schema.version(self.fin), schema.VERSION); self.assertEqual(schema.VERSION, 9); self.assertTrue({"fin_impot_parametre", "fin_impot_correction", "fin_impot_acompte", "fin_impot_acompte_exclu"} <= set(schema.tables(self.fin)))
         schema.rollback(self.fin); self.assertEqual(schema.tables(self.fin), []); self.assertEqual(schema.migrate(self.fin), schema.VERSION)
         c = sqlite3.connect(self.fin)
         for t in ("fin_impot_acompte_exclu", "fin_impot_acompte", "fin_impot_correction", "fin_impot_parametre"): c.execute("DROP TABLE " + t)
@@ -251,7 +252,7 @@ class Reglages(t4.Base):
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------------ scénario complet : grand livre F4 + impôt
-class Scenario(t4.Base):
+class Scenario(SansBareme, t4.Base):          # BILLING-IMPOT-TAUX : chemin « sans barème » (taux d'avis inventés ou aucun taux), voir tests/fixtures_fin_annee_impot_taux.py
     """Le scénario du lot F4 (bénéfice avant impôt calculé à la main : 25 199,34 — voir tests/fixtures_fin_annee_f4.py) + taux de TEST : Genève 11,5 % sur le bénéfice, 0,5 ‰ sur le capital.
     Capital propre = soldes d'ouverture 2800 (20 000) + 2970 (30 000) = 50 000 ; impôt sur le capital = 50 000 × 0,5 ‰ = 25,00 ; acompte fictif de l'octobre F3 : 1 200,00.
     Y0 = 25 199,34 − 25,00 = 25 174,34 ; N = 25 174,34 / 1,2 = 20 978,6167 ; IFD = 8,5 % N = 1 783,18 ; Genève = 11,5 % N = 2 412,54 ; total = 1 783,18 + 2 412,54 + 25,00 = 4 220,72 ;
@@ -403,7 +404,7 @@ class Scenario(t4.Base):
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------------ écran
-class Ecran(t4.Base):
+class Ecran(SansBareme, t4.Base):          # BILLING-IMPOT-TAUX : chemin « sans barème » (taux d'avis inventés ou aucun taux), voir tests/fixtures_fin_annee_impot_taux.py
     def setUp(self):
         super().setUp()
         self._sock = socket.socket.connect
@@ -464,7 +465,7 @@ class Ecran(t4.Base):
         self.depose(); g = self.txt(self.c.get("/fin-annee/grand-livre?annee=2026")); self.assertIn("n'est pas encore compté", g); self.assertIn('href="/fin-annee/impot?annee=2026"', g)
 
     def test_taux_saisi_depuis_l_ecran_prime_et_est_conserve(self):
-        self.depose(); r = self.saisir_taux(); self.assertIn("Réglages enregistrés (3)", self.txt(r))
+        self.depose(); r = self.saisir_taux(); self.assertIn("Taux enregistrés : bénéfice 11,5 % ; capital 0,5 ‰", self.txt(r))          # BILLING-IMPOT-TAUX : message en clair
         self.assertEqual(imp.parametres(self.fin, ANNEE)["ge_taux_benefice"]["valeur"], "11.5"); self.assertEqual(imp.parametres(self.fin, ANNEE)["ge_taux_benefice"]["source"], "Avis de taxation fictif")
         self.saisir_taux(taux_benefice="12", taux_capital="", base=""); self.assertEqual(imp.parametres(self.fin, ANNEE)["ge_taux_benefice"]["valeur"], "12"); self.assertEqual(imp.parametres(self.fin, ANNEE)["ge_taux_capital"]["valeur"], "0.5")
         self.assertIn('value="12"', self.c.get("/fin-annee/impot?annee=2026").get_data(as_text=True))

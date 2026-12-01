@@ -1,0 +1,53 @@
+run_tests_parallel: 108 module(s) in 16 batch(es), 2 process(es) at a time [RC25_FAST=1: no fsync on the throw-away databases]
+  batch  2:  7 modules, 194 tests, 25 s, OK
+  batch  3:  7 modules, 193 tests, 24 s, OK
+  batch  1:  1 modules, 37 tests, 52 s, OK
+  batch  4:  6 modules, 163 tests, 28 s, OK
+  batch  5:  6 modules, 94 tests, 25 s, OK
+  batch  7:  7 modules, 165 tests, 27 s, OK
+  batch  6:  6 modules, 110 tests, 31 s, OK
+  batch  8:  7 modules, 124 tests, 23 s, OK
+  batch  9:  7 modules, 167 tests, 32 s, OK
+  batch 10:  7 modules, 117 tests, 27 s, OK
+  batch 11:  7 modules, 180 tests, 34 s, OK
+  batch 12:  7 modules, 139 tests, 29 s, OK
+  batch 13:  7 modules, 153 tests, 30 s, OK
+  batch 15:  6 modules, 139 tests, 33 s, OK
+  batch 14:  7 modules, 175 tests, 79 s, OK
+  batch 16: 13 modules, 177 tests, 66 s, OK
+
+Slowest 30 tests (seconds, measured inside their process):
+    16.26  tests.test_gate_prototype.GatePrototype.test_file_growing_during_read_is_cut_at_the_limit_not_loaded_in_memory
+     9.40  tests.test_perf_ecrans.Generation.test_deterministe_et_valide
+     9.27  tests.test_bill_rc48_fix.CD_return_tool.test_json_mode_builds_an_rc47_schema_file_with_the_data_of_the_backup
+     8.18  tests.test_rc10_security.Inputs.test_workbook_row_limit
+     7.48  tests.test_rc3.CumulativeRounding.test_random_sequences
+     5.98  tests.test_bill_rc48_fix.CD_return_tool.test_json_mode_never_opens_nor_migrates_the_database_pointed_by_DB_PATH
+     3.16  tests.test_rc19.Robustness.test_concurrent_start_of_two_workers_migrates_once_and_leaves_working_triggers
+     3.12  tests.test_gate_prototype.GatePrototype.test_trusted_key_replaced_between_check_and_open_is_refused
+     3.10  tests.test_gate_prototype.GatePrototype.test_source_file_swapped_for_a_symlink_between_check_and_open_is_refused
+     3.09  tests.test_gate_prototype.GatePrototype.test_trusted_key_made_writable_between_check_and_open_is_refused
+     3.09  tests.test_gate_prototype.GatePrototype.test_trusted_key_chowned_between_check_and_open_is_refused
+     3.07  tests.test_procedure_adverse.Adverse.test_protection_files_not_owned_by_root_or_writable_lose_the_exception
+     3.06  tests.test_gate_prototype.GatePrototype.test_source_file_replaced_by_identical_content_between_check_and_open_is_refused
+     2.63  tests.test_procedure_adverse.Adverse.test_with_dash_p_inherited_functions_are_ignored_and_the_guard_still_decides
+     2.43  tests.test_qr_recette.Recette.test_C_avoir_impute_le_montant_du_bulletin_est_le_net_a_payer
+     2.25  tests.test_fin_annee_repetition.Repetition.test_drapeau_allume_la_base_est_creee_et_migree_au_demarrage
+     2.20  tests.test_qr_recette.Recette.test_A_facture_scor_de_bout_en_bout
+     2.15  tests.test_fin_annee_repetition.Repetition.test_drapeau_absent_aucun_fichier
+     2.14  tests.test_procedure_guard.Guard.test_the_approved_name_is_not_enough_without_the_matching_hash
+     2.09  tests.test_preparer_release.Refus.test_depassement_du_delai_refuse
+     1.73  tests.test_qr_recette.Recette.test_B_facture_qr_iban_reference_qrr
+     1.64  tests.test_fin_annee_impot.Ecran.test_ecarter_et_reprendre_un_acompte_depuis_l_ecran
+     1.60  tests.test_bmdp1_mot_de_passe.Precedence.test_database_wins_over_the_environment_hash
+     1.57  tests.test_bmdp1_mot_de_passe.BackupRestore.test_a_restore_neither_brings_back_the_old_password_nor_loses_the_new_one
+     1.55  tests.test_gate_prototype.GatePrototype.test_replacing_the_source_while_the_script_runs_has_no_effect
+     1.54  tests.test_rc10_readonly.ReadOnly.test_r1_r4_consultation_changes_nothing
+     1.48  tests.test_rc51_sauvegarde_fin_annee.SauvegardeFinAnnee.test_controles_d_integrite_un_echec_garde_la_sauvegarde_de_facturation
+     1.47  tests.test_journaux_sensibles.Journaux.test_aucune_donnee_sensible_dans_les_journaux
+     1.46  tests.test_rc25_restore.RestoreSafety.test_backup_without_a_business_table_is_refused_and_destroys_nothing
+     1.40  tests.test_bmdp1_mot_de_passe.Change.test_old_password_is_refused_afterwards_and_the_new_one_is_needed_next_time
+
+----------------------------------------------------------------------
+Ran 2327 tests in 301.6s (wall clock; CPU of the processes: 382.7s)
+OK (expected failures=9)

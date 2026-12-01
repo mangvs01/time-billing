@@ -1,0 +1,42 @@
+{% extends "_page.html" %}{% block title %}À classer — Fin d'année{% endblock %}{% block body %}
+{# BILL-RC54 : la file « à valider » en UNE page-formulaire : un menu de compte par ligne déjà rempli, la case « aussi les suivantes (même tiers) », un seul bouton « Valider la page » en haut et en bas,
+   100 lignes par page, annulable d'un coup. Aucun script : tout passe par le formulaire (la politique de sécurité du site n'a pas à l'autoriser). #}
+<style nonce="{{csp_nonce}}">#tablePage select{max-width:22rem}#tablePage td.choix{min-width:15rem}.page-actions{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:10px 0}.filtres a{margin-right:12px}.filtres a.actif{font-weight:700}
+#tablePage .suiv{display:inline-flex;align-items:center;gap:6px;font-size:13px;margin-top:6px}#tablePage small.src{color:var(--ink-3)}</style>
+<h1>Fin d'année</h1>
+{% include "_fin_annee_nav.html" %}{% with aide_cle='classement' %}{% include "_fin_annee_aide.html" %}{% endwith %}
+<section class="panel" id="classement"><h2>À classer : vérifiez la page, puis un seul clic</h2>
+<p class="hint">Chaque ligne a déjà un compte quand l'outil en connaît un (proposition, règle, ou même fournisseur que vos choix précédents). Corrigez ce qui ne va pas, laissez vide ce que vous ne savez pas encore, puis <b>« Valider la page »</b>. La case <b>« aussi les suivantes (même tiers) »</b> fait suivre votre choix à tous les mouvements du même fournisseur, client ou employé (ceux d'aujourd'hui et ceux des prochains relevés) ; un classement que vous avez fait à la main n'est jamais changé par une règle. Tout ce que fait le bouton se défait d'un coup avec « Annuler » (en bas de page).</p>
+{% if erreur %}<p class="warnbox" id="finErreur"><b>Écran indisponible.</b> {{erreur}}</p>
+{% else %}{% set r = d.resume %}
+<div class="kpis" id="finResume">
+<div class="kpi primary"><span class="k-label">À valider</span><span class="k-value">{{r.a_valider + r.pas_traites}}</span><span class="k-sub">{{r.pas_traites}} pas encore examiné{{'s' if r.pas_traites>1 else ''}}</span></div>
+<div class="kpi"><span class="k-label">Classés tout seuls</span><span class="k-value">{{r.classes}}</span><span class="k-sub">dont {{r.appris}} d'après vos choix (même tiers)</span></div>
+<div class="kpi"><span class="k-label">Classés par vous</span><span class="k-value">{{r.valides}}</span><span class="k-sub">jamais changés par une règle</span></div>
+<div class="kpi"><span class="k-label">Ordres groupés</span><span class="k-value">{{r.decoupes}}</span><span class="k-sub">découpés en factures{% if r.signales %} · {{r.signales}} à ventiler{% endif %}</span></div>
+</div>
+{% if r.pas_traites %}<form method="post" action="/fin-annee/comptes/classer" class="fields" id="formClasserAvant"><button class="secondary wide">Passer d'abord les {{r.pas_traites}} mouvement{{'s' if r.pas_traites>1 else ''}} pas encore examiné{{'s' if r.pas_traites>1 else ''}} aux règles (propositions)</button></form>{% endif %}
+<p class="filtres" id="finFiltres"><a href="/fin-annee/classement" class="{{ 'actif' if d.filtre=='a_valider' else '' }}"{% if d.filtre=='a_valider' %} aria-current="page"{% endif %}>À valider</a><a href="/fin-annee/classement?filtre=tous" class="{{ 'actif' if d.filtre=='tous' else '' }}"{% if d.filtre=='tous' %} aria-current="page"{% endif %}>Tous les mouvements (corriger des classements en lot)</a><a href="/fin-annee/tiers">Tiers et règles</a></p>
+{% if not d.lignes %}<p class="msg" id="finRienAClasser"><b>Rien à classer{{ '' if d.filtre=='tous' else ' pour le moment' }}.</b> {% if d.filtre!='tous' %}Pour corriger un classement déjà fait : <a href="/fin-annee/classement?filtre=tous">tous les mouvements</a>.{% endif %}</p>
+{% else %}
+<form method="post" action="/fin-annee/classement/valider" id="formPage"><input type="hidden" name="filtre" value="{{d.filtre}}"><input type="hidden" name="page" value="{{d.page}}">
+<div class="page-actions"><button id="validerHaut">Valider la page</button><span class="hint">Lignes {{ (d.page-1)*100 + 1 }} à {{ (d.page-1)*100 + d.lignes|length }} sur {{d.total}}{% if d.pages > 1 %} · page {{d.page}} / {{d.pages}}{% endif %}</span></div>
+<div class="tablewrap"><table class="cards" id="tablePage"><tr><th scope="col">Date</th><th scope="col">Mouvement</th><th scope="col" class="num">Montant</th><th scope="col">Compte</th></tr>
+{% for l in d.lignes %}<tr id="ligne{{l.id}}"><td class="nw" data-label="Date">{{l.date|d}}<input type="hidden" name="ids" value="{{l.id}}"></td>
+<td data-label="Mouvement"><b>{{ l.tiers or l.affiche }}</b>{% if l.motif_court and l.tiers %}<br>{{l.motif_court}}{% elif not l.tiers and l.libelle != l.affiche %}<br><small>{{l.libelle[:120]}}</small>{% endif %}{% if l.partie_de %}<br><small>facture d'un <a href="/fin-annee/mouvement/{{l.partie_de}}">ordre groupé</a>{% if l.etat=='a_valider' and l.propose %} · compte proposé : {{l.propose}}{% endif %}</small>{% endif %}
+<br><small class="src">{{l.source}}</small> · <a href="/fin-annee/mouvement/{{l.id}}">détail, ventiler</a></td>
+<td class="num nw" data-label="Montant">{{l.montant|centimes|chf}}</td>
+<td class="choix" data-label="Compte">{% if l.rapproche %}<small>Relié à une facture : débiteurs (1100).</small>{% else %}<label class="vh" for="c{{l.id}}">Compte pour {{l.tiers or l.affiche}}</label><select id="c{{l.id}}" name="compte_{{l.id}}"><option value="">— pas encore —</option>{% for k in d.comptes if k.numero != '1020' and not (l.sens=='credit' and k.numero[0]=='3') %}<option value="{{k.numero}}"{% if k.numero==l.choix %} selected{% endif %}>{{k.numero}} — {{k.libelle}}</option>{% endfor %}</select>
+{% if l.tiers_cle or l.tiers_iban_fin %}<br><label class="suiv"><input type="checkbox" name="suivantes_{{l.id}}" value="1" checked> aussi les suivantes (même tiers)</label>{% endif %}{% endif %}</td></tr>{% endfor %}</table></div>
+<div class="page-actions"><button id="validerBas">Valider la page</button></div>
+</form>
+{% if d.pages > 1 %}<p class="pagebar" id="finPages">{% if d.page > 1 %}<a href="/fin-annee/classement?filtre={{d.filtre}}&page={{d.page-1}}">← page précédente</a> {% endif %}Page {{d.page}} / {{d.pages}}{% if d.page < d.pages %} <a href="/fin-annee/classement?filtre={{d.filtre}}&page={{d.page+1}}">page suivante →</a>{% endif %} <small>(validez la page avant d'en changer : ce qui n'est pas validé n'est pas gardé)</small></p>{% endif %}
+{% endif %}
+<h3 style="font-size:14px;margin:18px 0 6px" id="gestes">Derniers gestes</h3>
+{% if d.lots %}<div class="tablewrap"><table class="cards" id="listeLots"><tr><th scope="col">Quand</th><th scope="col">Quoi</th><th scope="col"><span class="vh">Action</span></th></tr>
+{% set GENRE = {'page': 'Page validée', 'mouvement': 'Un mouvement classé', 'tiers': 'Compte d\'un tiers changé ou tiers relié', 'ventilation': 'Mouvement ventilé', 'anterieur': 'Rattaché à l\'exercice précédent', 'regle': 'Règle désactivée', 'import': 'Ordres groupés découpés (relevé redéposé)'} %}
+{% for x in d.lots %}<tr><td class="nw" data-label="Quand">{{x.cree_le[:10]|d}} {{x.cree_le[11:16]}} <small>UTC</small></td><td data-label="Quoi">{{ GENRE.get(x.genre, x.genre) }} : {{x.nb}} mouvement{{'s' if x.nb>1 else ''}}{% if x.regles %}, {{x.regles}} règle{{'s' if x.regles>1 else ''}}{% endif %}{% if x.annule_le %} <span class="badge b-neutral">annulé</span>{% endif %}</td>
+<td data-label="Action">{% if not x.annule_le %}<form method="post" action="/fin-annee/lot/{{x.id}}/annuler" class="inline" data-confirm="Annuler ce geste ? Les classements reviennent à ce qu'ils étaient avant."><input type="hidden" name="retour" value="/fin-annee/classement"><button class="secondary">Annuler</button></form>{% endif %}</td></tr>{% endfor %}</table></div>
+{% else %}<p class="hint">Aucun geste pour le moment.</p>{% endif %}
+{% endif %}</section>
+{% endblock %}

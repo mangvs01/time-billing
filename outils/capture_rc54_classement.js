@@ -1,0 +1,32 @@
+// Pilote Playwright de capture_rc54_classement.py : VUE (mobile | bureau), base Fin d'année neuve à chaque vue.
+const { chromium } = require('playwright');
+const e = process.env;
+(async () => {
+  const b = await chromium.launch();
+  const [nom, w, h] = e.VUE === 'bureau' ? ['1280', 1280, 900] : ['390', 390, 844];
+  const ctx = await b.newContext({ viewport: { width: w, height: h } }); const p = await ctx.newPage();
+  await p.goto(e.BASE + '/login'); await p.fill('input[name=username]', e.USER_NAME); await p.fill('input[name=password]', e.PASS); await p.click('button'); await p.waitForLoadState();
+  const snap = async (s) => p.screenshot({ path: `${e.OUT}/${nom}-${s}.png`, fullPage: true });
+  const depose = async (fichier) => { await p.goto(e.BASE + '/fin-annee'); await p.setInputFiles('#fichierReleve', e.WORK + '/' + fichier); await p.click('form[action$="/importer"] button'); await p.waitForLoadState(); };
+  await p.goto(e.BASE + '/fin-annee');
+  await p.fill('#ibanAttendu', e.IBAN); await p.click('form[action$="/compte"] button'); await p.waitForLoadState();
+  await depose('ubs-septembre.csv'); await snap('1-import-septembre-ordre-groupe-decoupe');
+  await p.goto(e.BASE + '/fin-annee/classement'); await p.click('#formClasserAvant button'); await p.waitForLoadState();
+  await p.goto(e.BASE + '/fin-annee/classement'); await snap('2-a-classer-une-page');
+  const choisir = async (texte, compte) => { await p.locator('#tablePage tr', { hasText: texte }).first().locator('select').selectOption(compte); };
+  await choisir('Jean Exemple', '5000'); await choisir('Fournisseur Alpha', '6500'); await choisir('Imprimerie Beta', '6600'); await choisir('Gamma Conseil', '6530');
+  await choisir('Client Exemple SA', '1100');
+  await p.click('#validerHaut'); await p.waitForLoadState(); await snap('3-page-validee');
+  await depose('ubs-octobre.csv'); await snap('4-octobre-classe-tout-seul');
+  await p.goto(e.BASE + '/fin-annee/classement?filtre=tous'); await snap('5-tous-les-mouvements');
+  await p.goto(e.BASE + '/fin-annee/tiers'); await snap('6-tiers-et-regles');
+  await p.goto(e.BASE + '/fin-annee/classement?filtre=tous');
+  const lien = p.locator('#tablePage tr', { hasText: 'Imprimerie Beta' }).first().locator('a', { hasText: 'détail' });
+  await lien.click(); await p.waitForLoadState(); await p.click('a[href^="/fin-annee/mouvement/"]:has-text("voir le total")'); await p.waitForLoadState(); await snap('7-ordre-groupe-parties');
+  await p.goto(e.BASE + '/fin-annee/exercices-precedents');
+  await p.setInputFiles('#docAnterieur', e.WORK + '/comptes-annuels-2025.pdf'); await p.click('#formDeposer button'); await p.waitForLoadState(); await snap('8-bilan-2025-lu');
+  await p.click('form[action$="/reprendre"] button'); await p.waitForLoadState();
+  await p.setInputFiles('#docAnterieur', e.WORK + '/grand-livre-2025.pdf'); await p.click('#formDeposer button'); await p.waitForLoadState(); await snap('9-grand-livre-2025-repris');
+  await p.goto(e.BASE + '/fin-annee/grand-livre?annee=2026#ouverture'); await snap('10-grand-livre-ouverture-et-comparaison');
+  await ctx.close(); await b.close();
+})().catch(x => { console.error(x.message); process.exit(1); });

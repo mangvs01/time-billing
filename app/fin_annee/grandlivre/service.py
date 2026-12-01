@@ -9,6 +9,8 @@ from decimal import Decimal, ROUND_HALF_UP
 
 from .. import journal
 from ..comptabilite import service as compta
+from ..importation import tiers as tierslib
+from ..anterieur import service as ant
 from ..paiements import facturation, regles as regles_paiement, suivi
 from ..impot import service as impot, donnees as dfisc
 from . import moteur as mo, recurrences as rec
@@ -158,10 +160,16 @@ def construire(fin_path, billing_path, annee, aujourd_hui):
         imp = c.execute("SELECT MIN(periode_debut) AS d, MAX(periode_fin) AS f, COUNT(*) AS n FROM fin_import").fetchone()
         dernier = c.execute("SELECT solde_cloture, periode_fin FROM fin_import ORDER BY periode_fin DESC, id DESC LIMIT 1").fetchone()
         premier = c.execute("SELECT solde_ouverture, periode_debut FROM fin_import ORDER BY periode_debut ASC, id ASC LIMIT 1").fetchone()
+        # BILL-RC54 : un mouvement découpé (ordre groupé UBS, ventilation) est compté par SES PARTIES, jamais en plus de son total
         mouvements = [dict(r) for r in c.execute("""SELECT m.id, m.date, m.montant_centimes, m.libelle, m.contrepartie, m.ref_banque, z.compte AS compte_classe FROM fin_mouvement m
-                                                    LEFT JOIN fin_categorisation z ON z.mouvement_id=m.id AND z.etat IN ('categorisee','validee') ORDER BY m.date, m.id""")]
+                                                    LEFT JOIN fin_categorisation z ON z.mouvement_id=m.id AND z.etat IN ('categorisee','validee')
+                                                    WHERE m.id NOT IN (SELECT parent_id FROM fin_sous_mouvement) ORDER BY m.date, m.id""")]
         liens = [dict(r) for r in c.execute("SELECT id, mouvement_id, facture_id, facture_numero, montant_centimes FROM fin_rapprochement WHERE statut='actif' ORDER BY id")]
         ouv_nat = {r["compte"]: r["montant"] for r in c.execute("SELECT compte, montant FROM fin_ouverture WHERE annee=?", (annee,))}
+        # BILL-RC54 : soldes repris du bilan de l'exercice précédent (comptes annuels déposés), seulement pour les comptes SANS saisie manuelle (la saisie passe avant)
+        ouv_reprise = ant.ouverture_reprise(c, annee)
+        ouv_saisie = set(ouv_nat)
+        ouv_nat = dict(ouv_reprise, **ouv_nat)
         saisies = [dict(r) for r in c.execute("SELECT * FROM fin_echeance ORDER BY premiere, id")]
         ignorees = {(r["cle"], r["compte"]) for r in c.execute("SELECT cle, compte FROM fin_recurrence_ignoree")}
     finally: c.close()
@@ -192,7 +200,7 @@ def construire(fin_path, billing_path, annee, aujourd_hui):
             recurrables.append(dict(date=m["date"], compte=m["compte_classe"], cle=rec.cle(m["contrepartie"], m["libelle"]), montant=montant))
         if not debut <= m["date"] <= fin: continue
         cible = m["compte_classe"]
-        nom = (m["contrepartie"] or m["libelle"] or "")[:LIBELLE_MAX]
+        nom = tierslib.libelle_affiche(m["libelle"], m["contrepartie"])[:LIBELLE_MAX]      # BILL-RC54 : « tiers — motif » pour un export CSV UBS ; sinon comme avant
         piece = _piece_releve(m, lien_factures.get(m["id"], []))
         parts = [(cible, abs(montant))] if cible else None
         if cible is None:
@@ -320,7 +328,7 @@ def construire(fin_path, billing_path, annee, aujourd_hui):
     controles.extend(alerte_seuil_tva(etats["resultat"]["produits"]["total"]))
     suggestion = premier["solde_ouverture"] if premier and premier["solde_ouverture"] is not None and premier["periode_debut"] <= debut else None
     suivi_paiements = dict(non_rapproches=len(part["credits_restants"]), montant=sum(c["montant"] for c in part["credits_restants"]), deja_recus=len(part["deja_recu"]), anciennes=len(part["hors_suivi"]))
-    return dict(annee=annee, suivi_paiements=suivi_paiements, bascule=bascule, debut_prevu=debut_prevu, aujourd_hui=aujourd_hui, ecritures=ecr, plan=plan, plan_rows=plan_rows, ouverture=ouv_nat, etats=etats, controles=controles,
+    return dict(ouverture_reprise=ouv_reprise, ouverture_saisie=ouv_saisie, annee=annee, suivi_paiements=suivi_paiements, bascule=bascule, debut_prevu=debut_prevu, aujourd_hui=aujourd_hui, ecritures=ecr, plan=plan, plan_rows=plan_rows, ouverture=ouv_nat, etats=etats, controles=controles,
                 bloquant=any(x["niveau"] == "bloquant" for x in controles), totaux_partie_double=(debits, credits_total), nb_non_classes=nb_non_classes, delai=delai,
                 travaux=dict(heures=heures, vente=vente, cout_horaire=cout, valeur=valeur, ouverture=ouv_tec, variation=variation, lignes=lignes_tec),
                 carnet=carnet, recurrences=detectees, saisies=saisies, suggestion_banque=suggestion, nb_releves=imp["n"], releves_du=imp["d"],

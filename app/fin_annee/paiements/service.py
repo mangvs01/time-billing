@@ -32,7 +32,8 @@ def parse_montant(texte):
 
 
 def _etat(c):
-    mouvements = [dict(r) for r in c.execute("SELECT id,date,valeur,montant_centimes,libelle,contrepartie,reference FROM fin_mouvement ORDER BY date,id")]
+    # BILL-RC54 : les PARTIES d'un mouvement (détail d'un ordre groupé, ventilation) ne sont pas des paiements de la banque : seul le mouvement d'origine se rapproche
+    mouvements = [dict(r) for r in c.execute("SELECT id,date,valeur,montant_centimes,libelle,contrepartie,reference FROM fin_mouvement WHERE id NOT IN (SELECT mouvement_id FROM fin_sous_mouvement) ORDER BY date,id")]
     liens = [dict(r) for r in c.execute("SELECT id,mouvement_id,facture_id,facture_numero,montant_centimes,methode,par,cree_le FROM fin_rapprochement WHERE statut='actif' ORDER BY id")]
     annules = {(r[0], r[1]) for r in c.execute("SELECT mouvement_id,facture_id FROM fin_rapprochement WHERE statut='annule'")}
     return mouvements, liens, annules

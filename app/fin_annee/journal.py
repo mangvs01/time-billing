@@ -15,7 +15,15 @@ ACTIONS = ("schema_migre", "ecran_ouvert",       # lot F0
            "impot_ouvert", "impot_parametre_enregistre", "impot_parametre_efface", "correction_ajoutee", "correction_supprimee", "acompte_ajoute", "acompte_supprime", "acompte_exclu", "acompte_repris",
            "tresorerie_ouverte", "tresorerie_reglage", "echeance_fiscale_ajoutee", "echeance_fiscale_supprimee",
            "simulation_ouverte", "scenario_enregistre", "scenario_supprime",
-           "ensemble_ouvert", "export_pdf_une_page", "sauvegarde_exportee", "sauvegarde_restauree")      # lot F8 : vue d'ensemble ; compteur seulement      # lot F7 : compteurs seulement ; aucune saisie du simulateur ni résultat      # lot F5 : compteurs seulement ; aucun taux, montant ni libellé
+           "ensemble_ouvert", "export_pdf_une_page", "sauvegarde_exportee", "sauvegarde_restauree",
+           # BILL-RC54 : compteurs seulement (mouvements reclassés, lignes d'un lot, postes lus) ; empreinte = SHA-256 du PDF déposé (jamais gardé)
+           "tiers_propage", "page_validee", "tiers_change", "regle_tiers_desactivee", "mouvement_ventile", "rattache_exercice_precedent", "lot_annule",
+           "anterieur_depose", "anterieur_rejete", "anterieur_repris", "anterieur_supprime", "regles_grand_livre",
+           "relecture_fiduciaire",      # BILL-RC54-RELECTURE : « Classer comme la fiduciaire » (compteur seulement)
+           "rapprochement_confirme", "rapprochement_ecarte", "rapprochement_remis",      # BILL-RC54-RAPPROCHEMENT : « C'est le même tiers » / « Pas le même » / « Proposer à nouveau » (compteur seulement)
+           "impot_commune_choisie", "impot_estimation_utilisee", "impot_estimation_annulee",      # BILLING-IMPOT-TAUX : voir plus bas
+           "ordres_groupes_completes", "parties_classees")      # BILL-RC56 : ordres groupés découpés au redépôt d'un relevé (compteur = factures créées), parties classées (compteur seulement)
+# BILLING-IMPOT-TAUX : commune, estimation d'après l'an dernier (compteur seulement, aucun taux)      # lot F8 : vue d'ensemble ; compteur seulement      # lot F7 : compteurs seulement ; aucune saisie du simulateur ni résultat      # lot F5 : compteurs seulement ; aucun taux, montant ni libellé
 # lot F6 : compteurs seulement (échéances, réglages) ; aucun montant ni libellé
 # lot F4 : compteurs seulement (comptes, échéances, lignes exportées) ; aucun montant ni libellé
 # lot F3 : compteurs seulement (comptes, mouvements, règles) ; empreinte = SHA-256 du CSV du plan

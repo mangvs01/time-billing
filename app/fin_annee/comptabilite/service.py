@@ -4,13 +4,14 @@ import hashlib
 import os
 import re
 import sqlite3
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from typing import Optional
 
 from .. import journal
+from ..importation import tiers as tierslib
 from ..importation.modele import ErreurFormat
-from . import categorisation as cat, plan
+from . import apprentissage as appr, categorisation as cat, plan
 
 SEUIL_DEFAUT = 300000          # centimes : un débit de charge de 3 000 CHF ou plus n'est jamais classé seul (charge ou investissement ?) — valeur par défaut, réglable
 COMPTE_DEBITEURS = "1100"
@@ -28,6 +29,8 @@ class Mvt:
     reference: Optional[str]
     montant_centimes: int
     compte: str = ""
+    tiers_iban: Optional[str] = None     # BILL-RC54 : empreinte de l'IBAN du tiers (règles « même tiers »)
+    tiers_cle: Optional[str] = None      # BILL-RC54 : nom du tiers normalisé
 
 
 def _now():
@@ -41,8 +44,13 @@ def _open(path):
     return c
 
 
-def _mvt(r):
-    return Mvt(str(r["id"]), r["libelle"] or "", r["contrepartie"], r["reference"], r["montant_centimes"])
+def mvt_de(r):
+    """Ligne de fin_mouvement -> Mvt, avec son tiers (BILL-RC54 : nom isolé du libellé UBS, IBAN du tiers en empreinte)."""
+    t = tierslib.pour_mouvement(r["libelle"] or "", r["contrepartie"])
+    return Mvt(str(r["id"]), r["libelle"] or "", r["contrepartie"], r["reference"], r["montant_centimes"], tiers_iban=t.iban, tiers_cle=t.cle)
+
+
+_mvt = mvt_de
 
 
 # ------------------------------------------------------------------------------------------------------------------------------- plan comptable
@@ -56,6 +64,14 @@ def initialiser(path):
         for d in doc["comptes"]:
             n += c.execute("INSERT OR IGNORE INTO fin_compte(numero,libelle,classe,nature,origine,utilise,note) VALUES(?,?,?,?,'pme',?,?)",
                            (d["numero"], d["libelle"], d["classe"], d["nature"], d["utilise"], d["note"])).rowcount
+        # BILL-RC54-GL (01/12/2026) : société assujettie à la TVA (superviseur) -> le compte 2200 du plan de départ, encore « non utilisé » avec la note d'origine, devient
+        # utilisé (les paiements à l'ESTV y vont). Seulement la ligne d'origine intacte : un compte modifié ou importé de la fiduciaire n'est pas touché.
+        tva = next((d for d in doc["comptes"] if d["numero"] == "2200"), None)
+        if tva is not None and tva["utilise"]:
+            c.execute("UPDATE fin_compte SET utilise=1, note=? WHERE numero='2200' AND origine='pme' AND utilise=0 AND note LIKE '%non assujettie%'", (tva["note"],))
+        prealable = next((d for d in doc["comptes"] if d["numero"] == "1170"), None)        # 1170 reste non utilisé : seule sa note (« non assujettie ») est mise à jour
+        if prealable is not None and prealable["note"] and "non assujettie" not in prealable["note"]:
+            c.execute("UPDATE fin_compte SET note=? WHERE numero='1170' AND origine='pme' AND note LIKE '%non assujettie%'", (prealable["note"],))
         c.execute("COMMIT")
     except Exception:
         c.execute("ROLLBACK"); raise
@@ -191,7 +207,8 @@ def retirer_plan_fiduciaire(path):
         c.execute("BEGIN IMMEDIATE")
         try:
             pris = c.execute("""SELECT COUNT(*) FROM fin_compte k WHERE k.origine='fiduciaire' AND (EXISTS(SELECT 1 FROM fin_categorisation z WHERE z.compte=k.numero OR z.propose=k.numero)
-                                OR EXISTS(SELECT 1 FROM fin_regle g WHERE g.compte=k.numero))""").fetchone()[0]
+                                OR EXISTS(SELECT 1 FROM fin_regle g WHERE g.compte=k.numero) OR EXISTS(SELECT 1 FROM fin_regle_tiers t WHERE t.compte=k.numero)
+                                OR EXISTS(SELECT 1 FROM fin_anterieur_poste p WHERE p.compte=k.numero))""").fetchone()[0]
             if pris: c.execute("ROLLBACK"); return None
             n = c.execute("DELETE FROM fin_compte WHERE origine='fiduciaire'").rowcount
             c.execute("UPDATE fin_compte SET numero_fiduciaire=NULL, libelle_fiduciaire=NULL")
@@ -211,7 +228,42 @@ def _regles_apprises(c):
 
 def _ensemble(c):
     with open(FICHIER_REGLES, "rb") as f: donnees = f.read()
-    return cat.charger_regles(donnees, _plan(c), tuple(_regles_apprises(c)))
+    plan_c = _plan(c)
+    ens = cat.charger_regles(donnees, plan_c, tuple(_regles_apprises(c)) + tuple(appr.regles_moteur(c, plan_c)))
+    return _aligner_base(c, ens)
+
+
+def _base(r):
+    return not r.id.startswith(("apprise-", "historique-")) and r.type != "tiers"
+
+
+def _aligner_base(c, ens):
+    """BILL-RC54-RELECTURE : une règle de base suit le compte habituel de la fiduciaire pour les mêmes mots (voir anterieur.alignement_base) ; l'identifiant ne change
+    pas, le commentaire le dit. Sans grand livre déposé : l'ensemble est rendu tel quel."""
+    try:
+        from ..anterieur import service as ant
+        al = ant.alignement_base(c, [r for r in ens.regles if _base(r)], ens.categories)
+    except (ImportError, sqlite3.Error):
+        return ens
+    if not al:
+        return ens
+    regles = tuple(replace(r, categorie=al[r.id]["compte"], commentaire="règle « %s » ; compte habituel de votre fiduciaire (%d écriture%s sur %d en %d)" % (
+        ant.nom_regle(r.id), al[r.id]["n"], "s" if al[r.id]["n"] > 1 else "", al[r.id]["total"], al[r.id]["annee"])) if r.id in al else r for r in ens.regles)
+    return replace(ens, regles=regles)
+
+
+def alignements(path):
+    """{identifiant de règle de base: dict(compte, initial, n, total, annee)} des règles qui suivent la fiduciaire (écran Relecture)."""
+    c = _open(path)
+    try:
+        with open(FICHIER_REGLES, "rb") as f: donnees = f.read()
+        plan_c = _plan(c)
+        ens = cat.charger_regles(donnees, plan_c, tuple(_regles_apprises(c)))
+        from ..anterieur import service as ant
+        return ant.alignement_base(c, [r for r in ens.regles if _base(r)], ens.categories)
+    except (ImportError, sqlite3.Error):
+        return {}
+    finally: c.close()
 
 
 def regles(path):
@@ -265,12 +317,17 @@ def classer(path):
     try:
         c.execute("BEGIN IMMEDIATE")
         try:
+            _aligner_grands_livres(c)                       # BILL-RC54 : tiers nouveaux reconnus dans les grands livres de la fiduciaire (règles « grand livre »)
             ens = _ensemble(c); sd = seuil_c(c); liens = _liens_actifs(c); maintenant = _now()
             if COMPTE_DEBITEURS not in ens.categories: raise ErreurFormat("compte_debiteurs_absent")
             # un classement « rapprochement » qui n'est plus couvert redevient à examiner
             for r in c.execute("SELECT z.mouvement_id, m.montant_centimes FROM fin_categorisation z JOIN fin_mouvement m ON m.id=z.mouvement_id WHERE z.source='rapprochement'").fetchall():
                 if liens.get(r[0], 0) != r[1]: c.execute("DELETE FROM fin_categorisation WHERE mouvement_id=?", (r[0],))
-            a_faire = c.execute("""SELECT m.* FROM fin_mouvement m LEFT JOIN fin_categorisation z ON z.mouvement_id=m.id WHERE z.mouvement_id IS NULL OR z.etat='a_valider' ORDER BY m.date, m.id""").fetchall()
+            # BILL-RC54 : un mouvement découpé en parties (ordre groupé, ventilation) ne se classe plus : ce sont ses parties qui se classent
+            c.execute("DELETE FROM fin_categorisation WHERE mouvement_id IN (SELECT DISTINCT parent_id FROM fin_sous_mouvement)")
+            a_faire = c.execute("""SELECT m.* FROM fin_mouvement m LEFT JOIN fin_categorisation z ON z.mouvement_id=m.id WHERE (z.mouvement_id IS NULL OR z.etat='a_valider')
+                                   AND m.id NOT IN (SELECT parent_id FROM fin_sous_mouvement) ORDER BY m.date, m.id""").fetchall()
+            anterieur = _proposeur_anterieur(c)
             n = dict(traites=len(a_faire), rapproches=0, regle=0, a_valider=0)
             sans_lien = []; rows_rapproche = []; rows_regle = []; rows_valider = []        # BFA-PERF : insertions groupées (executemany), mêmes lignes qu'avant
             for r in a_faire:
@@ -279,6 +336,8 @@ def classer(path):
                 else: sans_lien.append(r)
             for r, res in zip(sans_lien, cat.categoriser([_mvt(r) for r in sans_lien], ens, sd)):
                 if res.etat == "categorisee": rows_regle.append((r["id"], res.categorie, res.regle, maintenant)); n["regle"] += 1
+                elif res.categorie_proposee is None and anterieur(r):                 # BILL-RC54 : règlement d'une créance / d'une dette de l'exercice précédent
+                    rows_valider.append((r["id"], appr.compte_anterieur(r["montant_centimes"]), "reglement-anterieur", "confirmation_obligatoire", maintenant)); n["a_valider"] += 1
                 else: rows_valider.append((r["id"], res.categorie_proposee, res.regle, res.motif, maintenant)); n["a_valider"] += 1
             c.executemany("INSERT OR REPLACE INTO fin_categorisation(mouvement_id,compte,propose,source,regle,etat,motif,maj_le) VALUES(?,?,NULL,'rapprochement',NULL,'categorisee',NULL,?)", rows_rapproche)
             c.executemany("INSERT OR REPLACE INTO fin_categorisation(mouvement_id,compte,propose,source,regle,etat,motif,maj_le) VALUES(?,?,NULL,'regle',?,'categorisee',NULL,?)", rows_regle)
@@ -291,13 +350,65 @@ def classer(path):
     return n
 
 
+def appliquer_tiers(path, aussi_a_valider=False):
+    """BILL-RC54 — juste après un import : les mouvements PAS ENCORE EXAMINÉS dont le tiers a une règle (apprise par vos classements, reprise des grands livres, ou
+    « même tiers que l'an dernier ») sont classés tout de suite ; les autres attendent le bouton « Classer » (règles de base) comme avant. -> nombre classés.
+    Rien à apprendre (aucune règle de tiers, aucun classement humain, aucun grand livre déposé) : rien n'est touché, pas même le plan.
+    BILL-RC54-GL : `aussi_a_valider` (dépôt d'un grand livre) : les mouvements seulement PROPOSÉS (« à valider ») suivent aussi une règle de tiers qui classe d'office."""
+    c = _open(path)
+    try:
+        rien = not (c.execute("SELECT 1 FROM fin_regle_tiers WHERE active=1 LIMIT 1").fetchone() or c.execute("SELECT 1 FROM fin_categorisation WHERE etat='validee' LIMIT 1").fetchone()
+                    or c.execute("SELECT 1 FROM fin_anterieur_document WHERE genre='grand_livre' LIMIT 1").fetchone())
+    finally: c.close()
+    if rien: return 0
+    initialiser(path)
+    c = _open(path)
+    try:
+        c.execute("BEGIN IMMEDIATE")
+        try:
+            _aligner_grands_livres(c)
+            ens = _ensemble(c); maintenant = _now(); rows = []
+            if ens.tiers:
+                for r in c.execute("""SELECT m.* FROM fin_mouvement m LEFT JOIN fin_categorisation z ON z.mouvement_id=m.id WHERE (z.mouvement_id IS NULL OR (? AND z.etat='a_valider'))
+                                      AND m.id NOT IN (SELECT parent_id FROM fin_sous_mouvement)""", (1 if aussi_a_valider else 0,)).fetchall():
+                    g = cat.appliquer_regles(ens, mvt_de(r))
+                    if g is not None and g.type == "tiers" and not g.a_confirmer:
+                        rows.append((r["id"], g.categorie, g.id, maintenant))
+            c.executemany("INSERT OR REPLACE INTO fin_categorisation(mouvement_id,compte,propose,source,regle,etat,motif,maj_le) VALUES(?,?,NULL,'regle',?,'categorisee',NULL,?)", rows)
+            c.execute("COMMIT")
+        except Exception:
+            c.execute("ROLLBACK"); raise
+    finally: c.close()
+    if rows: journal.log(path, "tiers_propage", compteur=len(rows))
+    return len(rows)
+
+
+def _proposeur_anterieur(c):
+    """BILL-RC54 : fonction (ligne de mouvement -> vrai) qui reconnaît un règlement de l'exercice précédent (voir anterieur.proposeur) ; rien si le module manque."""
+    try:
+        from ..anterieur import service as ant
+        return ant.proposeur(c)
+    except (ImportError, sqlite3.Error):
+        return lambda r: False
+
+
+def _aligner_grands_livres(c):
+    try:
+        from ..anterieur import service as ant
+        return ant.aligner(c)
+    except (ImportError, sqlite3.Error):
+        return 0
+
+
 def seuil_c(c):
     r = c.execute("SELECT valeur FROM fin_reglage WHERE cle='seuil_grosse_depense'").fetchone()
     return int(r[0]) if r and re.fullmatch("[0-9]{1,12}", r[0]) else SEUIL_DEFAUT
 
 
 def _ligne_mouvement(r):
-    return dict(id=r["id"], date=r["date"], montant=r["montant_centimes"], libelle=r["libelle"], contrepartie=r["contrepartie"], sens="debit" if r["montant_centimes"] < 0 else "credit")
+    t = tierslib.pour_mouvement(r["libelle"] or "", r["contrepartie"])
+    return dict(id=r["id"], date=r["date"], montant=r["montant_centimes"], libelle=r["libelle"], contrepartie=r["contrepartie"], sens="debit" if r["montant_centimes"] < 0 else "credit",
+                affiche=tierslib.libelle_affiche(r["libelle"], r["contrepartie"]), tiers=t.nom, tiers_cle=t.cle, tiers_iban_fin=t.iban_fin, motif_court=t.motif)
 
 
 def file(path):
@@ -311,9 +422,11 @@ def file(path):
     finally: c.close()
 
 
-def valider(path, mouvement_id, compte=None):
+def valider(path, mouvement_id, compte=None, apprendre=True):
     """L'humain tranche : `compte` donné = correction/choix ; absent = accepte la proposition. Fonctionne aussi pour changer un classement posé par une règle.
-    -> 'ok' | 'mouvement_inconnu' | 'compte_inconnu' | 'compte_non_utilise' | 'compte_banque_refuse' | 'encaissement_en_produit' | 'sans_proposition'. Le moteur vérifie le compte (valider)."""
+    BILL-RC54 : `apprendre` (par défaut) = une règle « même tiers -> même compte » est posée sans clic de plus et appliquée tout de suite aux mouvements du même tiers
+    qui ne sont pas classés à la main ; le tout forme un lot annulable.
+    -> 'ok' | 'mouvement_inconnu' | 'mouvement_ventile' | 'compte_inconnu' | 'compte_non_utilise' | 'compte_banque_refuse' | 'encaissement_en_produit' | 'sans_proposition'."""
     c = _open(path)
     try:
         c.execute("BEGIN IMMEDIATE")
@@ -322,17 +435,17 @@ def valider(path, mouvement_id, compte=None):
             if r is None: c.execute("ROLLBACK"); return "mouvement_inconnu"
             choix = compte or r["propose"]
             if not choix: c.execute("ROLLBACK"); return "sans_proposition"
-            k = c.execute("SELECT utilise FROM fin_compte WHERE numero=?", (choix,)).fetchone()
-            if k is None: c.execute("ROLLBACK"); return "compte_inconnu"
-            if not k["utilise"]: c.execute("ROLLBACK"); return "compte_non_utilise"
-            if choix == COMPTE_BANQUE: c.execute("ROLLBACK"); return "compte_banque_refuse"                          # le compte UBS est la contrepartie de l'écriture, jamais le compte choisi
-            if r["montant_centimes"] > 0 and choix[0] == "3": c.execute("ROLLBACK"); return "encaissement_en_produit"    # la facture compte déjà le produit : le paiement va en débiteurs (1100)
-            c.execute("INSERT OR REPLACE INTO fin_categorisation(mouvement_id,compte,propose,source,regle,etat,motif,maj_le) VALUES(?,?,NULL,'humain',NULL,'validee',NULL,?)", (mouvement_id, choix, _now()))
+            lot = appr.ouvrir_lot(c, "mouvement")
+            code, motifs = appr.classer_a_la_main(c, lot, mouvement_id, choix, apprendre)       # le compte UBS est refusé ; un encaissement ne va jamais en produit (3…)
+            if code != "ok": c.execute("ROLLBACK"); return code
+            n = appr.propager(c, lot, _ensemble(c), motifs)
+            appr.fermer_lot(c, lot)
             c.execute("COMMIT")
         except Exception:
             c.execute("ROLLBACK"); raise
     finally: c.close()
     journal.log(path, "categorisation_validee", compteur=1)
+    if n: journal.log(path, "tiers_propage", compteur=n)
     return "ok"
 
 
@@ -411,6 +524,20 @@ def refuser_regle(path, cle, sens, compte):
 
 
 # ------------------------------------------------------------------------------------------------------------------------------- écran
+def tableau_resume(path):
+    """BILL-RC54 : compteurs de la page « À classer » (les totaux d'ordres groupés découpés ne comptent pas : leurs parties oui)."""
+    c = _open(path)
+    try:
+        r = c.execute("""SELECT COUNT(*) AS total, SUM(z.etat='categorisee') AS cat, SUM(z.etat='validee') AS val, SUM(z.etat='a_valider') AS att, SUM(z.mouvement_id IS NULL) AS sans,
+                         SUM(z.etat='categorisee' AND z.regle LIKE 'tiers-%') AS appris FROM fin_mouvement m LEFT JOIN fin_categorisation z ON z.mouvement_id=m.id
+                         WHERE m.id NOT IN (SELECT parent_id FROM fin_sous_mouvement)""").fetchone()
+        g = c.execute("SELECT COUNT(DISTINCT parent_id) FROM fin_sous_mouvement").fetchone()[0]
+        s = c.execute("SELECT COUNT(*) FROM fin_ordre_signale").fetchone()[0]
+        return dict(total=r["total"], classes=(r["cat"] or 0), valides=(r["val"] or 0), a_valider=(r["att"] or 0), pas_traites=(r["sans"] or 0), appris=(r["appris"] or 0),
+                    decoupes=g, signales=s)
+    finally: c.close()
+
+
 def tableau(path):
     initialiser(path)
     cs = comptes(path)

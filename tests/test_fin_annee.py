@@ -17,7 +17,9 @@ def texte(p):
     with open(p) as f: return f.read()
 
 
-TABLES = ["fin_categorisation", "fin_compte", "fin_echeance", "fin_import", "fin_impot_acompte", "fin_impot_acompte_exclu", "fin_impot_correction", "fin_impot_parametre", "fin_journal", "fin_meta", "fin_mouvement", "fin_ouverture", "fin_rapprochement", "fin_recurrence_ignoree", "fin_reglage", "fin_regle", "fin_regle_refus", "fin_scenario", "fin_tresor_echeance"]      # F0 : fin_journal, fin_meta ; F1 : fin_import, fin_mouvement, fin_reglage ; F2 : fin_rapprochement ; F3 : fin_compte, fin_regle, fin_regle_refus, fin_categorisation ; F4 : fin_ouverture, fin_echeance, fin_recurrence_ignoree ; F5 : fin_impot_* ; F6 : fin_tresor_echeance ; F7 : fin_scenario
+TABLES = ["fin_categorisation", "fin_compte", "fin_echeance", "fin_import", "fin_impot_acompte", "fin_impot_acompte_exclu", "fin_impot_correction", "fin_impot_parametre", "fin_journal", "fin_meta", "fin_mouvement", "fin_ouverture", "fin_rapprochement", "fin_recurrence_ignoree", "fin_reglage", "fin_regle", "fin_regle_refus", "fin_scenario", "fin_tresor_echeance"]
+# BILL-RC54 (schéma v9) : tables AJOUTÉES (classement appris par tiers, parties de mouvements, lots annulables, exercices précédents)
+TABLES = sorted(TABLES + ["fin_anterieur_document", "fin_anterieur_ecriture", "fin_anterieur_poste", "fin_lot", "fin_lot_ligne", "fin_lot_regle", "fin_ordre_signale", "fin_regle_tiers", "fin_sous_mouvement"])      # F0 : fin_journal, fin_meta ; F1 : fin_import, fin_mouvement, fin_reglage ; F2 : fin_rapprochement ; F3 : fin_compte, fin_regle, fin_regle_refus, fin_categorisation ; F4 : fin_ouverture, fin_echeance, fin_recurrence_ignoree ; F5 : fin_impot_* ; F6 : fin_tresor_echeance ; F7 : fin_scenario
 IBAN_MARQUEUR = "CH9300762011623852957"
 MONTANT_MARQUEUR = "98765432.10"
 NOM_MARQUEUR = "ContrepartieReconnaissableXYZ"

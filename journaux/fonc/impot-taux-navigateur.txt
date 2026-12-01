@@ -1,0 +1,44 @@
+PASS [bureau-1280] Impôt 2026 : aucun débordement horizontal
+PASS [bureau-1280] Impôt 2026 : « Où trouver les taux » visible
+PASS [bureau-1280] Impôt 2026 : trois façons listées
+PASS [bureau-1280] Impôt 2026 : mention de la calculette officielle
+PASS [bureau-1280] Impôt 2026 : impôt total calculé (plus « à calculer »)
+PASS [bureau-1280] Impôt 2026 : barème pas à pas affiché
+PASS [bureau-1280] Impôt 2026 : estimation d'après l'an dernier proposée (15 %)
+PASS [bureau-1280] Utiliser cette estimation : message
+PASS [bureau-1280] Utiliser cette estimation : méthode affichée en haut
+PASS [bureau-1280] Impôt (estimation) : aucun débordement horizontal
+PASS [bureau-1280] Ne plus utiliser l'estimation : message
+PASS [bureau-1280] Saisie par montants : taux calculés 8,7 % et 4 ‰
+PASS [bureau-1280] Effacer mes taux : retour au barème
+PASS [bureau-1280] Impôt 2027 : aucun débordement horizontal
+PASS [bureau-1280] Impôt 2027 : « n'est pas encore calculé » en haut
+PASS [bureau-1280] Vue d'ensemble 2026 : aucun débordement horizontal
+PASS [bureau-1280] Vue d'ensemble 2026 : détail de l'impôt (3 lignes)
+PASS [bureau-1280] Vue d'ensemble 2027 : aucun débordement horizontal
+PASS [bureau-1280] Vue d'ensemble 2027 : impôt fédéral affiché
+PASS [bureau-1280] « voir comment » mène à l'écran Impôt, encadré d'aide
+PASS [bureau-1280] « voir comment » : l'encadré d'aide est à l'écran
+PASS [telephone-390] Impôt 2026 : aucun débordement horizontal
+PASS [telephone-390] Impôt 2026 : « Où trouver les taux » visible
+PASS [telephone-390] Impôt 2026 : trois façons listées
+PASS [telephone-390] Impôt 2026 : mention de la calculette officielle
+PASS [telephone-390] Impôt 2026 : impôt total calculé (plus « à calculer »)
+PASS [telephone-390] Impôt 2026 : barème pas à pas affiché
+PASS [telephone-390] Impôt 2026 : estimation d'après l'an dernier proposée (15 %)
+PASS [telephone-390] Utiliser cette estimation : message
+PASS [telephone-390] Utiliser cette estimation : méthode affichée en haut
+PASS [telephone-390] Impôt (estimation) : aucun débordement horizontal
+PASS [telephone-390] Ne plus utiliser l'estimation : message
+PASS [telephone-390] Saisie par montants : taux calculés 8,7 % et 4 ‰
+PASS [telephone-390] Effacer mes taux : retour au barème
+PASS [telephone-390] Impôt 2027 : aucun débordement horizontal
+PASS [telephone-390] Impôt 2027 : « n'est pas encore calculé » en haut
+PASS [telephone-390] Vue d'ensemble 2026 : aucun débordement horizontal
+PASS [telephone-390] Vue d'ensemble 2026 : détail de l'impôt (3 lignes)
+PASS [telephone-390] Vue d'ensemble 2027 : aucun débordement horizontal
+PASS [telephone-390] Vue d'ensemble 2027 : impôt fédéral affiché
+PASS [telephone-390] « voir comment » mène à l'écran Impôt, encadré d'aide
+PASS [telephone-390] « voir comment » : l'encadré d'aide est à l'écran
+PASS [console] aucune erreur JavaScript ni de politique de sécurité (CSP)
+43/43 PASS

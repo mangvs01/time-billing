@@ -7,7 +7,7 @@ Sur chaque écran, un encadré replié **« À quoi sert cet écran ? »** (just
 
 ## Ce que vous saisissez vous-même
 1. **Les soldes d'ouverture** : le bilan de clôture de l'an dernier, à demander à la fiduciaire. Sans lui, pas de bilan.
-2. **Les taux de votre avis de taxation** (bénéfice et capital). Sans eux, l'impôt reste « à calculer » : le programme n'invente jamais un taux.
+2. **Les taux de votre avis de taxation** (bénéfice et capital). En attendant, pour 2026, l'impôt de Genève est estimé avec le barème officiel de la calculette de l'administration fiscale cantonale (commune de Genève par défaut, à confirmer) ; ou, si vous le choisissez, avec une estimation tirée des comptes de l'an dernier. L'écran Impôt dit où trouver les taux (avis de taxation, fiduciaire, comptes de l'an dernier). Le programme n'invente jamais un taux.
 3. **Le plan comptable de la fiduciaire** : un fichier à importer, pour que l'export Excel porte ses numéros.
 
 ## Ce qui est une estimation

@@ -15,6 +15,7 @@ from app.fin_annee.impot import service as imp
 from outils import audit_export_fiduciaire as audit
 from tests import fixtures_fin_annee_f3 as f3, fixtures_fin_annee_f4 as f4, recette_fin_annee as rc
 from tests import test_fin_annee_grandlivre as t4
+from tests.fixtures_fin_annee_impot_taux import SansBareme
 
 ANNEE = 2026
 PLAN_CSV = "Numéro;Libellé;PME\n10200;Banque UBS CHF (fiduciaire);1020\n61000;Loyer et charges (fiduciaire);6000\n".encode("utf-8")
@@ -29,7 +30,7 @@ def lignes(ws, depuis=1): return [tuple(c.value for c in r) for r in ws.iter_row
 def tout_le_texte(ws): return " ".join(str(c.value) for r in ws.iter_rows() for c in r if c.value is not None)
 
 
-class Export(t4.Base):
+class Export(SansBareme, t4.Base):          # BILLING-IMPOT-TAUX : chemin « sans barème » (taux d'avis inventés ou aucun taux), voir tests/fixtures_fin_annee_impot_taux.py
     """Jeu du lot F4 (bénéfice avant impôt 25 199,34 calculé à la main, voir tests/fixtures_fin_annee_f4.py) + taux de TEST du lot F5 : impôt total 4 220,72 (IFD 1 783,18 + Genève 2 412,54 + capital 25,00),
     acompte 1 200,00, reste à payer 3 020,72."""
     def setUp(self):

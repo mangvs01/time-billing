@@ -10,6 +10,7 @@ import app.app as m
 from app import pdf_layout
 from app.fin_annee import ensemble_pdf as ep, journal
 from tests import recette_fin_annee as rc
+from tests.fixtures_fin_annee_impot_taux import SansBareme
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 URL = "/fin-annee/vue-ensemble/une-page.pdf?annee=2026"
@@ -52,7 +53,7 @@ class ActionsPures(unittest.TestCase):
         r = r_fictif(impot=None, reste=None, apres=None, paiements=dict(non_rapproches=1, montant=5000, deja_recus=0, anciennes=0),
                      tres=dict(depart="2026-10-31", solde_depart=100000, fin="2027-03-31", marge=900000, bas_prudent=dict(date="2026-12-20", solde=-20000), niveau_prudent="negatif", niveau_normal="ok"))
         t = [x[0] for x in ep.actions(r)]
-        self.assertTrue(t[0].startswith("Saisir le taux de votre avis de taxation")); self.assertTrue(t[1].startswith("Rapprocher le paiement reçu")); self.assertIn("sous zéro le 20.12.2026", t[2])
+        self.assertTrue(t[0].startswith("Obtenir les taux de Genève")); self.assertTrue(t[1].startswith("Rapprocher le paiement reçu")); self.assertIn("sous zéro le 20.12.2026", t[2])
 
     def test_un_controle_bloquant_passe_en_premier(self):
         r = r_fictif(impot=None, reste=None, apres=None, alertes=[dict(niveau="bloquant", texte="Écriture déséquilibrée.", lien="/x")])
@@ -68,14 +69,14 @@ class ActionsPures(unittest.TestCase):
     def test_l_alerte_de_valeur_manquante_n_est_pas_repetee_apres_l_action_saisir_le_taux(self):
         from app.fin_annee.ensemble import MANQUANT
         t = [x[0] for x in ep.actions(r_fictif(impot=None, reste=None, apres=None, alertes=[dict(niveau="alerte", texte=MANQUANT, lien="/x")]))]
-        self.assertEqual(sum("il manque une valeur" in x.lower() or x.startswith("Saisir le taux") for x in t), 1)
+        self.assertEqual(sum("il manque une valeur" in x.lower() or x.startswith("Obtenir les taux de Genève") for x in t), 1)          # BILLING-IMPOT-TAUX : nouvelle phrase
 
     def test_pas_de_doublon(self):
         a = dict(niveau="alerte", texte="Même texte.", lien="/x"); t = [x[0] for x in ep.actions(r_fictif(alertes=[a, a, a]))]
         self.assertEqual(len(t), len(set(t)))
 
 
-class Pdf(unittest.TestCase):
+class Pdf(SansBareme, unittest.TestCase):          # BILLING-IMPOT-TAUX : chemin « sans barème » (taux d'avis inventés ou aucun taux), voir tests/fixtures_fin_annee_impot_taux.py
     @classmethod
     def setUpClass(cls):
         cls._env = {k: os.environ.pop(k, None) for k in ("FIN_ANNEE_ENABLED", "FIN_ANNEE_DB_PATH", "INVOICE_CHECK_WORDS")}
@@ -150,14 +151,14 @@ class Pdf(unittest.TestCase):
         with mock.patch.dict(os.environ, {"FIN_ANNEE_DB_PATH": fin}):
             octets = self.pdf().get_data(); ecran = self.ecran("ensImpot")
         t = texte_pdf(octets); self.assertEqual(ecran, "à calculer"); self.assertIn("à calculer", t)
-        i = t.index("Trois actions conseillées"); self.assertRegex(t[i:], r"1\. Saisir le taux de votre avis de taxation")
+        i = t.index("Trois actions conseillées"); self.assertRegex(t[i:], r"1\. Obtenir les taux de Genève")
         self.assertNotIn("Réserve à mettre de côté", t)                                       # pas de réserve inventée quand l'impôt n'est pas calculable
 
     def test_sans_releve_la_tresorerie_est_a_calculer_et_le_pdf_conseille_d_en_importer_un(self):
         with mock.patch.dict(os.environ, {"FIN_ANNEE_DB_PATH": os.path.join(self.work, "vide.db")}):
             r = self.pdf(); octets = r.get_data()
         t = texte_pdf(octets); self.assertEqual(nb_pages(octets), 1)
-        self.assertIn("Aucun relevé UBS (avec son solde de clôture) n'est importé", t); self.assertIn("Importer le dernier relevé UBS", t); self.assertIn("Saisir le taux de votre avis de taxation", t)
+        self.assertIn("Aucun relevé UBS (avec son solde de clôture) n'est importé", t); self.assertIn("Importer le dernier relevé UBS", t); self.assertIn("Obtenir les taux de Genève", t)
 
     def test_annee_invalide_retombe_sur_l_annee_courante_sans_erreur(self):
         for a in ("abc", "1500", ""):

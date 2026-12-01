@@ -1,0 +1,24 @@
+# Time Billing 9.2-rc54 — notes de version (01/12/2026)
+
+**rc54 = rc53 (3eb06b6) + classement appris par tiers, ordres groupés découpés, page « À classer », exercices précédents dans Fin d'année.**
+
+## Ce qui change pour le propriétaire
+- **Les mêmes charges se classent toutes seules.** Le relevé UBS donne maintenant le *tiers* de chaque mouvement (nom sans adresse, IBAN du tiers gardé en empreinte seulement). Quand vous classez un salaire, un loyer, une cotisation AVS…, une règle « même tiers → même compte » est posée sans clic de plus et appliquée tout de suite aux autres mouvements de ce tiers, puis à chaque relevé suivant (dès l'import). Un classement fait à la main n'est jamais changé par une règle.
+- **Ordres groupés UBS découpés** : chaque facture d'un « Ordre groupé e-banking » devient un mouvement à classer (tiers, motif, montant) ; le total payé par la banque n'est pas compté en plus dans le grand livre (la trésorerie garde le total). Si le détail ne tombe pas juste sur le total, l'ordre est gardé entier et signalé ; bouton **« Ventiler »** sur un mouvement pour saisir soi-même les factures (somme = total, annulable). Un relevé rc53 déjà importé, redéposé, fait apparaître le détail de ses ordres groupés (sauf ceux déjà classés à la main).
+- **Page « À classer »** : une page-formulaire, un menu de compte par ligne déjà rempli, case « aussi les suivantes (même tiers) », un seul bouton **« Valider la page »** (en haut et en bas), 100 lignes par page, filtre « tous » pour corriger en lot ; tout geste s'annule d'un coup (« Derniers gestes »). Sans script.
+- **« Tiers et règles »** : un tiers par ligne (compte actuel, nombre de mouvements, menu pour changer) ; changer reclasse d'un coup ses mouvements non classés à la main (et ceux classés à la main seulement si on les coche) ; règles désactivables.
+- **Règles de base suisses** élargies (AVS/AHV/APG, FER CIAM, SUVA/LAA/IJM, LPP/BVG, ESTV/AFC, impôts ICC/IFD, régies, leasing, SIG/Romande Énergie/Groupe E/BKW/EWZ, frais UBS « Prix pour… », cartes de crédit, logiciels, transports, repas, fournitures) ; règle « même tiers que l'an dernier ». Toutes passent après les règles apprises. « Zurich » ne désigne plus que l'assureur (les libellés UBS contiennent l'adresse du tiers).
+- **« Bilan de l'an dernier »** : dépôt du PDF des comptes annuels (bilan + compte de résultat) ou d'un grand livre de la fiduciaire ; contrôle actif = passif (écarts affichés, rien corrigé) ; reprise comme **soldes d'ouverture** de l'année suivante après confirmation (une saisie manuelle dans le grand livre passe toujours avant) ; colonnes **2025 / 2024** de comparaison dans le grand livre ; les grands livres apprennent où va chaque fournisseur (règles « reprises du grand livre », visibles et désactivables) et listent les incohérences (même tiers dans des comptes différents). Le PDF n'est jamais gardé.
+- **Règlements de l'exercice précédent** : un encaissement de janvier à mars égal à un débiteur d'ouverture (ou d'un client connu du grand livre de l'an dernier) est proposé « règlement de l'exercice précédent » (compte 1100, sans effet sur le résultat) ; sans bilan, « Rattacher à l'exercice précédent » sur le mouvement (tout ou une part), annulable.
+
+## Schéma
+`fin-annee.db` passe en **v9** : tables AJOUTÉES seulement (fin_regle_tiers, fin_sous_mouvement, fin_ordre_signale, fin_lot, fin_lot_ligne, fin_lot_regle, fin_anterieur_document, fin_anterieur_poste, fin_anterieur_ecriture) ; aucune colonne modifiée. Base de facturation : inchangée. Retour v9 → v8 : `schema.retour_v8()` (parties de mouvements retirées, tables v9 supprimées, données rc53 intactes), testé aller-retour.
+
+## Mise en ligne — séquence (identique à rc53)
+Étape 0 : `outils/preparer_release.py <sha> rc54 --conf-precedente …/prod-rc53.conf …`. Étape 1 : sauvegarde (`20-backup.sh`) ET sauvegarde JSON de Fin d'année. Étape 2 : `.env.rc54` = `cp -p .env`. Étape 3 : `10-preflight` → `30-rehearse` → `40-deploy` → `50-verify` avec `prod-rc54.conf`. Étape 4 : `/health` = 9.2-rc54 ; la migration v9 de `fin-annee.db` se fait au premier écran Fin d'année.
+
+## Retour arrière vers rc53
+`procedure/90-rollback.sh` vers `9.2-rc53-3eb06b6`. rc53 ignore les tables v9 ; mais les PARTIES d'ordres groupés (lignes de `fin_mouvement`) seraient comptées par rc53 en plus du total : avant de relancer rc53, exécuter `schema.retour_v8(<fin-annee.db>)` sur une copie vérifiée (ou restaurer la sauvegarde JSON de l'étape 1).
+
+## Tests
+43 tests nouveaux (`tests/test_fin_annee_rc54_classement.py`, jeux inventés de structure UBS réelle) ; 41 échouent sur 3eb06b6 (`journaux/fonc/rc54-preuve-base-echecs.txt`). Suite complète : 2289 tests, 2 échecs = la répétition rc51 → rc52 (`test_rc52_repeter_migration`, compare le dépôt au littéral 9.2-rc52, échoue par construction dès que la version change), 7 échecs attendus.

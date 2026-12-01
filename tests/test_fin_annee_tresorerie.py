@@ -23,6 +23,7 @@ from app.fin_annee.importation import service as releves
 from app.fin_annee.tresorerie import calendrier as tcal, graphique, prevision as pv, service as ts
 from tests import fixtures_fin_annee as fx, fixtures_fin_annee_f3 as f3, fixtures_fin_annee_f4 as f4
 from tests import test_fin_annee_grandlivre as t4
+from tests.fixtures_fin_annee_impot_taux import SansBareme
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ANNEE = 2026
@@ -152,7 +153,7 @@ class Saisies(t4.Base):
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------------ le scénario complet
-class Scenario(t4.Base):
+class Scenario(SansBareme, t4.Base):          # BILLING-IMPOT-TAUX : chemin « sans barème » (taux d'avis inventés ou aucun taux), voir tests/fixtures_fin_annee_impot_taux.py
     def setUp(self):
         super().setUp(); self.prepare(); gl.regler_cout_horaire(self.fin, chf(90))
         gl.ajouter_echeance(self.fin, "Assurance RC fictive", "6300", "debit", chf(150), "2026-11-15", "mensuelle")
@@ -338,7 +339,7 @@ class CalendrierIntegre(t4.Base):
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------------ écran
-class Ecran(t4.Base):
+class Ecran(SansBareme, t4.Base):          # BILLING-IMPOT-TAUX : chemin « sans barème » (taux d'avis inventés ou aucun taux), voir tests/fixtures_fin_annee_impot_taux.py
     URLS_POST = ("/fin-annee/tresorerie/reglages", "/fin-annee/tresorerie/echeance", "/fin-annee/tresorerie/echeance/1/supprimer")
 
     def setUp(self):

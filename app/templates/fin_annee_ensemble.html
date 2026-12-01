@@ -15,6 +15,8 @@
 <div class="kpi"><span class="k-label">Bénéfice après impôt estimé</span><span class="k-value" id="ensApres">{% if r.apres is not none %}{{r.apres|centimes|chf}}{% else %}à calculer{% endif %}</span><span class="k-sub">bénéfice avant impôt − impôt estimé</span></div>
 <div class="kpi"><span class="k-label">Réserve d'impôt à mettre de côté</span><span class="k-value" id="ensReserve">{% if r.reste is not none %}{{ r.reste|centimes|chf }}{% else %}à calculer{% endif %}</span><span class="k-sub">impôt estimé − acomptes déjà versés ({{ r.acomptes|centimes|chf }})</span></div>
 </div>
+{% if r.impot_lignes %}<div class="tablewrap"><table class="cards" id="ensImpotDetail"><tr><th scope="col">Impôt de l'exercice {{annee}} (estimation)</th><th scope="col" class="num">Montant</th></tr>
+{% for l in r.impot_lignes %}<tr><td data-label="Impôt">{{l.libelle}}{% if l.note and l.montant is not none %} <small>({{l.note}})</small>{% endif %}</td><td class="num nw" data-label="Montant">{% if l.montant is not none %}{{ l.montant|centimes|chf }}{% else %}<a href="{{l.lien}}" id="ensGeneveVoirComment">à calculer — voir comment</a>{% endif %}</td></tr>{% endfor %}</table></div>{% endif %}
 {% if r.credit %}<p class="warnbox">Les acomptes dépassent l'impôt estimé de {{ r.credit|centimes|chf }} : ce serait un crédit à récupérer ou à compenser. Ne le comptez pas comme acquis avant l'avis de taxation.</p>{% endif %}
 
 <div class="tablewrap"><table class="cards" id="ensTableau"><tr><th scope="col">Exercice {{annee}}</th><th scope="col" class="num">Réel</th><th scope="col" class="num">Prévu</th><th scope="col" class="num">Fin d'année</th></tr>

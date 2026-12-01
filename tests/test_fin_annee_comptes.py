@@ -42,19 +42,21 @@ class PlanDonnees(unittest.TestCase):
         for n in ("1020", "1100", "1280", "2208", "2850", "5000", "5700", "6000", "6940", "8900"): self.assertIn(n, par)
         self.assertEqual(par["1100"]["nature"], "actif"); self.assertEqual(par["3400"]["nature"], "produit"); self.assertEqual(par["6000"]["nature"], "charge")
 
-    def test_tva_garde_la_structure_mais_n_est_pas_utilisee(self):
+    def test_tva_due_utilisee_impot_prealable_non_utilise(self):
+        # BILL-RC54-GL (superviseur, 01/12/2026) : société assujettie à la TVA -> 2200 « TVA due » utilisé (paiements à l'ESTV) ; 1170 (impôt préalable) reste non utilisé
         par = {c["numero"]: c for c in plan.lire_plan_pme()["comptes"]}
-        for n in ("1170", "2200"): self.assertEqual(par[n]["utilise"], 0); self.assertIn("non assujettie", par[n]["note"])
+        self.assertEqual(par["2200"]["utilise"], 1); self.assertTrue(par["2200"]["note"].startswith("Société assujettie à la TVA"))
+        self.assertEqual(par["1170"]["utilise"], 0)
 
-    def test_aucune_regle_de_base_ne_cible_les_comptes_de_tva(self):
+    def test_les_regles_de_base_ne_ciblent_que_des_comptes_utilises_et_la_tva_due_seulement(self):
         regles = json.load(open(os.path.join(plan.DONNEES, "regles-societe.json"), encoding="utf-8"))
         self.assertTrue(regles["regles"]); cibles = {r["compte"] for r in regles["regles"]}
-        self.assertFalse(cibles & {"1170", "2200"}); par = {c["numero"]: c for c in plan.lire_plan_pme()["comptes"]}
+        self.assertNotIn("1170", cibles); self.assertIn("2200", cibles); par = {c["numero"]: c for c in plan.lire_plan_pme()["comptes"]}
         self.assertTrue(all(par[c]["utilise"] for c in cibles))
 
     def test_toutes_les_regles_de_base_se_chargent_et_pointent_un_compte_du_plan(self):
         comptes = {c["numero"]: cat.Compte(c["numero"], c["libelle"], c["nature"]) for c in plan.lire_plan_pme()["comptes"]}
-        e = cat.charger_regles(open(cs.FICHIER_REGLES, "rb").read(), comptes); self.assertEqual(len(e.regles), 17); self.assertEqual(len(e.empreinte), 64)
+        e = cat.charger_regles(open(cs.FICHIER_REGLES, "rb").read(), comptes); self.assertEqual(len(e.regles), 33); self.assertEqual(len(e.empreinte), 64)      # BILL-RC54 : 17 -> 29 règles de base ; BILL-RC54-GL : 33 (ESTV TVA en deux motifs, ESTV seule, impôt anticipé, IJM)
 
     def test_les_cas_qui_exigent_l_humain_sont_des_regles_a_confirmer(self):
         regles = {r["id"]: r for r in json.load(open(os.path.join(plan.DONNEES, "regles-societe.json"), encoding="utf-8"))["regles"]}
@@ -281,7 +283,7 @@ class Validation(Base):
 
     def test_refus_compte_inconnu_non_utilise_ou_sans_proposition(self):
         self.importe(); cs.classer(self.fin)
-        self.assertEqual(cs.valider(self.fin, self.mid(6), "9999"), "compte_inconnu"); self.assertEqual(cs.valider(self.fin, self.mid(6), "2200"), "compte_non_utilise")
+        self.assertEqual(cs.valider(self.fin, self.mid(6), "9999"), "compte_inconnu"); self.assertEqual(cs.valider(self.fin, self.mid(6), "1170"), "compte_non_utilise")
         self.assertEqual(cs.valider(self.fin, self.mid(6)), "sans_proposition"); self.assertEqual(cs.valider(self.fin, 99999, "6000"), "mouvement_inconnu")
         self.assertEqual(self.etat(6)[0][4], "a_valider")
 
@@ -290,50 +292,52 @@ class Validation(Base):
 
 
 class Apprentissage(Base):
+    # BILL-RC54 : ces tests gardent l'ancien parcours « proposer une règle, l'humain l'accepte » ; ils classent donc SANS apprentissage automatique
+    # (apprendre=False). L'apprentissage automatique par tiers (défaut depuis rc54) est testé dans tests/test_fin_annee_rc54_classement.py.
     def test_aucune_proposition_sans_correction_humaine(self):
         self.importe(); cs.classer(self.fin); self.assertEqual(cs.propositions(self.fin), [])
 
     def test_une_correction_propose_une_regle_et_ne_la_cree_jamais_seule(self):
-        self.importe(); cs.classer(self.fin); cs.valider(self.fin, self.mid(6), "2850")
+        self.importe(); cs.classer(self.fin); cs.valider(self.fin, self.mid(6), "2850", apprendre=False)
         p = cs.propositions(self.fin); self.assertEqual([(x["motif"], x["sens"], x["compte"], x["n"]) for x in p], [("Propriétaire Fictif", "debit", "2850", 1)])
         self.assertEqual(self.sql("SELECT COUNT(*) FROM fin_regle"), [(0,)]); self.assertEqual(self.etat(7)[0][4], "a_valider")      # le mouvement jumeau attend toujours
 
     def test_accepter_cree_la_regle_et_classe_le_jumeau_en_attente(self):
-        self.importe(); cs.classer(self.fin); cs.valider(self.fin, self.mid(6), "2850"); p = cs.propositions(self.fin)[0]
+        self.importe(); cs.classer(self.fin); cs.valider(self.fin, self.mid(6), "2850", apprendre=False); p = cs.propositions(self.fin)[0]
         self.assertEqual(cs.accepter_regle(self.fin, p["cle"], p["sens"], p["compte"]), 1)
         self.assertEqual(self.sql("SELECT type,motif,compte,sens,priorite,a_confirmer,active FROM fin_regle"), [("marchand", "Propriétaire Fictif", "2850", "debit", cs.PRIORITE_APPRISE, 0, 1)])
         self.assertEqual(self.etat(7), [("2850", None, "regle", "apprise-1", "categorisee", None)]); self.assertEqual(cs.propositions(self.fin), [])
         self.assertTrue(any(r["apprise"] and r["motif"] == "Propriétaire Fictif" for r in cs.regles(self.fin)[0]))
 
     def test_refuser_n_est_plus_repropose(self):
-        self.importe(); cs.classer(self.fin); cs.valider(self.fin, self.mid(6), "2850"); p = cs.propositions(self.fin)[0]
+        self.importe(); cs.classer(self.fin); cs.valider(self.fin, self.mid(6), "2850", apprendre=False); p = cs.propositions(self.fin)[0]
         self.assertTrue(cs.refuser_regle(self.fin, p["cle"], p["sens"], p["compte"])); self.assertEqual(cs.propositions(self.fin), [])
-        cs.valider(self.fin, self.mid(7), "2850"); self.assertEqual(cs.propositions(self.fin), []); self.assertEqual(self.sql("SELECT COUNT(*) FROM fin_regle"), [(0,)])
+        cs.valider(self.fin, self.mid(7), "2850", apprendre=False); self.assertEqual(cs.propositions(self.fin), []); self.assertEqual(self.sql("SELECT COUNT(*) FROM fin_regle"), [(0,)])
 
     def test_deux_corrections_identiques_comptent_deux(self):
-        self.importe(); cs.classer(self.fin); cs.valider(self.fin, self.mid(6), "2850"); cs.valider(self.fin, self.mid(7), "2850")
+        self.importe(); cs.classer(self.fin); cs.valider(self.fin, self.mid(6), "2850", apprendre=False); cs.valider(self.fin, self.mid(7), "2850", apprendre=False)
         self.assertEqual([x["n"] for x in cs.propositions(self.fin)], [2])
 
     def test_corrections_contradictoires_pas_de_proposition(self):
-        self.importe(); cs.classer(self.fin); cs.valider(self.fin, self.mid(6), "2850"); cs.valider(self.fin, self.mid(7), "5800"); self.assertEqual(cs.propositions(self.fin), [])
+        self.importe(); cs.classer(self.fin); cs.valider(self.fin, self.mid(6), "2850", apprendre=False); cs.valider(self.fin, self.mid(7), "5800", apprendre=False); self.assertEqual(cs.propositions(self.fin), [])
 
     def test_proposition_obsolete_refusee_a_l_acceptation(self):
-        self.importe(); cs.classer(self.fin); cs.valider(self.fin, self.mid(6), "2850")
+        self.importe(); cs.classer(self.fin); cs.valider(self.fin, self.mid(6), "2850", apprendre=False)
         self.assertIsNone(cs.accepter_regle(self.fin, "inconnu", "debit", "2850")); self.assertIsNone(cs.accepter_regle(self.fin, "proprietaire fictif", "credit", "2850")); self.assertEqual(self.sql("SELECT COUNT(*) FROM fin_regle"), [(0,)])
         self.assertFalse(cs.refuser_regle(self.fin, "inconnu", "debit", "2850"))
 
     def test_deja_couvert_par_une_regle_sure_pas_de_proposition_mais_une_regle_a_confirmer_oui(self):
-        self.importe(); cs.classer(self.fin); cs.valider(self.fin, self.mid(1), "6000")             # la règle « loyer » classait déjà ainsi
+        self.importe(); cs.classer(self.fin); cs.valider(self.fin, self.mid(1), "6000", apprendre=False)             # la règle « loyer » classait déjà ainsi
         self.assertEqual(cs.propositions(self.fin), [])
-        cs.valider(self.fin, self.mid(4), "5000"); p = cs.propositions(self.fin); self.assertEqual([(x["compte"], x["remplace"]) for x in p], [("5000", "b-salaire")])
+        cs.valider(self.fin, self.mid(4), "5000", apprendre=False); p = cs.propositions(self.fin); self.assertEqual([(x["compte"], x["remplace"]) for x in p], [("5000", "b-salaire")])
 
     def test_regle_apprise_passe_avant_la_regle_de_base_et_se_desactive(self):
-        self.importe(); cs.classer(self.fin); cs.valider(self.fin, self.mid(4), "5000"); p = cs.propositions(self.fin)[0]; cs.accepter_regle(self.fin, p["cle"], p["sens"], p["compte"])
+        self.importe(); cs.classer(self.fin); cs.valider(self.fin, self.mid(4), "5000", apprendre=False); p = cs.propositions(self.fin)[0]; cs.accepter_regle(self.fin, p["cle"], p["sens"], p["compte"])
         regles, _ = cs.regles(self.fin); self.assertEqual(regles[0]["id"], "apprise-1")           # priorité 5 : avant « b-salaire » (16)
         self.assertTrue(cs.desactiver_regle(self.fin, 1)); self.assertFalse(cs.desactiver_regle(self.fin, 1)); self.assertFalse([r for r in cs.regles(self.fin)[0] if r["id"] == "apprise-1" and r["active"]])
 
     def test_encaissement_et_paiement_meme_contrepartie_deux_sens_distincts(self):
-        self.importe(); cs.classer(self.fin); cs.valider(self.fin, self.mid(6), "2850"); self.assertEqual({x["sens"] for x in cs.propositions(self.fin)}, {"debit"})
+        self.importe(); cs.classer(self.fin); cs.valider(self.fin, self.mid(6), "2850", apprendre=False); self.assertEqual({x["sens"] for x in cs.propositions(self.fin)}, {"debit"})
 
 
 class PlanFiduciaire(Base):
@@ -362,16 +366,16 @@ class PlanFiduciaire(Base):
     def test_retirer_le_plan_defait_l_import_sauf_si_un_compte_sert(self):
         schema.migrate(self.fin); cs.initialiser(self.fin); cs.importer_plan(self.fin, f3.CSV_FIDUCIAIRE); self.assertEqual(cs.retirer_plan_fiduciaire(self.fin), 1)
         self.assertEqual(self.sql("SELECT COUNT(*) FROM fin_compte WHERE numero_fiduciaire IS NOT NULL OR origine='fiduciaire'"), [(0,)])
-        cs.importer_plan(self.fin, f3.CSV_FIDUCIAIRE); self.importe(); cs.classer(self.fin); self.assertEqual(cs.valider(self.fin, self.mid(10), "6999"), "ok"); self.assertIsNone(cs.retirer_plan_fiduciaire(self.fin))
+        cs.importer_plan(self.fin, f3.CSV_FIDUCIAIRE); self.importe(); cs.classer(self.fin); self.assertEqual(cs.valider(self.fin, self.mid(10), "6999", apprendre=False), "ok"); self.assertIsNone(cs.retirer_plan_fiduciaire(self.fin))
 
     def test_un_compte_fiduciaire_sert_au_classement_et_aux_regles_apprises(self):
-        self.importe(); cs.importer_plan(self.fin, f3.CSV_FIDUCIAIRE); cs.classer(self.fin); self.assertEqual(cs.valider(self.fin, self.mid(10), "6999"), "ok")
+        self.importe(); cs.importer_plan(self.fin, f3.CSV_FIDUCIAIRE); cs.classer(self.fin); self.assertEqual(cs.valider(self.fin, self.mid(10), "6999", apprendre=False), "ok")
         self.assertEqual([x["compte"] for x in cs.propositions(self.fin)], ["6999"]); self.assertEqual(sorted(k["numero"] for k in cs.comptes(self.fin) if k["usages"]), ["5700", "6000", "6300", "6510", "6940", "6950", "6999"])
 
 
 class Schema(Base):
     def test_migration_v4_additive_aller_retour(self):
-        self.assertEqual(schema.VERSION, 8); schema.migrate(self.fin); self.assertTrue({"fin_compte", "fin_regle", "fin_regle_refus", "fin_categorisation"} <= set(schema.tables(self.fin)))
+        self.assertEqual(schema.VERSION, 9); schema.migrate(self.fin); self.assertTrue({"fin_compte", "fin_regle", "fin_regle_refus", "fin_categorisation"} <= set(schema.tables(self.fin)))
         for _ in range(2): self.assertEqual(schema.migrate(self.fin), schema.VERSION)
         schema.rollback(self.fin); self.assertEqual(schema.tables(self.fin), []); self.assertEqual(schema.migrate(self.fin), schema.VERSION)
 
@@ -382,7 +386,7 @@ class Schema(Base):
         self.assertEqual(schema.migrate(self.fin), schema.VERSION); self.assertEqual(self.sql("SELECT COUNT(*) FROM fin_mouvement"), [(n,)]); self.assertIn("fin_categorisation", schema.tables(self.fin))
 
     def test_journal_codes_et_compteurs_seulement(self):
-        self.importe(); cs.classer(self.fin); cs.valider(self.fin, self.mid(6), "2850"); p = cs.propositions(self.fin)[0]; cs.accepter_regle(self.fin, p["cle"], p["sens"], p["compte"])
+        self.importe(); cs.classer(self.fin); cs.valider(self.fin, self.mid(6), "2850", apprendre=False); p = cs.propositions(self.fin)[0]; cs.accepter_regle(self.fin, p["cle"], p["sens"], p["compte"])
         cs.importer_plan(self.fin, f3.CSV_FIDUCIAIRE); cs.retirer_plan_fiduciaire(self.fin)
         rows = [r[0] for r in self.sql("SELECT action FROM fin_journal WHERE id>0 ORDER BY id")]
         for a in ("plan_initialise", "categorisation_lancee", "categorisation_validee", "regle_acceptee", "plan_importe", "plan_fiduciaire_retire"): self.assertIn(a, rows)
@@ -391,7 +395,7 @@ class Schema(Base):
         with self.assertRaises(ValueError): journal.log(self.fin, "regle_acceptee", compteur="Swisscom")
 
     def test_aucune_ecriture_dans_la_base_de_facturation(self):
-        self.importe(); avant = self.sha(self.db); cs.classer(self.fin); cs.valider(self.fin, self.mid(6), "2850"); cs.importer_plan(self.fin, f3.CSV_FIDUCIAIRE); cs.propositions(self.fin)
+        self.importe(); avant = self.sha(self.db); cs.classer(self.fin); cs.valider(self.fin, self.mid(6), "2850", apprendre=False); cs.importer_plan(self.fin, f3.CSV_FIDUCIAIRE); cs.propositions(self.fin)
         self.assertEqual(self.sha(self.db), avant)
 
     def test_droits_du_fichier_inchanges(self):
@@ -433,7 +437,7 @@ class Ecran(Base):
 
     def test_page_vide_dit_qu_il_n_y_a_pas_de_mouvement_et_le_plan_est_sourcé(self):
         h = self.page(); self.assertIn("Aucun mouvement", h); self.assertIn("indicative, à faire confirmer par la fiduciaire", h); self.assertIn("Käfer", h); self.assertIn("non utilisé (pas de TVA)", h)
-        self.assertIn("La TVA n'est pas alimentée", h); self.assertIn("Plan comptable", h)
+        self.assertIn("vont au compte 2200 « TVA due »", h)          # BILL-RC54-GL : société assujettie (superviseur 01/12/2026); self.assertIn("Plan comptable", h)
 
     def test_parcours_classer_valider_apprendre(self):
         self.depose(); h = self.page(); self.assertIn("Classer les mouvements (14)", h)
@@ -450,7 +454,7 @@ class Ecran(Base):
 
     def test_refus_en_clair_sans_rien_ecrire(self):
         mid = self.fid(6); self.post("/fin-annee/comptes/classer")
-        for compte, texte in (("9999", "n'existe pas"), ("2200", "non utilisé")):
+        for compte, texte in (("9999", "n'existe pas"), ("1170", "non utilisé")):
             h = html.unescape(self.post("/fin-annee/comptes/valider", mouvement_id=str(mid), compte=compte).get_data(as_text=True)); self.assertIn("Classement refusé", h); self.assertIn(texte, h)
         h = html.unescape(self.post("/fin-annee/comptes/valider", mouvement_id="abc").get_data(as_text=True)); self.assertIn("Classement refusé", h)
         self.assertEqual(self.sql("SELECT etat FROM fin_categorisation WHERE mouvement_id=?", (mid,)), [("a_valider",)])

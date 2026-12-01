@@ -1,16 +1,16 @@
 {
- "version": 1,
+ "version": 2,
  "statut_global": "a_verifier",
  "revu_le": null,
  "revu_par": null,
- "avertissement": "Ces données sont recopiées de mémoire à partir des textes cités ; aucune n'a été confrontée à la version en vigueur sur Fedlex ni à l'administration fiscale genevoise. Statut « a_verifier » tant que la fiduciaire ne les a pas relues. Aucun taux cantonal ou communal n'est inscrit ici : il se saisit d'après l'avis de taxation.",
+ "avertissement": "Données recopiées à partir des textes cités ; aucune n'a été relue par la fiduciaire. Statut « a_verifier » tant qu'elle ne les a pas relues. Le barème de Genève (taux de base, centimes additionnels, communes) vient de la calculette officielle 2026 de l'administration fiscale cantonale : il sert d'estimation tant que les taux de l'avis de taxation de la société ne sont pas saisis. L'avis de taxation prévaut toujours.",
  "parametres": [
   {
    "id": "ifd.taux_benefice",
    "libelle": "Impôt fédéral direct : taux sur le bénéfice net des personnes morales",
    "valeur": "8.5",
    "unite": "pour cent",
-   "source": "Loi fédérale sur l'impôt fédéral direct (LIFD, RS 642.11), art. 68. À confronter à Fedlex (fedlex.admin.ch).",
+   "source": "Loi fédérale sur l'impôt fédéral direct (LIFD, RS 642.11), art. 68 ; même taux dans la feuille « Calculette SA IFD 2026 » de la calculette officielle de Genève (2026). À confronter à Fedlex (fedlex.admin.ch).",
    "statut": "a_verifier",
    "a_saisir": false
   },
@@ -61,21 +61,151 @@
   },
   {
    "id": "ge.taux_benefice",
-   "libelle": "Genève : taux d'impôt cantonal et communal sur le bénéfice",
+   "libelle": "Genève : taux d'impôt cantonal et communal sur le bénéfice, d'après l'avis de taxation de la société",
    "valeur": null,
    "unite": "pour cent",
-   "source": "À saisir d'après le dernier avis de taxation de la société (administration fiscale cantonale de Genève). Aucune valeur n'est inscrite : pas de taux inventé.",
+   "source": "À saisir à l'écran d'après l'avis de taxation de la société (administration fiscale cantonale de Genève). À défaut, le calcul utilise le barème officiel 2026 ci-dessous (estimation). Aucune valeur n'est inscrite ici.",
    "statut": "a_saisir",
    "a_saisir": true
   },
   {
    "id": "ge.taux_capital",
-   "libelle": "Genève : taux d'impôt cantonal et communal sur le capital propre",
+   "libelle": "Genève : taux d'impôt cantonal et communal sur le capital propre, d'après l'avis de taxation de la société",
    "valeur": null,
    "unite": "pour mille",
-   "source": "À saisir d'après le dernier avis de taxation de la société (administration fiscale cantonale de Genève). Aucune valeur n'est inscrite : pas de taux inventé.",
+   "source": "À saisir à l'écran d'après l'avis de taxation de la société (administration fiscale cantonale de Genève). À défaut, le calcul utilise le barème officiel 2026 ci-dessous (estimation). Aucune valeur n'est inscrite ici.",
    "statut": "a_saisir",
    "a_saisir": true
+  },
+  {
+   "id": "ge.bareme.periode",
+   "libelle": "Genève : période fiscale du barème officiel relevé (le barème ne sert qu'à cet exercice)",
+   "valeur": "2026",
+   "unite": "année",
+   "source": "Administration fiscale cantonale de Genève, « Calcul de l'impôt sur les sociétés 2026 », fichier caculette-pm-sa-icc-ifd-2026.xlsx (www.ge.ch/document/calcul-impot-societes, publié le 10/07/2025), feuille « Calculette SA ICC 2026 », périodes fiscales 2026 = 01.01.2026 → 31.12.2026 ; relevé par le superviseur le 01/12/2026. À relire par la fiduciaire ; l'avis de taxation prévaut.",
+   "statut": "a_verifier",
+   "a_saisir": false
+  },
+  {
+   "id": "ge.benefice.taux_base",
+   "libelle": "Genève, bénéfice : taux de base de l'impôt (sur le bénéfice net imposable après impôts)",
+   "valeur": "3.33",
+   "unite": "pour cent",
+   "source": "Administration fiscale cantonale de Genève, « Calcul de l'impôt sur les sociétés 2026 », fichier caculette-pm-sa-icc-ifd-2026.xlsx (www.ge.ch/document/calcul-impot-societes, publié le 10/07/2025), feuille « Calculette SA ICC 2026 », cellule « taux » de l'impôt sur le bénéfice (taux ordinaire ; le taux réduit de 0 % n'est pas repris) ; relevé par le superviseur le 01/12/2026. À relire par la fiduciaire ; l'avis de taxation prévaut.",
+   "statut": "a_verifier",
+   "a_saisir": false
+  },
+  {
+   "id": "ge.benefice.centimes_cantonaux",
+   "libelle": "Genève, bénéfice : centimes additionnels cantonaux (en pour cent de l'impôt de base)",
+   "valeur": "88.5",
+   "unite": "pour cent de l'impôt de base",
+   "source": "Administration fiscale cantonale de Genève, « Calcul de l'impôt sur les sociétés 2026 », fichier caculette-pm-sa-icc-ifd-2026.xlsx (www.ge.ch/document/calcul-impot-societes, publié le 10/07/2025), feuille « Calculette SA ICC 2026 » ; relevé par le superviseur le 01/12/2026. À relire par la fiduciaire ; l'avis de taxation prévaut.",
+   "statut": "a_verifier",
+   "a_saisir": false
+  },
+  {
+   "id": "ge.benefice.centimes_complementaires",
+   "libelle": "Genève, bénéfice : centimes additionnels complémentaires (en pour cent de l'impôt de base)",
+   "valeur": "28.5",
+   "unite": "pour cent de l'impôt de base",
+   "source": "Administration fiscale cantonale de Genève, « Calcul de l'impôt sur les sociétés 2026 », fichier caculette-pm-sa-icc-ifd-2026.xlsx (www.ge.ch/document/calcul-impot-societes, publié le 10/07/2025), feuille « Calculette SA ICC 2026 » ; relevé par le superviseur le 01/12/2026. À relire par la fiduciaire ; l'avis de taxation prévaut.",
+   "statut": "a_verifier",
+   "a_saisir": false
+  },
+  {
+   "id": "ge.capital.taux_base",
+   "libelle": "Genève, capital propre : taux de base de l'impôt (taux ordinaire)",
+   "valeur": "1.8",
+   "unite": "pour mille",
+   "source": "Administration fiscale cantonale de Genève, « Calcul de l'impôt sur les sociétés 2026 », fichier caculette-pm-sa-icc-ifd-2026.xlsx (www.ge.ch/document/calcul-impot-societes, publié le 10/07/2025), feuille « Calculette SA ICC 2026 », taux ordinaire (le taux réduit de 0,005 pour mille, LIPM art. 33, 34 ou 36, n'est pas repris) ; relevé par le superviseur le 01/12/2026. À relire par la fiduciaire ; l'avis de taxation prévaut.",
+   "statut": "a_verifier",
+   "a_saisir": false
+  },
+  {
+   "id": "ge.capital.centimes_cantonaux",
+   "libelle": "Genève, capital propre : centimes additionnels cantonaux (en pour cent de l'impôt de base)",
+   "valeur": "77.5",
+   "unite": "pour cent de l'impôt de base",
+   "source": "Administration fiscale cantonale de Genève, « Calcul de l'impôt sur les sociétés 2026 », fichier caculette-pm-sa-icc-ifd-2026.xlsx (www.ge.ch/document/calcul-impot-societes, publié le 10/07/2025), feuille « Calculette SA ICC 2026 » ; relevé par le superviseur le 01/12/2026. À relire par la fiduciaire ; l'avis de taxation prévaut.",
+   "statut": "a_verifier",
+   "a_saisir": false
+  },
+  {
+   "id": "ge.commune.part_communale",
+   "libelle": "Genève : part de l'impôt de base sur laquelle s'appliquent les centimes additionnels de la commune",
+   "valeur": "80",
+   "unite": "pour cent de l'impôt de base",
+   "source": "Administration fiscale cantonale de Genève, « Calcul de l'impôt sur les sociétés 2026 », fichier caculette-pm-sa-icc-ifd-2026.xlsx (www.ge.ch/document/calcul-impot-societes, publié le 10/07/2025), feuille « Calculette SA ICC 2026 » ; relevé par le superviseur le 01/12/2026. À relire par la fiduciaire ; l'avis de taxation prévaut.",
+   "statut": "a_verifier",
+   "a_saisir": false
+  },
+  {
+   "id": "ge.commune.part_perequation",
+   "libelle": "Genève : part de l'impôt de base sur laquelle s'applique le fonds de péréquation intercommunale",
+   "valeur": "20",
+   "unite": "pour cent de l'impôt de base",
+   "source": "Administration fiscale cantonale de Genève, « Calcul de l'impôt sur les sociétés 2026 », fichier caculette-pm-sa-icc-ifd-2026.xlsx (www.ge.ch/document/calcul-impot-societes, publié le 10/07/2025), feuille « Calculette SA ICC 2026 » ; relevé par le superviseur le 01/12/2026. À relire par la fiduciaire ; l'avis de taxation prévaut.",
+   "statut": "a_verifier",
+   "a_saisir": false
+  },
+  {
+   "id": "ge.commune.perequation_centimes",
+   "libelle": "Genève : centimes du fonds de péréquation intercommunale (relevé pour la commune de Genève ; le relevé ne dit pas s'il change avec la commune)",
+   "valeur": "44.5",
+   "unite": "pour cent",
+   "source": "Administration fiscale cantonale de Genève, « Calcul de l'impôt sur les sociétés 2026 », fichier caculette-pm-sa-icc-ifd-2026.xlsx (www.ge.ch/document/calcul-impot-societes, publié le 10/07/2025), feuille « Calculette SA ICC 2026 » (exemple de la commune de Genève, code 6621) ; relevé par le superviseur le 01/12/2026. À relire par la fiduciaire ; l'avis de taxation prévaut.",
+   "statut": "a_verifier",
+   "a_saisir": false
+  },
+  {
+   "id": "ge.capital.imputation",
+   "libelle": "Genève : réduction de l'impôt sur le capital du montant de l'impôt de base sur le bénéfice (LIPM art. 36A : − le plus petit des deux impôts de base)",
+   "valeur": true,
+   "unite": "oui/non",
+   "source": "Administration fiscale cantonale de Genève, « Calcul de l'impôt sur les sociétés 2026 », fichier caculette-pm-sa-icc-ifd-2026.xlsx (www.ge.ch/document/calcul-impot-societes, publié le 10/07/2025), feuille « Calculette SA ICC 2026 », ligne « Réduction de l'impôt sur le capital (LIPM art. 36A) » ; relevé par le superviseur le 01/12/2026. À relire par la fiduciaire ; l'avis de taxation prévaut.",
+   "statut": "a_verifier",
+   "a_saisir": false
+  },
+  {
+   "id": "ge.communes",
+   "libelle": "Genève : centimes additionnels communaux par commune (communes relevées dans le tableau « SA Data » ; liste partielle)",
+   "valeur": [
+    {
+     "nom": "Genève",
+     "code": "6621",
+     "centimes": "45.49"
+    },
+    {
+     "nom": "Carouge",
+     "code": null,
+     "centimes": "40"
+    },
+    {
+     "nom": "Cologny",
+     "code": null,
+     "centimes": "25"
+    },
+    {
+     "nom": "Lancy",
+     "code": null,
+     "centimes": "47"
+    },
+    {
+     "nom": "Onex",
+     "code": null,
+     "centimes": "50.5"
+    },
+    {
+     "nom": "Vernier",
+     "code": null,
+     "centimes": "50"
+    }
+   ],
+   "unite": "liste",
+   "source": "Administration fiscale cantonale de Genève, « Calcul de l'impôt sur les sociétés 2026 », fichier caculette-pm-sa-icc-ifd-2026.xlsx (www.ge.ch/document/calcul-impot-societes, publié le 10/07/2025), feuille « Calculette SA ICC 2026 », tableau « SA Data » (seules ces six communes ont été relevées ; les autres communes du tableau ne sont pas dans ce fichier) ; relevé par le superviseur le 01/12/2026. À relire par la fiduciaire ; l'avis de taxation prévaut.",
+   "statut": "a_verifier",
+   "a_saisir": false
   }
  ]
 }
