@@ -1,0 +1,49 @@
+127.0.0.1 - - [02/Dec/2026 08:58:58] "GET /login HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 08:58:58] "[32mPOST /login HTTP/1.1[0m" 302 -
+127.0.0.1 - - [02/Dec/2026 08:58:59] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 08:58:59] "GET /fin-annee/grand-livre?annee=2026 HTTP/1.1" 200 -
+PASS [bureau-1280] premier relevé : bouton « C'est normal : pas de mouvements avant cette date »
+PASS [bureau-1280] historiques : « 3 paiements reçus … correspondent chacun, au centime, à une facture historique »
+PASS [bureau-1280] déjà payée explicite : facture, mandat, date, montant, paiement, payeur
+PASS [bureau-1280] déjà payée : boutons « Rapprocher » et « Ce n'est pas elle »
+PASS [bureau-1280] seuil TVA : bouton « C'est volontaire : ne pas dépasser le seuil »
+PASS [bureau-1280] la facture 2026-01 (même montant et même date que l'historique) n'est plus « déjà payée »
+PASS [bureau-1280] pas de débordement horizontal (grand livre, avant)
+127.0.0.1 - - [02/Dec/2026 08:59:00] "GET /fin-annee/paiements HTTP/1.1" 200 -
+PASS [bureau-1280] bandeau : « 3 paiements correspondent chacun à une facture historique de même montant »
+PASS [bureau-1280] P1 : facture historique du 16.03.2026, mandat Mandat Alpha Printemps
+PASS [bureau-1280] P1 : la facture numérotée de même montant passe après
+PASS [bureau-1280] P2 : deux candidates, la plus proche en date (10.04) avant 10.02
+127.0.0.1 - - [02/Dec/2026 08:59:00] "[32mPOST /fin-annee/paiements/historique/confirmer HTTP/1.1[0m" 302 -
+127.0.0.1 - - [02/Dec/2026 08:59:00] "GET /fin-annee/paiements HTTP/1.1" 200 -
+PASS [bureau-1280] confirmer : message « Rapprochement confirmé avec la facture historique »
+PASS [bureau-1280] confirmer : la page revient en haut
+PASS [bureau-1280] rapprochements enregistrés : « Historique du 16.03.2026 »
+PASS [bureau-1280] pas de débordement horizontal (paiements)
+127.0.0.1 - - [02/Dec/2026 08:59:01] "GET /fin-annee/grand-livre?annee=2026 HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 08:59:01] "[32mPOST /fin-annee/grand-livre/avis HTTP/1.1[0m" 302 -
+127.0.0.1 - - [02/Dec/2026 08:59:01] "GET /fin-annee/grand-livre?annee=2026 HTTP/1.1" 200 -
+PASS [bureau-1280] premier relevé : ligne OK avec la date
+127.0.0.1 - - [02/Dec/2026 08:59:02] "[32mPOST /fin-annee/grand-livre/pas-ce-paiement HTTP/1.1[0m" 302 -
+127.0.0.1 - - [02/Dec/2026 08:59:02] "GET /fin-annee/grand-livre?annee=2026 HTTP/1.1" 200 -
+PASS [bureau-1280] « Ce n'est pas elle » : la facture 2026-02 est comptée à encaisser (ligne OK annulable)
+127.0.0.1 - - [02/Dec/2026 08:59:02] "[32mPOST /fin-annee/grand-livre/avis HTTP/1.1[0m" 302 -
+127.0.0.1 - - [02/Dec/2026 08:59:02] "GET /fin-annee/grand-livre?annee=2026 HTTP/1.1" 200 -
+PASS [bureau-1280] seuil TVA : ligne d'information « Chiffre d'affaires projeté … sur seuil … : marge … CHF »
+PASS [bureau-1280] 2 historiques encore à confirmer (P1 confirmé)
+127.0.0.1 - - [02/Dec/2026 08:59:03] "GET /login HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 08:59:03] "[32mPOST /login HTTP/1.1[0m" 302 -
+127.0.0.1 - - [02/Dec/2026 08:59:03] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 08:59:04] "GET /fin-annee/paiements HTTP/1.1" 200 -
+PASS [telephone-390] pas de débordement horizontal (paiements, 390)
+127.0.0.1 - - [02/Dec/2026 08:59:04] "GET /fin-annee/grand-livre?annee=2026 HTTP/1.1" 200 -
+PASS [telephone-390] pas de débordement horizontal (grand livre, 390)
+127.0.0.1 - - [02/Dec/2026 08:59:04] "[32mPOST /fin-annee/grand-livre/avis/retirer HTTP/1.1[0m" 302 -
+127.0.0.1 - - [02/Dec/2026 08:59:04] "GET /fin-annee/grand-livre?annee=2026 HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 08:59:05] "[32mPOST /fin-annee/grand-livre/avis/retirer HTTP/1.1[0m" 302 -
+127.0.0.1 - - [02/Dec/2026 08:59:05] "GET /fin-annee/grand-livre?annee=2026 HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 08:59:05] "[32mPOST /fin-annee/grand-livre/pas-ce-paiement/annuler HTTP/1.1[0m" 302 -
+127.0.0.1 - - [02/Dec/2026 08:59:05] "GET /fin-annee/grand-livre?annee=2026 HTTP/1.1" 200 -
+PASS [telephone-390] après « Annuler » : les trois alertes d'origine reviennent
+PASS [telephone-390] aucune erreur JavaScript
+23/23 PASS

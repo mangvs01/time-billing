@@ -1,0 +1,92 @@
+127.0.0.1 - - [02/Dec/2026 15:48:42] "GET /login HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 15:48:43] "[32mPOST /login HTTP/1.1[0m" 302 -
+127.0.0.1 - - [02/Dec/2026 15:48:43] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 15:48:45] "GET /fin-annee/grand-livre?annee=2026 HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 15:48:45] "GET /fin-annee/categories HTTP/1.1" 200 -
+PASS [bureau-1280-sombre] menu Fin d'année → « Catégories » ouvre l'écran (année en cours)
+PASS [bureau-1280-sombre] thème appliqué
+127.0.0.1 - - [02/Dec/2026 15:48:46] "GET /fin-annee/categories?genre=annee&p=2024 HTTP/1.1" 200 -
+PASS [bureau-1280-sombre] 2024, dépenses : 7 catégories + « Autres »
+PASS [bureau-1280-sombre] noms, montants et parts écrits (pas la couleur seule)
+PASS [bureau-1280-sombre] pastille « Loyer » dans la teinte sombre de la palette
+PASS [bureau-1280-sombre] barre de répartition : un segment par ligne
+PASS [bureau-1280-sombre] première période : « Pas de comparaison »
+PASS [bureau-1280-sombre] pas de débordement horizontal (année)
+127.0.0.1 - - [02/Dec/2026 15:48:46] "GET /fin-annee/categories?genre=mois&p=2025-04 HTTP/1.1" 200 -
+PASS [bureau-1280-sombre] avril 2025 : remboursement listé à part
+PASS [bureau-1280-sombre] comparaison avec mars 2025 (flèche et écart écrits)
+PASS [bureau-1280-sombre] « Loyer » garde la même couleur d'une période à l'autre
+PASS [bureau-1280-sombre] pas de débordement horizontal (mois)
+127.0.0.1 - - [02/Dec/2026 15:48:47] "GET /fin-annee/categories?genre=mois&p=2025-04&voir=depense:6000 HTTP/1.1" 200 -
+PASS [bureau-1280-sombre] clic sur « Loyer » : détail avec l'écriture du mois et « Fermer le détail »
+PASS [bureau-1280-sombre] pas de débordement horizontal (détail)
+127.0.0.1 - - [02/Dec/2026 15:48:49] "GET /fin-annee/categories?genre=mois&p=2025-03 HTTP/1.1" 200 -
+PASS [bureau-1280-sombre] « ← » mène à mars 2025
+127.0.0.1 - - [02/Dec/2026 15:48:50] "GET /fin-annee/categories?genre=semestre&p=2025-S1 HTTP/1.1" 200 -
+PASS [bureau-1280-sombre] bascule « Semestre » : 1er semestre 2025
+127.0.0.1 - - [02/Dec/2026 15:48:51] "GET /fin-annee/categories?genre=semestre&p=2025-S2 HTTP/1.1" 200 -
+PASS [bureau-1280-sombre] « → » : 2e semestre 2025, la publicité apparaît (« nouveau »)
+127.0.0.1 - - [02/Dec/2026 15:48:52] "GET /fin-annee/categories?genre=mois&p=2025-08 HTTP/1.1" 200 -
+PASS [bureau-1280-sombre] mois creux (août 2025) : « Aucun revenu » et « Aucune dépense », rien de cassé
+127.0.0.1 - - [02/Dec/2026 15:48:53] "GET /login HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 15:48:55] "[32mPOST /login HTTP/1.1[0m" 302 -
+127.0.0.1 - - [02/Dec/2026 15:48:55] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 15:48:57] "GET /fin-annee/grand-livre?annee=2026 HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 15:48:58] "GET /fin-annee/categories HTTP/1.1" 200 -
+PASS [bureau-1280-clair] menu Fin d'année → « Catégories » ouvre l'écran (année en cours)
+PASS [bureau-1280-clair] thème appliqué
+127.0.0.1 - - [02/Dec/2026 15:48:59] "GET /fin-annee/categories?genre=annee&p=2024 HTTP/1.1" 200 -
+PASS [bureau-1280-clair] 2024, dépenses : 7 catégories + « Autres »
+PASS [bureau-1280-clair] noms, montants et parts écrits (pas la couleur seule)
+PASS [bureau-1280-clair] pastille « Loyer » dans la teinte claire de la palette
+PASS [bureau-1280-clair] barre de répartition : un segment par ligne
+PASS [bureau-1280-clair] première période : « Pas de comparaison »
+PASS [bureau-1280-clair] pas de débordement horizontal (année)
+127.0.0.1 - - [02/Dec/2026 15:49:01] "GET /fin-annee/categories?genre=mois&p=2025-04 HTTP/1.1" 200 -
+PASS [bureau-1280-clair] avril 2025 : remboursement listé à part
+PASS [bureau-1280-clair] comparaison avec mars 2025 (flèche et écart écrits)
+PASS [bureau-1280-clair] « Loyer » garde la même couleur d'une période à l'autre
+PASS [bureau-1280-clair] pas de débordement horizontal (mois)
+127.0.0.1 - - [02/Dec/2026 15:49:04] "GET /fin-annee/categories?genre=mois&p=2025-04&voir=depense:6000 HTTP/1.1" 200 -
+PASS [bureau-1280-clair] clic sur « Loyer » : détail avec l'écriture du mois et « Fermer le détail »
+PASS [bureau-1280-clair] pas de débordement horizontal (détail)
+127.0.0.1 - - [02/Dec/2026 15:49:06] "GET /fin-annee/categories?genre=mois&p=2025-03 HTTP/1.1" 200 -
+PASS [bureau-1280-clair] « ← » mène à mars 2025
+127.0.0.1 - - [02/Dec/2026 15:49:07] "GET /fin-annee/categories?genre=semestre&p=2025-S1 HTTP/1.1" 200 -
+PASS [bureau-1280-clair] bascule « Semestre » : 1er semestre 2025
+127.0.0.1 - - [02/Dec/2026 15:49:07] "GET /fin-annee/categories?genre=semestre&p=2025-S2 HTTP/1.1" 200 -
+PASS [bureau-1280-clair] « → » : 2e semestre 2025, la publicité apparaît (« nouveau »)
+127.0.0.1 - - [02/Dec/2026 15:49:08] "GET /fin-annee/categories?genre=mois&p=2025-08 HTTP/1.1" 200 -
+PASS [bureau-1280-clair] mois creux (août 2025) : « Aucun revenu » et « Aucune dépense », rien de cassé
+127.0.0.1 - - [02/Dec/2026 15:49:09] "GET /login HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 15:49:09] "[32mPOST /login HTTP/1.1[0m" 302 -
+127.0.0.1 - - [02/Dec/2026 15:49:10] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 15:49:10] "GET /fin-annee/grand-livre?annee=2026 HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 15:49:11] "GET /fin-annee/categories HTTP/1.1" 200 -
+PASS [telephone-390-sombre] menu Fin d'année → « Catégories » ouvre l'écran (année en cours)
+PASS [telephone-390-sombre] thème appliqué
+127.0.0.1 - - [02/Dec/2026 15:49:11] "GET /fin-annee/categories?genre=annee&p=2024 HTTP/1.1" 200 -
+PASS [telephone-390-sombre] 2024, dépenses : 7 catégories + « Autres »
+PASS [telephone-390-sombre] noms, montants et parts écrits (pas la couleur seule)
+PASS [telephone-390-sombre] pastille « Loyer » dans la teinte sombre de la palette
+PASS [telephone-390-sombre] barre de répartition : un segment par ligne
+PASS [telephone-390-sombre] première période : « Pas de comparaison »
+PASS [telephone-390-sombre] pas de débordement horizontal (année)
+127.0.0.1 - - [02/Dec/2026 15:49:12] "GET /fin-annee/categories?genre=mois&p=2025-04 HTTP/1.1" 200 -
+PASS [telephone-390-sombre] avril 2025 : remboursement listé à part
+PASS [telephone-390-sombre] comparaison avec mars 2025 (flèche et écart écrits)
+PASS [telephone-390-sombre] « Loyer » garde la même couleur d'une période à l'autre
+PASS [telephone-390-sombre] pas de débordement horizontal (mois)
+127.0.0.1 - - [02/Dec/2026 15:49:12] "GET /fin-annee/categories?genre=mois&p=2025-04&voir=depense:6000 HTTP/1.1" 200 -
+PASS [telephone-390-sombre] clic sur « Loyer » : détail avec l'écriture du mois et « Fermer le détail »
+PASS [telephone-390-sombre] pas de débordement horizontal (détail)
+127.0.0.1 - - [02/Dec/2026 15:49:13] "GET /fin-annee/categories?genre=mois&p=2025-03 HTTP/1.1" 200 -
+PASS [telephone-390-sombre] « ← » mène à mars 2025
+127.0.0.1 - - [02/Dec/2026 15:49:14] "GET /fin-annee/categories?genre=semestre&p=2025-S1 HTTP/1.1" 200 -
+PASS [telephone-390-sombre] bascule « Semestre » : 1er semestre 2025
+127.0.0.1 - - [02/Dec/2026 15:49:14] "GET /fin-annee/categories?genre=semestre&p=2025-S2 HTTP/1.1" 200 -
+PASS [telephone-390-sombre] « → » : 2e semestre 2025, la publicité apparaît (« nouveau »)
+127.0.0.1 - - [02/Dec/2026 15:49:15] "GET /fin-annee/categories?genre=mois&p=2025-08 HTTP/1.1" 200 -
+PASS [telephone-390-sombre] mois creux (août 2025) : « Aucun revenu » et « Aucune dépense », rien de cassé
+PASS [fin] aucune erreur JavaScript
+55/55 PASS

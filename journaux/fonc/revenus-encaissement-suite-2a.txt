@@ -1,0 +1,61 @@
+run_tests_parallel: 29 module(s) in 24 batch(es), 3 process(es) at a time [RC25_FAST=1: no fsync on the throw-away databases]
+  batch  2:  1 modules, 26 tests, 59 s, OK
+  batch  1:  1 modules, 17 tests, 74 s, OK
+  batch  3:  1 modules, 18 tests, 102 s, OK
+  batch  4:  1 modules, 16 tests, 58 s, OK
+  batch  6:  1 modules, 20 tests, 30 s, OK
+  batch  5:  1 modules, 24 tests, 61 s, OK
+  batch  7:  1 modules, 38 tests, 27 s, OK
+  batch  9:  1 modules, 20 tests, 18 s, OK
+  batch  8:  1 modules, 35 tests, 27 s, OK
+  batch 10:  1 modules, 3 tests, 28 s, OK
+  batch 11:  1 modules, 9 tests, 19 s, OK
+  batch 12:  1 modules, 15 tests, 21 s, OK
+  batch 14:  1 modules, 34 tests, 16 s, OK
+  batch 13:  1 modules, 11 tests, 20 s, OK
+  batch 15:  1 modules, 29 tests, 20 s, OK
+  batch 16:  1 modules, 14 tests, 15 s, OK
+  batch 17:  1 modules, 6 tests, 26 s, OK
+  batch 18:  2 modules, 8 tests, 21 s, OK
+  batch 19:  2 modules, 22 tests, 33 s, OK
+  batch 20:  1 modules, 17 tests, 31 s, OK
+  batch 21:  2 modules, 13 tests, 35 s, OK
+  batch 22:  2 modules, 21 tests, 22 s, OK
+  batch 23:  1 modules, 12 tests, 25 s, OK
+  batch 24:  2 modules, 25 tests, 22 s, OK
+
+Slowest 30 tests (seconds, measured inside their process):
+    46.70  tests.test_perf_ecrans.Generation.test_deterministe_et_valide
+    41.19  tests.test_rc10_security.Inputs.test_workbook_row_limit
+    23.40  tests.test_qr_recette.Recette.test_B_facture_qr_iban_reference_qrr
+    19.19  tests.test_procedure_adverse.Adverse.test_with_dash_p_inherited_functions_are_ignored_and_the_guard_still_decides
+    19.11  tests.test_procedure_adverse.Adverse.test_protection_files_not_owned_by_root_or_writable_lose_the_exception
+    17.91  tests.test_procedure_adverse.Adverse.test_conf_given_as_pipe_device_or_odd_filename_is_not_executed
+    16.90  tests.test_qr_recette.Recette.test_C_avoir_impute_le_montant_du_bulletin_est_le_net_a_payer
+    15.10  tests.test_qr_recette.Recette.test_A_facture_scor_de_bout_en_bout
+    10.80  tests.test_rc10_readonly.ReadOnly.test_r1_r4_consultation_changes_nothing
+     8.79  tests.test_procedure_adverse.Adverse.test_no_exported_function_is_ever_called_and_every_entry_point_refuses_without_dash_p
+     8.32  tests.test_rc11_qa.Restore.test_qa03_large_backup_is_accepted
+     8.20  tests.test_procedure_residuel.Residual.test_RESIDUAL_a_script_replaced_after_the_hash_check_should_not_run_the_new_content
+     7.52  tests.test_procedure_guard.Guard.test_a_writable_ancestor_directory_loses_the_exception
+     7.49  tests.test_journaux_sensibles.Journaux.test_aucune_donnee_sensible_dans_les_journaux
+     7.10  tests.test_procedure_guard.Guard.test_the_approved_name_is_not_enough_without_the_matching_hash
+     7.00  tests.test_procedure_adverse.Adverse.test_protection_a_changed_guard_or_reader_loses_the_exception
+     6.50  tests.test_rc10_import_safety.DoubleImport.test_concurrent_commits_insert_once
+     6.11  tests.test_qr_bill_exception.ExceptionMandate.test_other_checks_stay_warnings_while_15_blocks
+     5.72  tests.test_qr_bill_exception.ExceptionMandate.test_issued_invoice_is_unchanged
+     5.68  tests.test_procedure_guard.Guard.test_approved_scripts_run_without_confirm_prod_and_say_so
+     5.41  tests.test_rc14.Shell.test_sidebar_on_every_authenticated_screen
+     5.39  tests.test_rc11_qa.Restore.test_qa11_backup_has_no_session_and_restore_keeps_the_login
+     5.00  tests.test_rc10.ListAndExport.test_csv_export_matches_the_filter_and_neutralises_formulas
+     4.99  tests.test_procedure_guard.Guard.test_installer_writes_a_trusted_file_that_activates_exactly_the_approved_content
+     4.99  tests.test_procedure_adverse.Adverse.test_KNOWN_LIMIT_a_modified_reader_runs_its_top_level_code_before_any_hash_is_checked
+     4.99  tests.test_rc10_numbers.CreditNumbers.test_credit_inputs_are_bounded
+     4.78  tests.test_rc13.LegalIdentityLock.test_locked_while_an_offset_is_reserved
+     4.58  tests.test_rc14_nuit.ImportReviewShell.test_review_page_has_the_application_shell
+     4.40  tests.test_qr_bill_exception.ExceptionMandate.test_ticked_and_complete_issues_with_the_slip_page
+     4.29  tests.test_rc10_readonly.ReadOnly.test_issued_rows_never_change_by_recalculation_of_hours
+
+----------------------------------------------------------------------
+Ran 453 tests in 277.7s (wall clock; CPU of the processes: 117.3s)
+OK (expected failures=5)

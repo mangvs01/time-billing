@@ -292,8 +292,92 @@ CREATE TABLE IF NOT EXISTS fin_anterieur_ecriture(
   tiers TEXT CHECK(tiers IS NULL OR length(tiers)<=80),
   PRIMARY KEY(document_id, rang))""",
       "CREATE INDEX IF NOT EXISTS fin_anterieur_ecriture_tiers ON fin_anterieur_ecriture(tiers)")
-MIGRATIONS = ((1, V1), (2, V2), (3, V3), (4, V4), (5, V5), (6, V6), (7, V7), (8, V8), (9, V9))
+# v10 (BILL-RAPPROCHER-HISTORIQUE, 02/12/2026) : que des CRÉATIONS (aucun ALTER). fin_rapprochement_historique = un paiement du relevé relié à une facture HISTORIQUE
+# validée (importée d'un ancien tableau : sans numéro de l'application ; son identifiant est relu dans la base de facturation, jamais écrite) ; confirmé par l'humain,
+# annulable (la trace reste) ; un paiement entier = une facture historique, et une facture historique n'a qu'un paiement actif. La date de la facture est gardée pour
+# l'afficher même si la facturation change. fin_suivi_exclusion = « ce paiement n'est pas celui de cette facture numérotée : la compter à encaisser » (annulable :
+# la ligne est retirée). fin_avis = constats du propriétaire par exercice (« pas de mouvements avant le premier relevé », « seuil de TVA : volontaire, ne pas dépasser ») :
+# un drapeau et la date constatée, jamais un montant (le seuil reste dans le fichier de données fiscales).
+V10 = ("""
+CREATE TABLE IF NOT EXISTS fin_rapprochement_historique(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  mouvement_id INTEGER NOT NULL REFERENCES fin_mouvement(id) ON DELETE CASCADE,
+  historique_id INTEGER NOT NULL,
+  facture_date TEXT NOT NULL CHECK(length(facture_date)=10),
+  montant_centimes INTEGER NOT NULL CHECK(montant_centimes>0),
+  statut TEXT NOT NULL DEFAULT 'actif' CHECK(statut IN ('actif','annule')),
+  cree_le TEXT NOT NULL CHECK(length(cree_le)=20),
+  annule_le TEXT CHECK(annule_le IS NULL OR length(annule_le)=20),
+  CHECK((statut='actif' AND annule_le IS NULL) OR (statut='annule' AND annule_le IS NOT NULL)))""",
+       "CREATE UNIQUE INDEX IF NOT EXISTS fin_rapprochement_historique_mvt ON fin_rapprochement_historique(mouvement_id) WHERE statut='actif'",
+       "CREATE UNIQUE INDEX IF NOT EXISTS fin_rapprochement_historique_fact ON fin_rapprochement_historique(historique_id) WHERE statut='actif'",
+       """CREATE TRIGGER IF NOT EXISTS fin_rapprochement_historique_figee BEFORE UPDATE ON fin_rapprochement_historique
+  WHEN OLD.statut='annule' OR NEW.statut<>'annule' OR NEW.mouvement_id IS NOT OLD.mouvement_id OR NEW.historique_id IS NOT OLD.historique_id
+    OR NEW.facture_date IS NOT OLD.facture_date OR NEW.montant_centimes IS NOT OLD.montant_centimes OR NEW.cree_le IS NOT OLD.cree_le
+  BEGIN SELECT RAISE(ABORT,'Un rapprochement ne se modifie pas : on l''annule'); END""",
+       """
+CREATE TABLE IF NOT EXISTS fin_suivi_exclusion(
+  facture_id INTEGER NOT NULL,
+  mouvement_id INTEGER NOT NULL REFERENCES fin_mouvement(id) ON DELETE CASCADE,
+  cree_le TEXT NOT NULL CHECK(length(cree_le)=20),
+  PRIMARY KEY(facture_id, mouvement_id))""",
+       """
+CREATE TABLE IF NOT EXISTS fin_avis(
+  genre TEXT NOT NULL CHECK(genre IN ('releves_debut_normal','seuil_tva_volontaire')),
+  annee INTEGER NOT NULL CHECK(annee BETWEEN 2000 AND 2100),
+  valeur TEXT NOT NULL CHECK(length(valeur) BETWEEN 1 AND 10),
+  cree_le TEXT NOT NULL CHECK(length(cree_le)=20),
+  PRIMARY KEY(genre, annee))""")
+# v11 (BILL-ALERTES-QUITTANCER, 02/12/2026) : que des CRÉATIONS (aucun ALTER ; fin_avis et sa contrainte CHECK ne sont pas touchées). fin_alerte_vue = une alerte « À regarder »
+# du grand livre que le propriétaire a marquée « Vu, ne plus afficher », pour UN exercice et UNE situation : `cle` = le type d'alerte, `situation` = les éléments qui la rendent
+# unique (identifiants de mouvements ou de factures, montants), `texte` = la phrase vue à ce moment. « Réafficher » ne supprime rien : la ligne passe à « reaffiche » avec sa date.
+# Aucune ligne n'est jamais effacée (déclencheur) ; une ligne ne se modifie que pour passer de « actif » à « reaffiche ».
+V11 = ("""
+CREATE TABLE IF NOT EXISTS fin_alerte_vue(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  annee INTEGER NOT NULL CHECK(annee BETWEEN 2000 AND 2100),
+  cle TEXT NOT NULL CHECK(length(cle) BETWEEN 1 AND 40 AND cle NOT GLOB '*[^a-z_]*'),
+  situation TEXT NOT NULL CHECK(length(situation) BETWEEN 1 AND 200000),
+  texte TEXT NOT NULL CHECK(length(texte) BETWEEN 1 AND 2000),
+  statut TEXT NOT NULL DEFAULT 'actif' CHECK(statut IN ('actif','reaffiche')),
+  cree_le TEXT NOT NULL CHECK(length(cree_le)=20),
+  reaffiche_le TEXT CHECK(reaffiche_le IS NULL OR length(reaffiche_le)=20),
+  CHECK((statut='actif' AND reaffiche_le IS NULL) OR (statut='reaffiche' AND reaffiche_le IS NOT NULL)))""",
+       "CREATE INDEX IF NOT EXISTS fin_alerte_vue_annee ON fin_alerte_vue(annee, cle, statut)",
+       """CREATE TRIGGER IF NOT EXISTS fin_alerte_vue_figee BEFORE UPDATE ON fin_alerte_vue
+  WHEN OLD.statut<>'actif' OR NEW.statut<>'reaffiche' OR NEW.annee IS NOT OLD.annee OR NEW.cle IS NOT OLD.cle OR NEW.situation IS NOT OLD.situation
+    OR NEW.texte IS NOT OLD.texte OR NEW.cree_le IS NOT OLD.cree_le
+  BEGIN SELECT RAISE(ABORT,'Une alerte vue ne se modifie pas : on la réaffiche'); END""",
+       "CREATE TRIGGER IF NOT EXISTS fin_alerte_vue_gardee BEFORE DELETE ON fin_alerte_vue BEGIN SELECT RAISE(ABORT,'Une alerte vue ne s''efface pas : on la réaffiche'); END")
+# v12 (BILL-REVENUS-ENCAISSEMENT, 02/12/2026) : que des CRÉATIONS (aucun ALTER). fin_facture_arbitrage = les choix du propriétaire sur une facture émise PAS (ou pas entièrement)
+# encaissée, pour la SEULE projection du bénéfice : « payée / pas encore payée » et « à compter / à ne pas compter » (compter NULL = suit « payée »). Ces choix ne modifient
+# jamais la facture ni le grand livre réel. Un changement ne modifie pas la ligne : l'ancienne passe à « remplace » (avec sa date) et une nouvelle est ajoutée ;
+# « Remettre comme avant » la passe à « remis ». Aucune ligne n'est jamais effacée (déclencheur). facture_numero : le choix n'est appliqué que si le numéro est toujours le même.
+V12 = ("""
+CREATE TABLE IF NOT EXISTS fin_facture_arbitrage(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  facture_id INTEGER NOT NULL CHECK(facture_id>0),
+  facture_numero TEXT NOT NULL CHECK(length(facture_numero) BETWEEN 1 AND 40),
+  payee INTEGER NOT NULL CHECK(payee IN (0,1)),
+  compter INTEGER CHECK(compter IS NULL OR compter IN (0,1)),
+  statut TEXT NOT NULL DEFAULT 'actif' CHECK(statut IN ('actif','remplace','remis')),
+  cree_le TEXT NOT NULL CHECK(length(cree_le)=20),
+  fin_le TEXT CHECK(fin_le IS NULL OR length(fin_le)=20),
+  CHECK((statut='actif' AND fin_le IS NULL) OR (statut<>'actif' AND fin_le IS NOT NULL)))""",
+       "CREATE UNIQUE INDEX IF NOT EXISTS fin_facture_arbitrage_actif ON fin_facture_arbitrage(facture_id) WHERE statut='actif'",
+       """CREATE TRIGGER IF NOT EXISTS fin_facture_arbitrage_figee BEFORE UPDATE ON fin_facture_arbitrage
+  WHEN OLD.statut<>'actif' OR NEW.statut NOT IN ('remplace','remis') OR NEW.facture_id IS NOT OLD.facture_id OR NEW.facture_numero IS NOT OLD.facture_numero
+    OR NEW.payee IS NOT OLD.payee OR NEW.compter IS NOT OLD.compter OR NEW.cree_le IS NOT OLD.cree_le
+  BEGIN SELECT RAISE(ABORT,'Un choix ne se modifie pas : on en ajoute un nouveau'); END""",
+       "CREATE TRIGGER IF NOT EXISTS fin_facture_arbitrage_gardee BEFORE DELETE ON fin_facture_arbitrage BEGIN SELECT RAISE(ABORT,'Un choix ne s''efface pas : on le remet comme avant'); END")
+MIGRATIONS = ((1, V1), (2, V2), (3, V3), (4, V4), (5, V5), (6, V6), (7, V7), (8, V8), (9, V9), (10, V10), (11, V11), (12, V12))
 VERSION = MIGRATIONS[-1][0]
+ROLLBACK_V12 = ("DROP TRIGGER IF EXISTS fin_facture_arbitrage_gardee", "DROP TRIGGER IF EXISTS fin_facture_arbitrage_figee", "DROP INDEX IF EXISTS fin_facture_arbitrage_actif",
+                "DROP TABLE IF EXISTS fin_facture_arbitrage")
+ROLLBACK_V11 = ("DROP TRIGGER IF EXISTS fin_alerte_vue_gardee", "DROP TRIGGER IF EXISTS fin_alerte_vue_figee", "DROP INDEX IF EXISTS fin_alerte_vue_annee",
+                "DROP TABLE IF EXISTS fin_alerte_vue")
+ROLLBACK_V10 =("DROP TABLE IF EXISTS fin_avis", "DROP TABLE IF EXISTS fin_suivi_exclusion", "DROP TRIGGER IF EXISTS fin_rapprochement_historique_figee",
+                "DROP INDEX IF EXISTS fin_rapprochement_historique_fact", "DROP INDEX IF EXISTS fin_rapprochement_historique_mvt", "DROP TABLE IF EXISTS fin_rapprochement_historique")
 # retour arrière v9 : les PARTIES de mouvements (lignes de détail d'ordres groupés, ventilations) sont des lignes de fin_mouvement : elles sont retirées AVANT la table qui
 # les signale, pour que le relevé redevienne exactement celui de la v8 (le total de l'ordre groupé reste, comme avant).
 ROLLBACK_V9 = ("DROP INDEX IF EXISTS fin_anterieur_ecriture_tiers", "DROP TABLE IF EXISTS fin_anterieur_ecriture", "DROP TABLE IF EXISTS fin_anterieur_poste",
@@ -361,7 +445,7 @@ def rollback(path):
         c.execute("BEGIN IMMEDIATE")
         try:
             _retirer_parties(c)
-            for s in ROLLBACK_V9 + ROLLBACK_V8 + ROLLBACK_V7 + ROLLBACK_V6 + ROLLBACK_V5 + ROLLBACK_V4 + ROLLBACK_V3 + ROLLBACK_V2 + ROLLBACK_V1: c.execute(s)
+            for s in ROLLBACK_V12 + ROLLBACK_V11 + ROLLBACK_V10 + ROLLBACK_V9 + ROLLBACK_V8 + ROLLBACK_V7 + ROLLBACK_V6 + ROLLBACK_V5 + ROLLBACK_V4 + ROLLBACK_V3 + ROLLBACK_V2 + ROLLBACK_V1: c.execute(s)
             c.execute("COMMIT")
         except Exception:
             c.execute("ROLLBACK"); raise
@@ -388,9 +472,98 @@ def retour_v8(path):
             have = r[0] if r else 0
             if have >= 9:
                 _retirer_parties(c)
+                _retirer_v10(c)                                                # la v10 vient après la v9 : retirée avec elle
                 for s in ROLLBACK_V9: c.execute(s)
                 c.execute("UPDATE fin_meta SET value=8 WHERE key='schema_version'")
                 have = 8
+            c.execute("COMMIT")
+        except Exception:
+            c.execute("ROLLBACK"); raise
+        return have
+    finally: c.close()
+
+
+def _retirer_v12(c):
+    """Retire les objets v12 (choix « Factures à arbitrer ») : rien d'autre ne dépend d'eux."""
+    for s in ROLLBACK_V12: c.execute(s)
+
+
+def _retirer_v11(c):
+    """Retire les objets v11 (alertes marquées « vues »). La v12 vient après la v11 : retirée avec elle."""
+    _retirer_v12(c)
+    for s in ROLLBACK_V11: c.execute(s)
+
+
+def _retirer_v10(c):
+    """Retire les objets v10. Un classement « rapprochement » (1100) que seul un lien historique couvrait n'est plus couvert : il est retiré (le mouvement redevient à classer).
+    La v11 vient après la v10 : retirée avec elle."""
+    _retirer_v11(c)
+    if c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='fin_rapprochement_historique'").fetchone() and c.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='fin_categorisation'").fetchone():
+        c.execute("""DELETE FROM fin_categorisation WHERE source='rapprochement' AND mouvement_id IN (SELECT mouvement_id FROM fin_rapprochement_historique WHERE statut='actif')
+                     AND mouvement_id NOT IN (SELECT mouvement_id FROM fin_rapprochement WHERE statut='actif')""")
+    for s in ROLLBACK_V10: c.execute(s)
+
+
+def retour_v9(path):
+    """BILL-RAPPROCHER-HISTORIQUE — retour arrière du SEUL lot v10 (le reste des données est gardé) : rapprochements avec les factures historiques, « ce n'est pas elle »
+    et constats du propriétaire retirés, version remise à 9. Idempotent ; sans effet sur une base en v9 ou moins. -> version atteinte."""
+    if not os.path.exists(path): return 0
+    c = _open(path)
+    try:
+        c.execute("BEGIN IMMEDIATE")
+        try:
+            r = c.execute("SELECT value FROM fin_meta WHERE key='schema_version'").fetchone() if c.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='fin_meta'").fetchone() else None
+            have = r[0] if r else 0
+            if have >= 10:
+                _retirer_v10(c)
+                c.execute("UPDATE fin_meta SET value=9 WHERE key='schema_version'")
+                have = 9
+            c.execute("COMMIT")
+        except Exception:
+            c.execute("ROLLBACK"); raise
+        return have
+    finally: c.close()
+
+
+def retour_v10(path):
+    """BILL-ALERTES-QUITTANCER — retour arrière du SEUL lot v11 (le reste des données est gardé) : alertes marquées « vues » retirées (elles réapparaissent toutes),
+    version remise à 10. Idempotent ; sans effet sur une base en v10 ou moins. -> version atteinte."""
+    if not os.path.exists(path): return 0
+    c = _open(path)
+    try:
+        c.execute("BEGIN IMMEDIATE")
+        try:
+            r = c.execute("SELECT value FROM fin_meta WHERE key='schema_version'").fetchone() if c.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='fin_meta'").fetchone() else None
+            have = r[0] if r else 0
+            if have >= 11:
+                _retirer_v11(c)
+                c.execute("UPDATE fin_meta SET value=10 WHERE key='schema_version'")
+                have = 10
+            c.execute("COMMIT")
+        except Exception:
+            c.execute("ROLLBACK"); raise
+        return have
+    finally: c.close()
+
+
+def retour_v11(path):
+    """BILL-REVENUS-ENCAISSEMENT — retour arrière du SEUL lot v12 (le reste des données est gardé) : choix « Factures à arbitrer » retirés (la projection revient au réglage
+    par défaut : seuls les encaissements reçus comptent), version remise à 11. Idempotent ; sans effet sur une base en v11 ou moins. -> version atteinte."""
+    if not os.path.exists(path): return 0
+    c = _open(path)
+    try:
+        c.execute("BEGIN IMMEDIATE")
+        try:
+            r = c.execute("SELECT value FROM fin_meta WHERE key='schema_version'").fetchone() if c.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='fin_meta'").fetchone() else None
+            have = r[0] if r else 0
+            if have >= 12:
+                _retirer_v12(c)
+                c.execute("UPDATE fin_meta SET value=11 WHERE key='schema_version'")
+                have = 11
             c.execute("COMMIT")
         except Exception:
             c.execute("ROLLBACK"); raise

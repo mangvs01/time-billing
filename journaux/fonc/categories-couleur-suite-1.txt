@@ -1,0 +1,61 @@
+run_tests_parallel: 59 module(s) in 24 batch(es), 3 process(es) at a time [RC25_FAST=1: no fsync on the throw-away databases]
+  batch  2:  1 modules, 73 tests, 83 s, OK
+  batch  3:  1 modules, 27 tests, 86 s, OK
+  batch  1:  1 modules, 37 tests, 130 s, OK
+  batch  5:  1 modules, 34 tests, 54 s, OK
+  batch  4:  1 modules, 80 tests, 77 s, OK
+  batch  6:  3 modules, 69 tests, 65 s, OK
+  batch  8:  1 modules, 43 tests, 40 s, OK
+  batch  7:  3 modules, 92 tests, 76 s, OK
+  batch 10:  2 modules, 43 tests, 54 s, OK
+  batch  9:  3 modules, 102 tests, 79 s, OK
+  batch 11:  3 modules, 51 tests, 59 s, OK
+  batch 14:  3 modules, 80 tests, 36 s, OK
+  batch 12:  3 modules, 53 tests, 61 s, OK
+  batch 16:  2 modules, 30 tests, 15 s, OK
+  batch 13:  3 modules, 152 tests, 60 s, OK
+  batch 15:  3 modules, 89 tests, 37 s, OK
+  batch 18:  3 modules, 74 tests, 44 s, OK
+  batch 17:  2 modules, 61 tests, 61 s, OK
+  batch 19:  3 modules, 106 tests, 56 s, OK
+  batch 20:  3 modules, 70 tests, 47 s, OK
+  batch 21:  3 modules, 74 tests, 33 s, OK
+  batch 22:  2 modules, 88 tests, 34 s, OK
+  batch 24:  6 modules, 84 tests, 37 s, OK
+  batch 23:  3 modules, 68 tests, 41 s, OK
+
+Slowest 30 tests (seconds, measured inside their process):
+    39.53  tests.test_bill_rc48_fix.CD_return_tool.test_json_mode_builds_an_rc47_schema_file_with_the_data_of_the_backup
+    24.89  tests.test_bill_rc48_fix.CD_return_tool.test_json_mode_never_opens_nor_migrates_the_database_pointed_by_DB_PATH
+    22.62  tests.test_fin_annee_rc55_haut.Haut.test_aucune_redirection_post_de_fin_d_annee_ne_porte_d_ancre
+    21.56  tests.test_gate_prototype.GatePrototype.test_file_growing_during_read_is_cut_at_the_limit_not_loaded_in_memory
+     8.64  tests.test_fin_annee_categories.JeuTroisAns.test_couleur_stable_partout
+     8.55  tests.test_bmdp1_mot_de_passe.BusinessFingerprint.test_invoices_pdf_checks_and_fingerprints_are_identical
+     8.17  tests.test_affaires_paiements.Cloture.test_cloture_masque_la_premiere_page_mais_reste_consultable
+     8.02  tests.test_fin_annee_repetition.Repetition.test_drapeau_absent_aucun_fichier
+     7.31  tests.test_fin_annee_aide.EcransRendus.test_empreinte_metier_identique_apres_le_rendu_de_tous_les_ecrans
+     7.17  tests.test_fin_annee_repetition.Repetition.test_drapeau_allume_la_base_est_creee_et_migree_au_demarrage
+     6.63  tests.test_bill_rc48_fix.CD_return_tool.test_base_dry_run_changes_nothing_then_the_return_removes_exactly_the_six_objects
+     6.59  tests.test_bmdp1_mot_de_passe.Change.test_old_password_is_refused_afterwards_and_the_new_one_is_needed_next_time
+     6.50  tests.test_fin_annee_impot.Ecran.test_journal_et_audit_sans_aucune_donnee
+     6.26  tests.test_bmdp1_mot_de_passe.BackupRestore.test_a_restore_neither_brings_back_the_old_password_nor_loses_the_new_one
+     6.09  tests.test_gate_prototype.GatePrototype.test_cumulative_limit_is_inclusive_at_exactly_64_mib_and_refused_one_byte_beyond
+     5.75  tests.test_fin_annee_perf.Equivalences.test_numero_dans_texte_comme_avant
+     4.97  tests.test_fin_annee_rc54_relecture.Comptages.test_nombres_seulement_et_base_donnee_jamais_modifiee
+     4.78  tests.test_fin_annee_rc56_ventiler.ClassementDesParties.test_chaque_facture_passe_par_le_classement_regle_apprise_et_regle_de_base
+     4.77  tests.test_affaires_paiements.Paiements.test_file_une_par_une_puis_correction
+     4.61  tests.test_fin_annee_tresorerie.Ecran.test_horizon_choisi_par_lien_et_valeur_invalide_ignoree
+     4.29  tests.test_fin_annee_impot_taux.Service.test_donnees_manquantes_ou_incoherentes_aucun_chiffre
+     4.26  tests.test_gate_prototype.GatePrototype.test_trusted_key_replaced_between_check_and_open_is_refused
+     4.25  tests.test_fin_annee_impot.Ecran.test_ecarter_et_reprendre_un_acompte_depuis_l_ecran
+     4.24  tests.test_fin_annee_impot.Ecran.test_refus_en_clair_et_rien_enregistre
+     4.21  tests.test_fin_annee_simulateur.Ecran.test_aucun_texte_de_tva_ni_conseil_ni_classement
+     3.89  tests.test_bmdp1_mot_de_passe.Precedence.test_database_wins_over_the_environment_hash
+     3.88  tests.test_affaires_paiements.Orange.test_drapeau_eteint_badge_orange_inchange
+     3.75  tests.test_fin_annee_impot_taux.Ecran.test_saisie_par_montants_de_l_avis_plausibilite_et_annuler
+     3.66  tests.test_gate_prototype.GatePrototype.test_source_file_swapped_for_a_symlink_between_check_and_open_is_refused
+     3.62  tests.test_gate_prototype.GatePrototype.test_source_file_replaced_by_identical_content_between_check_and_open_is_refused
+
+----------------------------------------------------------------------
+Ran 1680 tests in 464.9s (wall clock; CPU of the processes: 291.0s)
+OK

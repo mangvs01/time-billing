@@ -1,0 +1,92 @@
+run_tests_parallel: 117 module(s) in 24 batch(es), 3 process(es) at a time [RC25_FAST=1: no fsync on the throw-away databases]
+  batch  3:  3 modules, 57 tests, 34 s, OK
+  batch  4:  3 modules, 110 tests, 16 s, OK
+  batch  1:  1 modules, 37 tests, 54 s, OK
+  batch  2:  3 modules, 93 tests, 57 s, OK
+  batch  5:  5 modules, 89 tests, 21 s, OK
+  batch  7:  4 modules, 88 tests, 20 s, OK
+  batch  6:  5 modules, 158 tests, 29 s, OK
+  batch  8:  5 modules, 127 tests, 18 s, OK
+  batch  9:  5 modules, 82 tests, 14 s, OK
+  batch 10:  5 modules, 142 tests, 15 s, OK
+  batch 11:  5 modules, 87 tests, 16 s, OK
+  batch 13:  5 modules, 129 tests, 13 s, OK
+  batch 12:  6 modules, 125 tests, 28 s, OK
+  batch 14:  5 modules, 136 tests, 16 s, OK
+  batch 15:  6 modules, 71 tests, 12 s, OK
+  batch 17:  5 modules, 82 tests, 19 s, OK
+  batch 18:  5 modules, 60 tests, 17 s, OK
+  batch 16:  5 modules, 156 tests, 23 s, OK
+  batch 19:  4 modules, 92 tests, 14 s, OK
+  batch 20:  6 modules, 154 tests, 17 s, OK
+  batch 21:  5 modules, 84 tests, 19 s, OK
+  batch 22:  5 modules, 119 tests, 20 s, OK
+  batch 23:  5 modules, 92 tests, 17 s, OK
+  batch 24: 11 modules, 163 tests, 51 s, OK
+
+======== console of batch 8 (tests.test_fin_annee_rc53_releves tests.test_credit_lines tests.test_fin_annee_rc55_haut tests.test_fin_annee_pdf tests.test_rc17) ========
+..................../root/billing-autres-neg/tests/test_fin_annee_rc53_releves.py:209: ResourceWarning: unclosed file <_io.TextIOWrapper name='/root/billing-autres-neg/app/fin_annee/importation/releve_pdf.py' mode='r' encoding='utf-8'>
+  src = open(releve_pdf.__file__, encoding="utf-8").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.........................../root/billing-autres-neg/app/invoice_checks.py:73: ResourceWarning: unclosed file <_io.TextIOWrapper name='/root/billing-autres-neg/app/golden_layout.json' mode='r' encoding='UTF-8'>
+  try: return json.load(open(GOLDEN_FILE)).get("layout_sha256")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+........./root/billing-autres-neg/app/app.py:2536: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/rc25-scratch-w2qz03o2/tmpt7n4dpm0/import-staging/restore-n8o1vdLVIvsjDasLeB1uiuRo_0uqYT0U.json'>
+  raw=open(path,"rb").read(); tmp=None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+...........................F.........../root/billing-autres-neg/tests/recette_fin_annee.py:235: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/rc25-scratch-w2qz03o2/tmpf1tulu6t/releve-fictif.xml'>
+  chemin = os.path.join(work, "releve-fictif.xml"); open(chemin, "wb").write(camt())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+........................./root/billing-autres-neg/app/invoice_checks.py:73: ResourceWarning: unclosed file <_io.TextIOWrapper name='/root/billing-autres-neg/app/golden_layout.json' mode='r' encoding='UTF-8'>
+  try: return json.load(open(GOLDEN_FILE)).get("layout_sha256")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.......
+======================================================================
+FAIL: test_aucune_redirection_post_de_fin_d_annee_ne_porte_d_ancre (tests.test_fin_annee_rc55_haut.Haut.test_aucune_redirection_post_de_fin_d_annee_ne_porte_d_ancre)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/root/billing-autres-neg/tests/test_fin_annee_rc55_haut.py", line 64, in test_aucune_redirection_post_de_fin_d_annee_ne_porte_d_ancre
+    self.assertNotIn("#", loc, "%s %r -> %s" % (url, sorted(data), loc))
+AssertionError: '#' unexpectedly found in '/fin-annee/factures-a-arbitrer?annee=2026#f1' : /fin-annee/factures-a-arbitrer/choisir ['annee', 'aussi', 'base', 'cle', 'compte', 'compte_1', 'cout', 'date', 'derniere', 'facture_id', 'fiche', 'filtre', 'genre', 'gl', 'iban', 'ids', 'libelle', 'montant', 'mouvement_id', 'nom', 'page', 'periodicite', 'premiere', 'retour', 'sens', 'seuil', 'source', 'suivantes', 'taux_benefice', 'taux_capital', 'tres_horizon', 'valeur'] -> /fin-annee/factures-a-arbitrer?annee=2026#f1
+
+----------------------------------------------------------------------
+Ran 127 tests in 16.640s
+
+FAILED (failures=1)
+
+Slowest 30 tests (seconds, measured inside their process):
+    20.34  tests.test_gate_prototype.GatePrototype.test_file_growing_during_read_is_cut_at_the_limit_not_loaded_in_memory
+    16.70  tests.test_bill_rc48_fix.CD_return_tool.test_json_mode_builds_an_rc47_schema_file_with_the_data_of_the_backup
+    11.00  tests.test_bill_rc48_fix.CD_return_tool.test_json_mode_never_opens_nor_migrates_the_database_pointed_by_DB_PATH
+     6.93  tests.test_rc10_security.Inputs.test_workbook_row_limit
+     5.40  tests.test_rc3.CumulativeRounding.test_random_sequences
+     4.79  tests.test_perf_ecrans.Generation.test_deterministe_et_valide
+     3.53  tests.test_fin_annee_categories.JeuTroisAns.test_couleur_stable_partout
+     3.09  tests.test_gate_prototype.GatePrototype.test_source_file_replaced_by_identical_content_between_check_and_open_is_refused
+     3.09  tests.test_gate_prototype.GatePrototype.test_trusted_key_made_writable_between_check_and_open_is_refused
+     3.08  tests.test_gate_prototype.GatePrototype.test_trusted_key_replaced_between_check_and_open_is_refused
+     3.07  tests.test_gate_prototype.GatePrototype.test_trusted_key_chowned_between_check_and_open_is_refused
+     3.06  tests.test_gate_prototype.GatePrototype.test_source_file_swapped_for_a_symlink_between_check_and_open_is_refused
+     2.46  tests.test_rc19.Robustness.test_concurrent_start_of_two_workers_migrates_once_and_leaves_working_triggers
+     2.20  tests.test_procedure_adverse.Adverse.test_with_dash_p_inherited_functions_are_ignored_and_the_guard_still_decides
+     2.15  tests.test_fin_annee_rc55_haut.Haut.test_aucune_redirection_post_de_fin_d_annee_ne_porte_d_ancre
+     2.09  tests.test_fin_annee_fiduciaire.Export.test_feuille_impot_sans_taux_dit_non_calcule_et_ne_donne_aucun_total
+     2.07  tests.test_preparer_release.Refus.test_depassement_du_delai_refuse
+     2.03  tests.test_qr_recette.Recette.test_C_avoir_impute_le_montant_du_bulletin_est_le_net_a_payer
+     2.01  tests.test_qr_recette.Recette.test_A_facture_scor_de_bout_en_bout
+     1.71  tests.test_fin_annee_repetition.Repetition.test_drapeau_absent_aucun_fichier
+     1.57  tests.test_procedure_adverse.Adverse.test_protection_files_not_owned_by_root_or_writable_lose_the_exception
+     1.55  tests.test_qr_recette.Recette.test_B_facture_qr_iban_reference_qrr
+     1.55  tests.test_gate_prototype.GatePrototype.test_replacing_the_source_while_the_script_runs_has_no_effect
+     1.53  tests.test_sauvegarde_rappel.Popup.test_dashboard_todo_no_longer_has_the_advice_line
+     1.52  tests.test_fin_annee_repetition.Repetition.test_drapeau_allume_la_base_est_creee_et_migree_au_demarrage
+     1.40  tests.test_bmdp1_mot_de_passe.Precedence.test_database_wins_over_the_environment_hash
+     1.32  tests.test_rc10_readonly.ReadOnly.test_r1_r4_consultation_changes_nothing
+     1.26  tests.test_fin_annee_fiduciaire.Export.test_l_export_ne_change_pas_un_octet_de_la_base_de_facturation_ni_ne_cree_de_fichier
+     1.25  tests.test_affaires_paiements.CorrectionsCaptures.test_5_bouton_marquer_payee
+     1.18  tests.test_rc51_sauvegarde_fin_annee.SauvegardeFinAnnee.test_sans_fin_annee_db_rien_n_est_copie_ni_cree
+
+----------------------------------------------------------------------
+Ran 2533 tests in 212.2s (wall clock; CPU of the processes: 460.6s)
+FAILED (failures=1, expected failures=9)
+batches in error: 8 (ok, rc=1)

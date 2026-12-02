@@ -304,7 +304,10 @@ def desactiver_regle(path, regle_id):
 
 # ------------------------------------------------------------------------------------------------------------------------------- classement
 def _liens_actifs(c):
-    """Montant relié à des factures par mouvement (rapprochement F2). Table absente (schéma plus ancien) : rien."""
+    """Montant relié à des factures par mouvement (rapprochement F2 ; BILL-RAPPROCHER-HISTORIQUE : factures historiques comprises). Table absente (schéma plus ancien) : rien."""
+    try: return {r[0]: r[1] for r in c.execute("""SELECT mouvement_id, SUM(montant_centimes) FROM (SELECT mouvement_id, montant_centimes FROM fin_rapprochement WHERE statut='actif'
+                                                  UNION ALL SELECT mouvement_id, montant_centimes FROM fin_rapprochement_historique WHERE statut='actif') GROUP BY mouvement_id""")}
+    except sqlite3.Error: pass
     try: return {r[0]: r[1] for r in c.execute("SELECT mouvement_id, SUM(montant_centimes) FROM fin_rapprochement WHERE statut='actif' GROUP BY mouvement_id")}
     except sqlite3.Error: return {}
 

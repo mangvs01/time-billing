@@ -3,8 +3,9 @@
 identique au centime à celle du PDF. Aucune écriture, aucun réseau.
 
 Une facture n'entre ici que si elle est ÉMISE et porte un numéro (un brouillon n'est pas une créance). Les factures historiques (importées d'un ancien tableau, sans PDF
-ni numéro de l'application) ne sont pas reprises : voir docs/FIN-ANNEE-F2.md."""
+ni numéro de l'application) sont lues à part (historiques()) : elles ne sont jamais des créances, seulement des factures qu'un paiement peut régler (BILL-RAPPROCHER-HISTORIQUE)."""
 import sqlite3
+from datetime import date as _date
 from decimal import Decimal
 
 from app import billing_rules as rules
@@ -59,8 +60,30 @@ def factures(billing_path):
             avoirs = centimes(credits.credited_on(c, i["id"], statuses=("issued",))["ttc"])
             comp = centimes(credits.offsets_total_on(c, i["id"]))
             noms = [n.strip() for n in (i["p_legal"], i["p_client"], i["bill_label"] if "bill_label" in i.keys() else "") if n and n.strip()]
-            out.append(dict(id=i["id"], numero=i["number"].strip(), date=rules.doc_date(i), client=(noms[0] if noms else i["projet"]), noms=tuple(dict.fromkeys(noms)),
+            out.append(dict(id=i["id"], numero=i["number"].strip(), date=rules.doc_date(i), client=(noms[0] if noms else i["projet"]), noms=tuple(dict.fromkeys(noms)), projet=i["projet"] or "",
                             ttc=ttc, avoirs=avoirs, compensations=comp, du=max(0, ttc - avoirs - comp)))
+        return out
+    finally:
+        c.close()
+
+
+def historiques(billing_path):
+    """BILL-RAPPROCHER-HISTORIQUE — factures historiques VALIDÉES, datées et chiffrées (exactement celles que le grand livre compte en produit), de la plus ancienne à la plus
+    récente : [{id, date, montant, mandat, ref}] — montant en centimes, TTC = HT (une facture historique ne porte pas de TVA : société non assujettie). Pas de numéro de
+    l'application : on ne l'invente pas (ref = référence lue dans l'ancien tableau, souvent vide). Table absente (base ancienne) : []."""
+    c = _ouvrir(billing_path)
+    try:
+        try:
+            rows = c.execute("""SELECT h.id, h.invoice_date, h.invoice_ref, h.amount_ht, p.name AS projet FROM historical_invoices h JOIN projects p ON p.id=h.project_id
+                                WHERE h.status='validated' AND h.invoice_date IS NOT NULL AND h.amount_ht IS NOT NULL ORDER BY h.invoice_date, h.id""").fetchall()
+        except sqlite3.Error:
+            return []
+        out = []
+        for h in rows:
+            montant = centimes(rules.amounts(1, h["amount_ht"], 0)["ht"]); jour = str(h["invoice_date"])[:10]
+            try: _date.fromisoformat(jour)
+            except ValueError: continue                      # date illisible : rien à comparer (le grand livre la garde telle quelle)
+            if montant > 0: out.append(dict(id=h["id"], date=jour, montant=montant, mandat=(h["projet"] or "").strip(), ref=(h["invoice_ref"] or "").strip()))
         return out
     finally:
         c.close()

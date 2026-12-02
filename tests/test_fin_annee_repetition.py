@@ -65,7 +65,7 @@ class Repetition(unittest.TestCase):
         f = os.path.join(self.d, "fin-annee.db"); schema.migrate(f)
         c = sqlite3.connect(f); c.execute("INSERT INTO fin_reglage(cle,valeur) VALUES('marqueur',?)", (MARQUEUR,)); c.commit(); c.close()
         c = sqlite3.connect(f, isolation_level=None); c.execute("PRAGMA secure_delete=0"); c.execute("BEGIN IMMEDIATE")      # SQLite sans effacement des pages libres (réglage de la bibliothèque de l'image)
-        for x in schema.ROLLBACK_V9 + schema.ROLLBACK_V8 + schema.ROLLBACK_V7 + schema.ROLLBACK_V6 + schema.ROLLBACK_V5 + schema.ROLLBACK_V4 + schema.ROLLBACK_V3 + schema.ROLLBACK_V2 + schema.ROLLBACK_V1: c.execute(x)
+        for x in schema.ROLLBACK_V12 + schema.ROLLBACK_V11 + schema.ROLLBACK_V10 + schema.ROLLBACK_V9 + schema.ROLLBACK_V8 + schema.ROLLBACK_V7 + schema.ROLLBACK_V6 + schema.ROLLBACK_V5 + schema.ROLLBACK_V4 + schema.ROLLBACK_V3 + schema.ROLLBACK_V2 + schema.ROLLBACK_V1: c.execute(x)
         c.execute("COMMIT"); c.close()
         self.assertEqual(schema.tables(f), [])
         self.assertIn(MARQUEUR.encode(), lire(f), "sans effacement sécurisé, le contenu des tables supprimées reste dans les pages libres")

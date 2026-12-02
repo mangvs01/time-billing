@@ -155,6 +155,13 @@ def pilier3a(p, ctx):
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------------ 3. salaire ou dividende
+def condition_quote_part(ctx):
+    """BILL-SIMU-PREREMPLI — condition de l'imposition partielle du dividende (texte affiché, jamais un refus) ; la participation minimale vient du fichier de données."""
+    mini = ctx["val"]("dividende.participation_minimale")
+    m = ("%s %%" % format(mini.normalize(), "f").replace(".", ",")) if mini is not None else "la part minimale prévue par la loi"
+    return "Une part imposée de moins de 100 %% suppose que vous détenez au moins %s du capital de la société, dans votre fortune privée ; sinon, mettre 100. À confirmer par la fiduciaire." % m
+
+
 def salaire_dividende(p, ctx):
     manq = _manque(p, "salaire_dividende"); av = []
     if p.get("montant") is None: return _resultat("salaire_dividende", manq, av, [])
@@ -162,6 +169,7 @@ def salaire_dividende(p, ctx):
     jour = p.get("date") or ctx["date_defaut"]
     if M > ctx["avant_impot"]: av.append("Ce montant dépasse le bénéfice avant impôt prévu (%s) : la société serait en perte ; l'impôt économisé est alors limité." % chf(ctx["avant_impot"]))
     av += _hors_horizon(ctx, jour)
+    if qp is not None and Decimal(str(qp)) < 100: av.append(condition_quote_part(ctx))                 # ne bloque jamais : la condition est dite
     av += ["Un salaire doit rester conforme au marché : un salaire trop bas ou une distribution disproportionnée peut être requalifié par l'administration fiscale ou les assurances sociales.",
            "Un dividende suppose des réserves distribuables et une décision de l'assemblée générale. Ce simulateur ne regarde ni la prévoyance ni les droits aux rentes que donnent les cotisations."]
     ia = ctx["val"]("dividende.impot_anticipe")

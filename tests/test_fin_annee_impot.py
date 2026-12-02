@@ -235,7 +235,7 @@ class Reglages(t4.Base):
         for marque in ("Secr", "11.5", "98765", "4321", "987.65"): self.assertNotIn(marque, texte)
 
     def test_schema_v6_aller_retour_et_depuis_v5(self):
-        self.assertEqual(schema.version(self.fin), schema.VERSION); self.assertEqual(schema.VERSION, 9); self.assertTrue({"fin_impot_parametre", "fin_impot_correction", "fin_impot_acompte", "fin_impot_acompte_exclu"} <= set(schema.tables(self.fin)))
+        self.assertEqual(schema.version(self.fin), schema.VERSION); self.assertEqual(schema.VERSION, 12); self.assertTrue({"fin_impot_parametre", "fin_impot_correction", "fin_impot_acompte", "fin_impot_acompte_exclu"} <= set(schema.tables(self.fin)))
         schema.rollback(self.fin); self.assertEqual(schema.tables(self.fin), []); self.assertEqual(schema.migrate(self.fin), schema.VERSION)
         c = sqlite3.connect(self.fin)
         for t in ("fin_impot_acompte_exclu", "fin_impot_acompte", "fin_impot_correction", "fin_impot_parametre"): c.execute("DROP TABLE " + t)

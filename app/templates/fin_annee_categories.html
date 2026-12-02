@@ -1,0 +1,107 @@
+{% extends "_page.html" %}{% block title %}Catégories — Fin d'année{% endblock %}{% block body %}
+{#- BILL-CATEGORIES-COULEUR : principales catégories de revenus et de dépenses par année, semestre ou mois. Lecture seule ; chaque couleur est accompagnée de son nom et de son montant écrits. -#}
+<style>
+.cat-root{--cat-surface:#fff;--cat-piste:#ececec}
+:where([data-theme=dark]) .cat-root{--cat-surface:#1b1e22;--cat-piste:#2c3036}
+.cat-nav{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:4px 0 12px}
+.cat-nav .seg{display:inline-flex;gap:4px;flex-wrap:wrap}
+.cat-nav .seg a,.cat-nav .seg b{padding:5px 12px;border-radius:99px;text-decoration:none;font-size:14px}
+.cat-nav .seg a{background:var(--titanium);color:var(--ink-2)}
+.cat-nav .seg b{background:var(--blue-soft);color:var(--blue)}
+.cat-pas{display:inline-flex;align-items:center;gap:10px;font-size:15px}
+.cat-pas .titre{font-weight:700;font-size:17px;min-width:9ch;text-align:center}
+.cat-pas .off{color:var(--ink-3)}
+.cat-blocs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
+@media (max-width:900px){.cat-blocs{grid-template-columns:minmax(0,1fr)}}
+.cat-bloc{border:1px solid rgba(128,128,128,.3);border-radius:12px;padding:12px 14px;background:var(--cat-surface)}
+.cat-bloc h3{margin:0 0 4px;font-size:16px}
+.cat-total{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.cat-cmp{font-size:13px;color:var(--ink-2)}
+/* barre de composition : un segment par catégorie, 2 px de séparation, couleur = la catégorie ; les valeurs exactes sont dans le tableau dessous */
+.cat-compo{display:flex;gap:2px;height:16px;margin:10px 0 8px;border-radius:4px;overflow:hidden;background:var(--cat-piste)}
+.cat-compo span{display:block;min-width:2px;background:var(--clair)}
+:where([data-theme=dark]) .cat-compo span{background:var(--sombre)}
+.cat-sw{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--clair);vertical-align:-1px;margin-right:6px;flex:none;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
+:where([data-theme=dark]) .cat-sw{background:var(--sombre);box-shadow:0 0 0 1px rgba(255,255,255,.15)}
+table.cat-t{width:100%;border-collapse:collapse;font-size:14px}
+table.cat-t th{font-size:12px;font-weight:600;color:var(--ink-3);text-align:left;padding:4px 6px;border-bottom:1px solid rgba(128,128,128,.3)}
+table.cat-t td{padding:6px;border-bottom:1px solid rgba(128,128,128,.15);vertical-align:top}
+table.cat-t td.num,table.cat-t th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.cat-t th.col-ev{white-space:normal;max-width:12ch}
+.cat-bloc{min-width:0;overflow-x:auto}
+.cat-nom{display:flex;align-items:flex-start}
+.cat-nom a{text-decoration:none}.cat-nom a:hover{text-decoration:underline}
+.cat-barre{height:6px;border-radius:0 3px 3px 0;background:var(--clair);margin-top:5px}
+:where([data-theme=dark]) .cat-barre{background:var(--sombre)}
+.cat-ev{font-size:12px;color:var(--ink-2);white-space:nowrap}
+.cat-sous{font-size:12px;color:var(--ink-3)}
+.cat-actif{background:var(--blue-soft)}
+#catDetail{margin-top:18px}
+@media (max-width:760px){
+  table.cat-t .col-ev{display:none}
+  .cat-ev-mobile{display:block}
+  .cat-nav .seg a,.cat-nav .seg b,.cat-pas a{display:inline-flex;align-items:center;min-height:44px}
+}
+@media (min-width:761px){.cat-ev-mobile{display:none}}
+</style>
+{% macro url(genre, cle, voir=None) %}/fin-annee/categories?genre={{ genre }}&amp;p={{ cle }}{% if voir %}&amp;voir={{ voir }}#catDetail{% endif %}{% endmacro %}
+{% macro sw(t) %}<span class="cat-sw" style="--clair:{{ t.clair }};--sombre:{{ t.sombre }}" aria-hidden="true"></span>{% endmacro %}
+{% macro signe(n) %}{% if n > 0 %}+{% endif %}{{ n|centimes|chf }}{% endmacro %}
+{% macro evolution(x, avant_titre) %}{% if x.sens == 'nouveau' %}<span class="cat-ev" title="Rien dans cette catégorie en {{ avant_titre }}">nouveau</span>{% elif x.sens == 'hausse' %}<span class="cat-ev" title="{{ avant_titre }} : {{ x.avant|centimes|chf }}"><span aria-hidden="true">↑</span> {{ signe(x.ecart) }}</span>{% elif x.sens == 'baisse' %}<span class="cat-ev" title="{{ avant_titre }} : {{ x.avant|centimes|chf }}"><span aria-hidden="true">↓</span> {{ signe(x.ecart) }}</span>{% elif x.sens == 'egal' %}<span class="cat-ev">= inchangé</span>{% endif %}{% endmacro %}
+{% macro bloc(b, titre, ident, mot) %}{% set P = e.periode %}{% set A = e.precedente %}
+<div class="cat-bloc" id="{{ ident }}" aria-labelledby="{{ ident }}T">
+<h3 id="{{ ident }}T">{{ titre }}</h3>
+{% if b.vide %}<p class="hint" id="{{ ident }}Vide">Aucun{{ 'e' if mot == 'dépense' }} {{ mot }} en {{ P.titre }}.{% if A and b.disparues %} En {{ A.titre }}, il y en avait pour {{ b.total_avant|centimes|chf }}.{% endif %}</p>
+{% else %}
+<div class="cat-total" id="{{ ident }}Total">{{ b.total|centimes|chf }}</div>
+<div class="cat-cmp">{% if A and b.total_avant is not none %}{% if b.sens == 'hausse' %}<span aria-hidden="true">↑</span> en hausse de {{ b.ecart|centimes|chf }}{% elif b.sens == 'baisse' %}<span aria-hidden="true">↓</span> en baisse de {{ (-b.ecart)|centimes|chf }}{% else %}= comme{% endif %} par rapport à {{ A.titre }} ({{ b.total_avant|centimes|chf }}){% endif %}</div>
+{% set tous = b.categories + ([b.autres] if b.autres else []) %}
+{% if tous %}
+<div class="cat-compo" role="img" aria-label="Répartition des {{ mot }}s en {{ P.titre }} : {% for x in tous %}{{ x.libelle }} {{ x.part_texte }}{{ ', ' if not loop.last }}{% endfor %}">{% for x in tous %}<span style="flex:{{ x.part if x.part > 0 else 1 }} 1 0;--clair:{{ x.teinte.clair }};--sombre:{{ x.teinte.sombre }}" title="{{ x.libelle }} : {{ x.montant|centimes|chf }} ({{ x.part_texte }})"></span>{% endfor %}</div>
+{% set maxi = tous|map(attribute='part')|max %}{% if not A %}<p class="cat-sous">Pas de comparaison : aucune donnée avant {{ P.titre }}.</p>{% endif %}
+<table class="cat-t" id="{{ ident }}Table">
+<tr><th scope="col">Catégorie</th><th scope="col" class="num">Montant</th><th scope="col" class="num">Part</th>{% if A %}<th scope="col" class="num col-ev">Par rapport à {{ A.titre_court }}</th>{% endif %}</tr>
+{% for x in tous %}{% set v = b.cote ~ ':' ~ x.cle %}
+<tr class="{{ 'cat-actif' if e.detail and e.detail.cote == b.cote and e.detail.cle == x.cle }}" data-cle="{{ x.cle }}"><td><div class="cat-nom">{{ sw(x.teinte) }}<div><a href="{{ url(P.genre, P.cle, v) }}" title="Voir les {{ x.lignes }} écriture{{ 's' if x.lignes > 1 }}">{{ x.libelle }}</a>{% if x.cle != 'autres' %} <span class="cat-sous">{{ x.cle }}</span>{% endif %}
+{% if x.noms %}<div class="cat-sous">{{ x.noms|join(', ') }}</div>{% endif %}
+<div class="cat-barre" style="width:{{ (x.part * 100 / maxi)|round(1) if maxi else 0 }}%;--clair:{{ x.teinte.clair }};--sombre:{{ x.teinte.sombre }}" aria-hidden="true"></div>
+{% if A %}<div class="cat-ev-mobile">{{ evolution(x, A.titre) }}</div>{% endif %}</div></div></td>
+<td class="num">{{ x.montant|centimes|chf }}</td><td class="num">{{ x.part_texte }}</td>{% if A %}<td class="num col-ev">{{ evolution(x, A.titre) }}</td>{% endif %}</tr>{% endfor %}
+</table>
+{% endif %}
+{% if b.negatives %}<p class="cat-sous" style="margin:10px 0 2px"><b>{{ 'Réductions et rabais' if b.cote == 'revenu' else 'Remboursements plus élevés que les dépenses' }}</b> (comptés en moins, pas dans les parts) :</p>
+<ul class="cat-sous" id="{{ ident }}Negatives" style="margin:0;padding-left:18px">{% for x in b.negatives %}<li>{{ sw(x.teinte) }}<a href="{{ url(P.genre, P.cle, b.cote ~ ':' ~ x.cle) }}">{{ x.libelle }}</a> : {{ x.montant|centimes|chf }}</li>{% endfor %}</ul>
+<p class="cat-sous">Total après ces montants : <b>{{ b.total_net|centimes|chf }}</b>.</p>{% endif %}
+{% endif %}
+{% if A and b.disparues %}<p class="cat-sous" id="{{ ident }}Disparues" style="margin-top:10px">Présent{{ 'e' if mot == 'dépense' }}s en {{ A.titre }} mais pas en {{ P.titre }} : {% for x in b.disparues %}{{ sw(x.teinte) }}{{ x.libelle }} ({{ x.avant|centimes|chf }}){{ ', ' if not loop.last }}{% endfor %}.</p>{% endif %}
+</div>{% endmacro %}
+<h1>Fin d'année</h1>
+{% include "_fin_annee_nav.html" %}{% with aide_cle='categories' %}{% include "_fin_annee_aide.html" %}{% endwith %}
+<section class="panel cat-root" id="categories"><h2>Revenus et dépenses par catégorie</h2>
+{% if erreur %}<p class="warnbox" id="catErreur"><b>Écran indisponible.</b> {{ erreur }}</p>
+{% else %}{% set P = e.periode %}
+<p class="hint">Seul ce qui s'est <b>réellement</b> passé est compté : les mouvements du compte UBS classés. <b>Un revenu compte à la date où l'argent arrive</b> (date de banque du paiement), jamais à la date de la facture : une facture pas encore payée n'apparaît pas ici (<a href="/fin-annee/factures-a-arbitrer" id="catVersArbitrage">Factures à arbitrer</a>). Les catégories sont les comptes du <a href="/fin-annee/comptes">plan comptable</a>. Chaque catégorie garde toujours la même couleur.</p>
+<nav class="cat-nav" aria-label="Choisir la période">
+<span class="seg" id="catGenres">{% for g, nom in genres %}{% if g == P.genre %}<b aria-current="true">{{ nom }}</b>{% else %}<a href="{{ url(g, e.bascules[g]) }}">{{ nom }}</a>{% endif %}{% endfor %}</span>
+<span class="cat-pas" id="catPas">{% if e.precedente_nav %}<a href="{{ url(P.genre, e.precedente_nav.cle) }}" id="catPrec" aria-label="Période précédente : {{ e.precedente_nav.titre }}">← {{ e.precedente_nav.titre_court }}</a>{% else %}<span class="off" aria-hidden="true">←</span>{% endif %}
+<span class="titre" id="catTitre">{{ P.titre }}</span>
+{% if e.suivante %}<a href="{{ url(P.genre, e.suivante.cle) }}" id="catSuiv" aria-label="Période suivante : {{ e.suivante.titre }}">{{ e.suivante.titre_court }} →</a>{% else %}<span class="off" aria-hidden="true">→</span>{% endif %}</span>
+{% if e.annees|length > 1 %}<span class="seg" id="catAnnees" aria-label="Aller à l'année">{% for a in e.annees %}{% set c = periode_de(P.genre, '%04d-%s' % (a, P.debut[5:])).cle %}{% if a|string == P.cle[:4] %}<b>{{ a }}</b>{% else %}<a href="{{ url(P.genre, c) }}">{{ a }}</a>{% endif %}{% endfor %}</span>{% endif %}
+</nav>
+{% if e.non_classes.nombre %}<p class="warnbox" id="catNonClasses"><b>{{ e.non_classes.nombre }} mouvement{{ 's' if e.non_classes.nombre > 1 }} UBS de cette période {{ 'ne sont' if e.non_classes.nombre > 1 else "n'est" }} pas encore classé{{ 's' if e.non_classes.nombre > 1 }}</b> ({{ e.non_classes.montant|centimes|chf }} en tout) : {{ 'ils ne sont' if e.non_classes.nombre > 1 else "il n'est" }} dans aucune catégorie. <a href="/fin-annee/classement">Les classer</a>.</p>{% endif %}
+<div class="cat-blocs">
+{{ bloc(e.analyse.blocs.revenu, "Revenus principaux", "catRevenus", "revenu") }}
+{{ bloc(e.analyse.blocs.depense, "Dépenses principales", "catDepenses", "dépense") }}
+</div>
+{% if e.detail %}{% set d = e.detail %}
+<div id="catDetail" class="cat-bloc" tabindex="-1">
+<h3>{{ sw(d.teinte) }}{{ d.libelle }} — {{ P.titre }} : {{ d.montant|centimes|chf }}</h3>
+<p class="cat-sous">{{ d.lignes|length }} écriture{{ 's' if d.lignes|length > 1 }}, la plus récente d'abord. <a href="{{ url(P.genre, P.cle) }}">Fermer le détail</a></p>
+<div class="tablewrap"><table class="cat-t cards" id="catDetailTable"><tr><th scope="col">Date</th><th scope="col">Quoi</th>{% if d.cle == 'autres' %}<th scope="col">Catégorie</th>{% endif %}<th scope="col">Pièce</th><th scope="col" class="num">Montant</th></tr>
+{% for l in d.lignes %}<tr><td class="nw" data-label="Date">{{ l.date|d }}</td><td data-label="Quoi">{{ l.libelle }}</td>{% if d.cle == 'autres' %}<td data-label="Catégorie">{{ l.libelle_categorie }}</td>{% endif %}<td data-label="Pièce">{{ l.piece or '—' }}</td><td class="num nw {% if l.montant < 0 %}neg{% endif %}" data-label="Montant">{{ l.montant|centimes|chf }}</td></tr>{% endfor %}
+</table></div>
+<p class="cat-sous">Un montant négatif est un remboursement reçu (dépenses), un rabais accordé ou un remboursement à un client (revenus). Côté revenus, chaque ligne est un paiement reçu, à sa date de banque, avec la facture qu'il règle.</p>
+</div>{% endif %}
+{% endif %}
+</section>
+{% endblock %}

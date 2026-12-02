@@ -1,0 +1,103 @@
+run_tests_parallel: 29 module(s) in 24 batch(es), 3 process(es) at a time [RC25_FAST=1: no fsync on the throw-away databases]
+  batch  2:  1 modules, 43 tests, 23 s, OK
+  batch  4:  1 modules, 22 tests, 10 s, OK
+  batch  1:  1 modules, 80 tests, 39 s, OK
+  batch  3:  1 modules, 85 tests, 40 s, OK
+  batch  6:  1 modules, 47 tests, 6 s, OK
+  batch  5:  1 modules, 31 tests, 14 s, OK
+  batch  7:  1 modules, 19 tests, 10 s, OK
+  batch  9:  1 modules, 26 tests, 6 s, OK
+  batch 11:  1 modules, 12 tests, 8 s, OK
+  batch  8:  1 modules, 58 tests, 18 s, OK
+  batch 10:  1 modules, 26 tests, 16 s, OK
+  batch 13:  1 modules, 5 tests, 8 s, OK
+  batch 12:  1 modules, 52 tests, 12 s, OK
+  batch 14:  1 modules, 12 tests, 8 s, OK
+  batch 16:  1 modules, 54 tests, 13 s, OK
+  batch 15:  1 modules, 65 tests, 15 s, OK
+  batch 17:  1 modules, 41 tests, 15 s, OK
+  batch 18:  1 modules, 35 tests, 10 s, OK
+  batch 20:  1 modules, 25 tests, 10 s, OK
+  batch 19:  1 modules, 6 tests, 15 s, OK
+  batch 21:  1 modules, 12 tests, 9 s, OK
+  batch 23:  1 modules, 24 tests, 6 s, OK
+  batch 22:  2 modules, 52 tests, 9 s, OK
+  batch 24:  5 modules, 77 tests, 19 s, OK
+
+======== console of batch 12 (tests.test_fin_annee_simulateur) ========
+./root/billing-autres-neg/tests/test_fin_annee_simulateur.py:206: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/rc25-scratch-535h2kom/tmpmaqa14z9/d.json' mode='w' encoding='utf-8'>
+  p = os.path.join(tmp, "d.json"); open(p, "w", encoding="utf-8").write(json.dumps(d))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+..............................................F....
+======================================================================
+FAIL: test_migration_v8_additive_depuis_v7_et_retour_arriere (tests.test_fin_annee_simulateur.Schema.test_migration_v8_additive_depuis_v7_et_retour_arriere)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/root/billing-autres-neg/tests/test_fin_annee_simulateur.py", line 217, in test_migration_v8_additive_depuis_v7_et_retour_arriere
+    p = os.path.join(tmp, "f.db"); schema.migrate(p); self.assertEqual(schema.version(p), 9); self.assertIn("fin_scenario", schema.tables(p))
+                                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 10 != 9
+
+----------------------------------------------------------------------
+Ran 52 tests in 10.238s
+
+FAILED (failures=1)
+
+======== console of batch 13 (tests.test_fin_annee_repetition) ========
+....F
+======================================================================
+FAIL: test_rollback_sans_effacement_securise_laisse_les_libelles_puis_vacuum_les_efface (tests.test_fin_annee_repetition.Repetition.test_rollback_sans_effacement_securise_laisse_les_libelles_puis_vacuum_les_efface)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/root/billing-autres-neg/tests/test_fin_annee_repetition.py", line 70, in test_rollback_sans_effacement_securise_laisse_les_libelles_puis_vacuum_les_efface
+    self.assertEqual(schema.tables(f), [])
+AssertionError: Lists differ: ['fin_avis', 'fin_rapprochement_historique', 'fin_suivi_exclusion'] != []
+
+First list contains 3 additional elements.
+First extra element 0:
+'fin_avis'
+
+- ['fin_avis', 'fin_rapprochement_historique', 'fin_suivi_exclusion']
++ []
+
+----------------------------------------------------------------------
+Ran 5 tests in 6.253s
+
+FAILED (failures=1)
+
+Slowest 30 tests (seconds, measured inside their process):
+     7.80  tests.test_fin_annee_rc55_haut.Haut.test_aucune_redirection_post_de_fin_d_annee_ne_porte_d_ancre
+     3.56  tests.test_fin_annee_impot.Scenario.test_export_excel_indique_l_impot_estime_et_reste_equilibre
+     3.53  tests.test_fin_annee_impot.Ecran.test_journal_et_audit_sans_aucune_donnee
+     3.00  tests.test_fin_annee_repetition.Repetition.test_drapeau_allume_la_base_est_creee_et_migree_au_demarrage
+     2.87  tests.test_fin_annee_repetition.Repetition.test_drapeau_absent_aucun_fichier
+     2.53  tests.test_fin_annee_perf.Equivalences.test_numero_dans_texte_comme_avant
+     2.25  tests.test_fin_annee_rc54_classement.Ecrans.test_import_suivant_classe_seul_et_le_dit
+     2.25  tests.test_fin_annee_rapprocher_historique.Paiements.test_confirmer_puis_annuler_et_codes_de_refus
+     2.21  tests.test_fin_annee_grandlivre.Ecran.test_base_de_facturation_indisponible_message_clair_sans_planter
+     2.02  tests.test_fin_annee_grandlivre.Reglages.test_echeance_ajout_refus_et_suppression
+     1.86  tests.test_fin_annee_impot.Ecran.test_le_grand_livre_sans_taux_renvoie_vers_la_page_impot
+     1.74  tests.test_fin_annee_impot.Ecran.test_lecture_seule_de_la_base_de_facturation_octet_pour_octet
+     1.68  tests.test_fin_annee_grandlivre.Ecran.test_annee_invalide_retombe_sur_l_annee_du_jour
+     1.61  tests.test_fin_annee_impot.Ecran.test_parcours_acompte_correction_capital_pertes_depuis_l_ecran
+     1.60  tests.test_fin_annee_impot.Ecran.test_refus_en_clair_et_rien_enregistre
+     1.60  tests.test_fin_annee_rc54_classement.OrdresGroupes.test_ordres_de_2_a_5_sous_montants
+     1.59  tests.test_fin_annee_grandlivre.Ecran.test_export_telechargeable_et_lisible
+     1.54  tests.test_fin_annee_rc55_haut.Haut.test_aucune_adresse_fin_annee_avec_ancre_dans_le_code_des_redirections
+     1.50  tests.test_fin_annee_impot.Ecran.test_le_grand_livre_montre_l_impot_et_le_bilan_reste_equilibre
+     1.47  tests.test_fin_annee_rc55_haut.Haut.test_message_juste_sous_retour_et_script_avec_le_nonce_csp
+     1.45  tests.test_fin_annee_impot.Scenario.test_le_bilan_de_f4_reste_equilibre_apres_la_reserve_d_impot
+     1.44  tests.test_fin_annee_rc54_classement.Ecrans.test_tiers_mouvement_ventiler_et_bilan_de_l_an_dernier
+     1.36  tests.test_fin_annee_rc54_relecture.Comptages.test_nombres_seulement_et_base_donnee_jamais_modifiee
+     1.33  tests.test_fin_annee_impot.Ecran.test_langage_simple_sans_jargon_technique
+     1.31  tests.test_fin_annee_grandlivre.ExportExcel.test_export_est_construit_en_memoire
+     1.30  tests.test_fin_annee_import.Ecran.test_parcours_complet_compte_import_doublon_rejet_suppression
+     1.29  tests.test_fin_annee_impot.Ecran.test_ecarter_et_reprendre_un_acompte_depuis_l_ecran
+     1.29  tests.test_fin_annee_rc54_classement.Apprentissage.test_un_classement_humain_n_est_jamais_ecrase_par_une_regle
+     1.15  tests.test_fin_annee_grandlivre.Ecran.test_parcours_ouverture_puis_bilan_equilibre
+     1.12  tests.test_fin_annee_impot.Ecran.test_page_complete_chiffres_marques_S_ou_E_et_phrase_claire
+
+----------------------------------------------------------------------
+Ran 909 tests in 123.5s (wall clock; CPU of the processes: 141.2s)
+FAILED (failures=2)
+batches in error: 12 (ok, rc=1), 13 (ok, rc=1)

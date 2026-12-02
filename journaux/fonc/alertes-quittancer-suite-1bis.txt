@@ -1,0 +1,38 @@
+run_tests_parallel: 1 module(s) in 1 batch(es), 1 process(es) at a time [RC25_FAST=1: no fsync on the throw-away databases]
+  batch  1:  1 modules, 43 tests, 12 s, OK
+
+Slowest 30 tests (seconds, measured inside their process):
+     1.06  tests.test_fin_annee_rc54_classement.Ecrans.test_tiers_mouvement_ventiler_et_bilan_de_l_an_dernier
+     0.71  tests.test_fin_annee_rc54_classement.OrdresGroupes.test_ordres_de_2_a_5_sous_montants
+     0.52  tests.test_fin_annee_rc54_classement.Ecrans.test_import_suivant_classe_seul_et_le_dit
+     0.48  tests.test_fin_annee_rc54_classement.Apprentissage.test_annuler_la_page_defait_tout_y_compris_les_regles
+     0.43  tests.test_fin_annee_rc54_classement.Ecrans.test_page_a_classer_un_formulaire_deux_boutons_sans_script_et_validation
+     0.35  tests.test_fin_annee_rc54_classement.Ventilation.test_rattacher_a_l_exercice_precedent_sans_effet_sur_le_resultat
+     0.33  tests.test_fin_annee_rc54_classement.Apprentissage.test_gros_montant_du_meme_tiers_classe_seul_apres_choix_humain
+     0.33  tests.test_fin_annee_rc54_classement.Apprentissage.test_salaire_loyer_avs_du_premier_mois_classes_a_la_main_les_deux_suivants_seuls
+     0.32  tests.test_fin_annee_rc54_classement.Apprentissage.test_un_classement_humain_n_est_jamais_ecrase_par_une_regle
+     0.31  tests.test_fin_annee_rc54_classement.OrdresGroupes.test_releve_rc53_redepose_decoupe_ses_ordres_sauf_classe_a_la_main
+     0.29  tests.test_fin_annee_rc54_classement.Apprentissage.test_annuler_reexamine_ce_que_la_regle_a_classe_depuis
+     0.29  tests.test_fin_annee_rc54_classement.Apprentissage.test_mois_deja_importes_classes_tout_de_suite_par_propagation
+     0.28  tests.test_fin_annee_rc54_classement.Apprentissage.test_une_regle_de_base_est_remplacee_par_le_choix_humain_pour_ce_tiers
+     0.27  tests.test_fin_annee_rc54_classement.Apprentissage.test_journal_sans_contenu
+     0.27  tests.test_fin_annee_rc54_classement.ExercicesPrecedents.test_grand_livre_2025_classement_appris_incoherences_et_comparaison
+     0.26  tests.test_fin_annee_rc54_classement.PageEtTiers.test_liste_des_tiers_et_changer_le_compte_d_un_tiers
+     0.25  tests.test_fin_annee_rc54_classement.PageEtTiers.test_page_pre_remplie_cent_lignes_et_filtre_tous
+     0.24  tests.test_fin_annee_rc54_classement.ExercicesPrecedents.test_bilan_2025_soldes_d_ouverture_2026_saisie_manuelle_prioritaire
+     0.24  tests.test_fin_annee_rc54_classement.Ventilation.test_virement_entre_comptes_de_la_societe_sans_effet_sur_le_resultat
+     0.24  tests.test_fin_annee_rc54_classement.Apprentissage.test_l_iban_passe_avant_le_nom
+     0.24  tests.test_fin_annee_rc54_classement.Schema.test_aucune_ecriture_dans_la_base_de_facturation
+     0.21  tests.test_fin_annee_rc54_classement.Schema.test_v9_additive_aller_retour_avec_donnees
+     0.21  tests.test_fin_annee_rc54_classement.ReglesDeBase.test_regles_apprises_avant_regles_de_base
+     0.20  tests.test_fin_annee_rc54_classement.Ecrans.test_drapeau_eteint_404
+     0.19  tests.test_fin_annee_rc54_classement.ReglesDeBase.test_libelles_suisses_courants
+     0.19  tests.test_fin_annee_rc54_classement.ReglesDeBase.test_meme_tiers_que_l_an_dernier
+     0.19  tests.test_fin_annee_rc54_classement.Ventilation.test_ventiler_a_la_main_un_ordre_sans_detail_puis_annuler
+     0.18  tests.test_fin_annee_rc54_classement.Apprentissage.test_sans_la_case_aucune_regle_et_les_suivants_ne_bougent_pas
+     0.18  tests.test_fin_annee_rc54_classement.OrdresGroupes.test_grand_livre_et_tresorerie_ne_comptent_jamais_deux_fois
+     0.18  tests.test_fin_annee_rc54_classement.Apprentissage.test_meme_tiers_autre_sens_n_est_pas_touche
+
+----------------------------------------------------------------------
+Ran 43 tests in 12.1s (wall clock; CPU of the processes: 6.8s)
+OK

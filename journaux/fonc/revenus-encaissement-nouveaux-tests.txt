@@ -1,0 +1,42 @@
+run_tests_parallel: 5 module(s) in 5 batch(es), 3 process(es) at a time [RC25_FAST=1: no fsync on the throw-away databases]
+  batch  3:  1 modules, 38 tests, 38 s, OK
+  batch  1:  1 modules, 30 tests, 49 s, OK
+  batch  4:  1 modules, 9 tests, 15 s, OK
+  batch  5:  1 modules, 6 tests, 13 s, OK
+  batch  2:  1 modules, 33 tests, 74 s, OK
+
+Slowest 30 tests (seconds, measured inside their process):
+    23.33  tests.test_fin_annee_categories.JeuTroisAns.test_couleur_stable_partout
+    12.50  tests.test_rc10.ListAndExport.test_csv_export_matches_the_filter_and_neutralises_formulas
+     5.82  tests.test_fin_annee_categories.Ecran.test_clic_categorie_detail_et_fermer
+     4.80  tests.test_fin_annee_aide.EcransRendus.test_empreinte_metier_identique_apres_le_rendu_de_tous_les_ecrans
+     3.10  tests.test_fin_annee_revenus_encaissement.RevenusEncaissement.test_facture_payee_en_deux_fois_sur_deux_mois
+     2.81  tests.test_fin_annee_categories.JeuTroisAns.test_premiere_periode_sans_comparaison_et_navigation_bornee
+     2.78  tests.test_fin_annee_categories.Ecran.test_comparaison_affichee
+     2.50  tests.test_fin_annee_aide.EcransRendus.test_l_aide_est_sur_chaque_ecran_rendu
+     2.30  tests.test_fin_annee_mobile.EcransRendus.test_toutes_les_pages_ont_des_en_tetes_avec_scope_et_le_menu_mobile
+     2.19  tests.test_fin_annee_revenus_encaissement.RevenusEncaissement.test_paiement_de_client_sans_facture_et_remboursement_a_un_client
+     2.00  tests.test_fin_annee_mobile.EcransRendus.test_colonnes_de_montants_marquees_pour_l_alignement_a_droite
+     1.99  tests.test_fin_annee_categories.Ecran.test_navigation_mois_semestre
+     1.79  tests.test_rc10.Archive.test_link_on_the_archive_tab
+     1.59  tests.test_fin_annee_categories.JeuTroisAns.test_remboursements_et_avoir_negatifs
+     1.59  tests.test_fin_annee_revenus_encaissement.Arbitrage.test_ni_la_facture_ni_le_grand_livre_ne_changent
+     1.57  tests.test_fin_annee_categories.JeuTroisAns.test_detail_d_une_categorie_et_d_autres
+     1.51  tests.test_fin_annee_revenus_encaissement.RevenusEncaissement.test_facture_d_une_autre_annee_encaissee_cette_annee
+     1.48  tests.test_fin_annee_revenus_encaissement.Arbitrage.test_effet_sur_l_impot
+     1.32  tests.test_rc10.CorrectAndDelete.test_refused_input_changes_nothing
+     1.29  tests.test_rc10.BackupReminder.test_settings_tab_states_the_last_backup_and_the_dashboard_no_longer_nags
+     1.20  tests.test_fin_annee_revenus_encaissement.RevenusEncaissement.test_facture_jamais_payee_absente_des_revenus
+     1.19  tests.test_rc10.ListAndExport.test_filters
+     1.19  tests.test_rc10.Locks.test_closed_mandate_keeps_its_entries_editable
+     1.10  tests.test_rc10.Archive.test_index_lists_amounts_and_status
+     1.10  tests.test_rc10.Archive.test_year_filter_and_invalid_year
+     1.02  tests.test_fin_annee_categories.JeuTroisAns.test_lecture_seule_rien_n_est_ecrit_sauf_le_journal
+     1.00  tests.test_rc10.Archive.test_anonymous_cannot_download
+     1.00  tests.test_fin_annee_revenus_encaissement.Arbitrage.test_facture_jamais_payee_reste_hors_projection_et_peut_etre_comptee
+     0.92  tests.test_fin_annee_revenus_encaissement.Arbitrage.test_pas_de_double_comptage_quand_le_releve_arrive
+     0.91  tests.test_fin_annee_categories.JeuTroisAns.test_mois_creux_et_mois_sans_revenu
+
+----------------------------------------------------------------------
+Ran 116 tests in 74.4s (wall clock; CPU of the processes: 30.4s)
+OK

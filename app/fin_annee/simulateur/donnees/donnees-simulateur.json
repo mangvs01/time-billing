@@ -68,6 +68,46 @@
    "unite": "pour cent",
    "source": "Notice de l'Administration fédérale des contributions sur les amortissements (LIFD art. 62) ; à confronter à la version en vigueur et à la pratique de l'administration fiscale genevoise.",
    "statut": "a_verifier"
+  },
+  {
+   "id": "cotisations.avs_ai_apg_salarie",
+   "libelle": "Cotisations AVS, AI et APG retenues sur le salaire (part du salarié), quand le grand livre ne les distingue pas",
+   "valeur": "5.3",
+   "unite": "pour cent",
+   "source": "Loi fédérale sur l'assurance-vieillesse et survivants (LAVS, RS 831.10), art. 5 al. 1 (AVS 4,35 %) ; loi fédérale sur l'assurance-invalidité (LAI, RS 831.20), art. 3 (AI 0,7 %) ; loi sur les allocations pour perte de gain (LAPG, RS 834.1), art. 27 et son ordonnance (APG 0,25 %) : 5,3 % au total pour le salarié. Recopié de mémoire, à confronter à Fedlex et aux mémentos AVS de l'année.",
+   "statut": "a_verifier"
+  },
+  {
+   "id": "cotisations.chomage_salarie",
+   "libelle": "Cotisation à l'assurance-chômage retenue sur le salaire (part du salarié, jusqu'au plafond du salaire assuré), quand le grand livre ne la distingue pas",
+   "valeur": "1.1",
+   "unite": "pour cent",
+   "source": "Loi fédérale sur l'assurance-chômage obligatoire et l'indemnité en cas d'insolvabilité (LACI, RS 837.0), art. 3 al. 2 (2,2 % partagés à parts égales entre employeur et salarié). Recopié de mémoire, à confronter à Fedlex.",
+   "statut": "a_verifier"
+  },
+  {
+   "id": "prive.taux_marginal_estimation",
+   "libelle": "Taux marginal d'impôt privé proposé tant que vous n'avez pas saisi le vôtre : estimation générale pour une personne domiciliée dans le canton de Genève (impôts cantonal, communal et fédéral direct compris)",
+   "valeur": "30",
+   "unite": "pour cent",
+   "source": "Estimation générale et prudente demandée par le propriétaire le 02.12.2026, pas un chiffre officiel : ordre de grandeur des barèmes de l'impôt sur le revenu de Genève (loi sur l'imposition des personnes physiques, LIPP, rs/GE D 3 08, art. 41) et de l'impôt fédéral direct (LIFD, RS 642.11, art. 36) pour un revenu moyen à élevé. Le vrai taux dépend du revenu, de la situation de famille et de la commune : à remplacer par la ligne de votre avis de taxation.",
+   "statut": "a_verifier"
+  },
+  {
+   "id": "dividende.quote_part_imposee",
+   "libelle": "Part du dividende imposée chez vous (imposition partielle des participations qualifiées détenues dans la fortune privée), canton de Genève et impôt fédéral direct",
+   "valeur": "70",
+   "unite": "pour cent",
+   "source": "Loi sur l'imposition des personnes physiques de Genève (LIPP), art. 22 al. 2, et loi fédérale sur l'impôt fédéral direct (LIFD), art. 20 al. 1bis ; page ge.ch « Mise en oeuvre à Genève de la réforme de la fiscalité des entreprises (RFFA) », impôt sur le revenu au 1er janvier 2020. Suppose une participation d'au moins 10 % détenue dans la fortune privée : à confirmer par la fiduciaire.",
+   "statut": "a_verifier"
+  },
+  {
+   "id": "dividende.participation_minimale",
+   "libelle": "Participation minimale au capital de la société pour que le dividende ne soit imposé qu'en partie",
+   "valeur": "10",
+   "unite": "pour cent",
+   "source": "LIPP (Genève), art. 22 al. 2 ; LIFD, art. 20 al. 1bis. À confronter aux textes en vigueur.",
+   "statut": "a_verifier"
   }
  ]
 }

@@ -20,7 +20,21 @@
 </div>
 
 <h3 style="font-size:14px;margin:18px 0 6px" id="controles">1. Contrôles</h3>
-<ul class="controles" id="listeControles" style="list-style:none;padding:0;margin:0">{% for x in g.controles %}<li style="margin:4px 0"><span class="badge {{ 'b-issued' if x.niveau=='ok' else 'b-draft' if x.niveau=='alerte' else 'b-err' }}">{{ 'OK' if x.niveau=='ok' else 'À regarder' if x.niveau=='alerte' else 'Bloquant' }}</span> {{x.texte}}</li>{% endfor %}</ul>
+{% macro geste_form(action, libelle, champs, classe='secondary', confirmer='') %}<form method="post" action="{{action}}" class="inline fa-geste"{% if confirmer %} data-confirm="{{confirmer}}"{% endif %}><input type="hidden" name="annee" value="{{annee}}">{% for k, v in champs %}<input type="hidden" name="{{k}}" value="{{v}}">{% endfor %}<button class="{{classe}}">{{libelle}}</button></form>{% endmacro %}
+<ul class="controles" id="listeControles" style="list-style:none;padding:0;margin:0">{% for x in g.controles %}<li style="margin:4px 0" class="fa-ctl fa-ctl-{{x.cle}}"><span class="badge {{ 'b-issued' if x.niveau=='ok' else 'b-neutral' if x.niveau=='info' else 'b-draft' if x.niveau=='alerte' else 'b-err' }}">{{ 'OK' if x.niveau=='ok' else 'Info' if x.niveau=='info' else 'À regarder' if x.niveau=='alerte' else 'Bloquant' }}</span> {{x.texte}}
+{%- set ge = x.get('geste') or {} %}{% set vu = x.get('vu') %}{% if ge or vu %}<div class="fa-gestes" style="margin:4px 0 8px;display:flex;flex-wrap:wrap;gap:6px">
+{%- if vu %}{{ geste_form('/fin-annee/grand-livre/vu', 'Vu, ne plus afficher', [('cle', x.cle), ('empreinte', vu.empreinte)]) }}{% endif %}
+{%- if ge.type == 'releves_normal' %}{{ geste_form('/fin-annee/grand-livre/avis', "C'est normal : pas de mouvements avant cette date", [('genre', 'releves_debut_normal'), ('valeur', ge.date)]) }}
+{%- elif ge.type == 'releves_annuler' %}{{ geste_form('/fin-annee/grand-livre/avis/retirer', 'Annuler', [('genre', 'releves_debut_normal')]) }}
+{%- elif ge.type == 'tva_volontaire' %}{{ geste_form('/fin-annee/grand-livre/avis', "C'est volontaire : ne pas dépasser le seuil", [('genre', 'seuil_tva_volontaire')]) }}
+{%- elif ge.type == 'tva_annuler' %}{{ geste_form('/fin-annee/grand-livre/avis/retirer', "Annuler « c'est volontaire »", [('genre', 'seuil_tva_volontaire')]) }}
+{%- elif ge.type == 'deja_recu' %}{{ geste_form('/fin-annee/paiements/lier', 'Rapprocher : ce paiement règle cette facture', [('facture_id', ge.facture_id), ('mouvement_id', ge.mouvement_id), ('retour', 'grand-livre')]) }}{{ geste_form('/fin-annee/grand-livre/pas-ce-paiement', "Ce n'est pas elle : la compter à encaisser", [('facture_id', ge.facture_id), ('mouvement_id', ge.mouvement_id)]) }}
+{%- elif ge.type == 'exclusion_annuler' %}{{ geste_form('/fin-annee/grand-livre/pas-ce-paiement/annuler', 'Annuler', [('facture_id', ge.facture_id), ('mouvement_id', ge.mouvement_id)]) }}
+{%- endif %}</div>{% endif %}</li>{% endfor %}</ul>
+{% if g.alertes_vues %}<details id="alertesVues" style="margin:8px 0 0"><summary>Alertes quittancées ({{g.alertes_vues|length}})</summary>
+<p class="hint" style="margin:6px 0">Vous les avez marquées « vues » pour l'exercice {{annee}}. Chacune revient d'elle-même si la situation change (par exemple un nouveau paiement à rapprocher, un montant différent). Rien n'est effacé.</p>
+<ul id="listeAlertesVues" style="list-style:none;padding:0;margin:0">{% for x in g.alertes_vues %}<li style="margin:4px 0" class="fa-vue fa-vue-{{x.cle}}"><span class="badge b-neutral">Vue le {{x.vu_le}}</span> {{x.texte}}
+<div class="fa-gestes" style="margin:4px 0 8px;display:flex;flex-wrap:wrap;gap:6px">{{ geste_form('/fin-annee/grand-livre/vu/reafficher', 'Réafficher', [('cle', x.cle)]) }}</div></li>{% endfor %}</ul></details>{% endif %}
 
 <h3 style="font-size:14px;margin:18px 0 6px" id="resultat">2. Compte de résultat prévisionnel</h3>
 <div class="tablewrap"><table class="cards" id="tableResultat"><tr><th scope="col">Compte</th><th scope="col" class="num">Réel</th><th scope="col" class="num">Prévu</th><th scope="col" class="num">Au 31.12</th></tr>

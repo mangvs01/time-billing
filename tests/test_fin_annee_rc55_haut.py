@@ -104,8 +104,11 @@ class Haut(Base):
             if not nom.endswith(".html"): continue
             with open(os.path.join(tpl, nom), encoding="utf-8") as fh: texte = fh.read()
             for action in re.findall(r'action="(/fin-annee[^"]*)"', texte):
-                if "#" in action: self.assertTrue(action.startswith("/fin-annee/et-si#"), (nom, action))
+                # BILL-SIMU-PREREMPLI : « Garder ce taux » / « Oublier mon taux gardé » (boutons du formulaire d'une fiche) répondent aussi directement, dans la fiche ouverte
+                if "#" in action: self.assertTrue(action.startswith(("/fin-annee/et-si#", "/fin-annee/et-si/mon-taux#", "/fin-annee/et-si/mon-taux/oublier#")), (nom, action))
         rep = self.c.post("/fin-annee/et-si", data=dict(annee="2026", fiche=sorted(simu_fiches.CALCULS)[0])); self.assertEqual(rep.status_code, 200)
+        for u in ("/fin-annee/et-si/mon-taux", "/fin-annee/et-si/mon-taux/oublier"):                                  # pas de redirection : l'ancre est voulue
+            self.assertEqual(self.c.post(u, data=dict(annee="2026", fiche="lpp", taux_marginal="30")).status_code, 200, u)
 
     def test_message_juste_sous_retour_et_script_avec_le_nonce_csp(self):
         cle = [t for t in __import__("app.fin_annee.comptabilite.classement", fromlist=["x"]).liste_tiers(self.fin)["tiers"] if t["nom"] == "Telecom Exemple AG"][0]["cle"]

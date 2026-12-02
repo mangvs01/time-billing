@@ -1,0 +1,70 @@
+run_tests_parallel: 114 module(s) in 32 batch(es), 4 process(es) at a time [RC25_FAST=1: no fsync on the throw-away databases]
+  batch  4:  1 modules, 80 tests, 17 s, OK
+  batch  2:  1 modules, 73 tests, 19 s, OK
+  batch  3:  1 modules, 27 tests, 22 s, OK
+  batch  5:  1 modules, 34 tests, 10 s, OK
+  batch  6:  4 modules, 92 tests, 14 s, OK
+  batch  7:  3 modules, 116 tests, 22 s, OK
+  batch  8:  4 modules, 77 tests, 18 s, OK
+  batch  1:  1 modules, 37 tests, 61 s, OK
+  batch 10:  4 modules, 102 tests, 21 s, OK
+  batch 11:  4 modules, 128 tests, 21 s, OK
+  batch 12:  4 modules, 61 tests, 12 s, OK
+  batch 13:  4 modules, 70 tests, 13 s, OK
+  batch 14:  4 modules, 78 tests, 15 s, OK
+  batch 15:  4 modules, 103 tests, 16 s, OK
+  batch 16:  3 modules, 52 tests, 17 s, OK
+  batch 17:  4 modules, 76 tests, 16 s, OK
+  batch  9:  4 modules, 66 tests, 71 s, OK
+  batch 19:  4 modules, 110 tests, 16 s, OK
+  batch 18:  3 modules, 71 tests, 24 s, OK
+  batch 20:  4 modules, 55 tests, 18 s, OK
+  batch 21:  4 modules, 84 tests, 19 s, OK
+  batch 23:  5 modules, 48 tests, 10 s, OK
+  batch 22:  4 modules, 91 tests, 14 s, OK
+  batch 24:  4 modules, 70 tests, 13 s, OK
+  batch 26:  3 modules, 45 tests, 9 s, OK
+  batch 27:  2 modules, 54 tests, 10 s, OK
+  batch 25:  4 modules, 72 tests, 23 s, OK
+  batch 29:  4 modules, 94 tests, 16 s, OK
+  batch 30:  4 modules, 94 tests, 16 s, OK
+  batch 31:  4 modules, 133 tests, 19 s, OK
+  batch 32:  4 modules, 62 tests, 17 s, OK
+  batch 28: 10 modules, 87 tests, 62 s, OK
+
+Slowest 30 tests (seconds, measured inside their process):
+    21.04  tests.test_gate_prototype.GatePrototype.test_file_growing_during_read_is_cut_at_the_limit_not_loaded_in_memory
+     9.40  tests.test_bill_rc48_fix.CD_return_tool.test_json_mode_builds_an_rc47_schema_file_with_the_data_of_the_backup
+     9.38  tests.test_bill_rc48_fix.CD_return_tool.test_json_mode_never_opens_nor_migrates_the_database_pointed_by_DB_PATH
+     9.16  tests.test_perf_ecrans.Generation.test_deterministe_et_valide
+     7.51  tests.test_rc3.CumulativeRounding.test_random_sequences
+     6.70  tests.test_rc10_security.Inputs.test_workbook_row_limit
+     4.45  tests.test_fin_annee_rc55_haut.Haut.test_aucune_redirection_post_de_fin_d_annee_ne_porte_d_ancre
+     3.41  tests.test_rc19.Robustness.test_concurrent_start_of_two_workers_migrates_once_and_leaves_working_triggers
+     3.30  tests.test_gate_prototype.GatePrototype.test_trusted_key_chowned_between_check_and_open_is_refused
+     3.23  tests.test_gate_prototype.GatePrototype.test_source_file_replaced_by_identical_content_between_check_and_open_is_refused
+     3.14  tests.test_gate_prototype.GatePrototype.test_trusted_key_replaced_between_check_and_open_is_refused
+     3.09  tests.test_gate_prototype.GatePrototype.test_source_file_swapped_for_a_symlink_between_check_and_open_is_refused
+     3.09  tests.test_gate_prototype.GatePrototype.test_trusted_key_made_writable_between_check_and_open_is_refused
+     2.53  tests.test_qr_recette.Recette.test_A_facture_scor_de_bout_en_bout
+     2.34  tests.test_procedure_adverse.Adverse.test_with_dash_p_inherited_functions_are_ignored_and_the_guard_still_decides
+     2.13  tests.test_preparer_release.Refus.test_depassement_du_delai_refuse
+     2.06  tests.test_gate_prototype.GatePrototype.test_cumulative_limit_is_inclusive_at_exactly_64_mib_and_refused_one_byte_beyond
+     2.02  tests.test_gate_prototype.GatePrototype.test_limits_are_inclusive_at_the_exact_boundary
+     2.01  tests.test_qr_recette.Recette.test_C_avoir_impute_le_montant_du_bulletin_est_le_net_a_payer
+     1.95  tests.test_qr_recette.Recette.test_B_facture_qr_iban_reference_qrr
+     1.84  tests.test_rc10_readonly.ReadOnly.test_r1_r4_consultation_changes_nothing
+     1.83  tests.test_fin_annee_repetition.Repetition.test_drapeau_allume_la_base_est_creee_et_migree_au_demarrage
+     1.83  tests.test_procedure_guard.Guard.test_approved_scripts_run_without_confirm_prod_and_say_so
+     1.82  tests.test_procedure_adverse.Adverse.test_protection_files_not_owned_by_root_or_writable_lose_the_exception
+     1.74  tests.test_gate_prototype.GatePrototype.test_replacing_the_source_while_the_script_runs_has_no_effect
+     1.70  tests.test_procedure_adverse.Adverse.test_conf_given_as_pipe_device_or_odd_filename_is_not_executed
+     1.63  tests.test_rc51_sauvegarde_fin_annee.SauvegardeFinAnnee.test_controles_d_integrite_un_echec_garde_la_sauvegarde_de_facturation
+     1.62  tests.test_procedure_guard.Guard.test_a_writable_ancestor_directory_loses_the_exception
+     1.49  tests.test_fin_annee_repetition.Repetition.test_drapeau_absent_aucun_fichier
+     1.37  tests.test_rc25_restore.RestoreSafety.test_row_count_mismatch_is_refused_and_destroys_nothing
+
+----------------------------------------------------------------------
+Ran 2442 tests in 189.8s (wall clock; CPU of the processes: 468.5s)
+OK (expected failures=9)
+rc=0

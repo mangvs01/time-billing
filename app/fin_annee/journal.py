@@ -22,7 +22,13 @@ ACTIONS = ("schema_migre", "ecran_ouvert",       # lot F0
            "relecture_fiduciaire",      # BILL-RC54-RELECTURE : « Classer comme la fiduciaire » (compteur seulement)
            "rapprochement_confirme", "rapprochement_ecarte", "rapprochement_remis",      # BILL-RC54-RAPPROCHEMENT : « C'est le même tiers » / « Pas le même » / « Proposer à nouveau » (compteur seulement)
            "impot_commune_choisie", "impot_estimation_utilisee", "impot_estimation_annulee",      # BILLING-IMPOT-TAUX : voir plus bas
-           "ordres_groupes_completes", "parties_classees")      # BILL-RC56 : ordres groupés découpés au redépôt d'un relevé (compteur = factures créées), parties classées (compteur seulement)
+           "ordres_groupes_completes", "parties_classees",      # BILL-RC56 : ordres groupés découpés au redépôt d'un relevé (compteur = factures créées), parties classées (compteur seulement)
+           # BILL-RAPPROCHER-HISTORIQUE : paiement relié à une facture historique (ou annulé), « ce n'est pas elle » posé / retiré, constat de l'exercice posé / retiré (compteur seulement)
+           "rapprochement_historique_confirme", "rapprochement_historique_annule", "suivi_exclusion_posee", "suivi_exclusion_retiree", "avis_pose", "avis_retire",
+           "simu_taux_garde", "simu_taux_oublie",      # BILL-SIMU-PREREMPLI : taux marginal gardé pour les fiches « Et si ? » ou oublié (compteur seulement, jamais le taux)
+           "alerte_vue", "alerte_reaffichee",      # BILL-ALERTES-QUITTANCER : alerte du grand livre marquée « vue » ou réaffichée (compteur seulement, jamais le texte ni le type)
+           "categories_ouvert",      # BILL-CATEGORIES-COULEUR : écran « Catégories » ouvert (compteur = nombre de lignes lues ; aucun montant, aucune catégorie)
+           "arbitrage_ouvert", "arbitrage_choisi", "arbitrage_remis")      # BILL-REVENUS-ENCAISSEMENT : « Factures à arbitrer » ouvert / choix posé / remis comme avant (compteur seulement : aucun numéro, aucun montant)
 # BILLING-IMPOT-TAUX : commune, estimation d'après l'an dernier (compteur seulement, aucun taux)      # lot F8 : vue d'ensemble ; compteur seulement      # lot F7 : compteurs seulement ; aucune saisie du simulateur ni résultat      # lot F5 : compteurs seulement ; aucun taux, montant ni libellé
 # lot F6 : compteurs seulement (échéances, réglages) ; aucun montant ni libellé
 # lot F4 : compteurs seulement (comptes, échéances, lignes exportées) ; aucun montant ni libellé

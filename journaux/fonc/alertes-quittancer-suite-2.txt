@@ -1,0 +1,61 @@
+run_tests_parallel: 57 module(s) in 24 batch(es), 3 process(es) at a time [RC25_FAST=1: no fsync on the throw-away databases]
+  batch  2:  1 modules, 28 tests, 27 s, OK
+  batch  1:  1 modules, 20 tests, 33 s, OK
+  batch  3:  1 modules, 17 tests, 36 s, OK
+  batch  4:  1 modules, 26 tests, 22 s, OK
+  batch  5:  1 modules, 18 tests, 30 s, OK
+  batch  6:  1 modules, 16 tests, 26 s, OK
+  batch  7:  1 modules, 24 tests, 31 s, OK
+  batch  8:  1 modules, 20 tests, 21 s, OK
+  batch  9:  1 modules, 30 tests, 24 s, OK
+  batch 11:  4 modules, 32 tests, 14 s, OK
+  batch 12:  4 modules, 62 tests, 16 s, OK
+  batch 13:  2 modules, 19 tests, 13 s, OK
+  batch 14:  3 modules, 51 tests, 16 s, OK
+  batch 15:  2 modules, 42 tests, 13 s, OK
+  batch 16:  3 modules, 36 tests, 33 s, OK
+  batch 17:  4 modules, 56 tests, 35 s, OK
+  batch 19:  3 modules, 33 tests, 26 s, OK
+  batch 20:  3 modules, 25 tests, 27 s, OK
+  batch 10:  4 modules, 56 tests, 150 s, OK
+  batch 21:  3 modules, 42 tests, 20 s, OK
+  batch 23:  3 modules, 46 tests, 14 s, OK
+  batch 22:  3 modules, 22 tests, 19 s, OK
+  batch 24:  3 modules, 54 tests, 15 s, OK
+  batch 18:  4 modules, 48 tests, 117 s, OK
+
+Slowest 30 tests (seconds, measured inside their process):
+    20.38  tests.test_perf_ecrans.Generation.test_deterministe_et_valide
+    18.51  tests.test_rc3.CumulativeRounding.test_random_sequences
+    14.79  tests.test_rc19.Robustness.test_concurrent_start_of_two_workers_migrates_once_and_leaves_working_triggers
+    13.61  tests.test_rc10_security.Inputs.test_workbook_row_limit
+     9.98  tests.test_qr_recette.Recette.test_B_facture_qr_iban_reference_qrr
+     8.21  tests.test_rc10_readonly.ReadOnly.test_r1_r4_consultation_changes_nothing
+     8.15  tests.test_qr_recette.Recette.test_A_facture_scor_de_bout_en_bout
+     7.38  tests.test_procedure_adverse.Adverse.test_with_dash_p_inherited_functions_are_ignored_and_the_guard_still_decides
+     7.31  tests.test_qr_recette.Recette.test_C_avoir_impute_le_montant_du_bulletin_est_le_net_a_payer
+     6.47  tests.test_procedure_adverse.Adverse.test_protection_files_not_owned_by_root_or_writable_lose_the_exception
+     6.11  tests.test_rc10_readonly.ReadOnly.test_r2_frozen_documents_survive_time_and_mandate_edits
+     5.34  tests.test_qr_reference_unique.Db.test_same_number_keeps_its_own_message
+     4.73  tests.test_qr_bill_addresses.Flow.test_issued_slip_is_read_back_field_by_field
+     4.35  tests.test_procedure_guard.Guard.test_the_approved_name_is_not_enough_without_the_matching_hash
+     4.34  tests.test_procedure_guard.Guard.test_the_exception_is_independent_of_the_directory_where_the_approved_copy_lives
+     3.22  tests.test_rc4.AnnexLayout.test_pagination_page_x_of_y
+     3.21  tests.test_qr_bill_addresses.Flow.test_blocked_then_unblocked_by_typing_the_addresses_in_the_screens
+     3.19  tests.test_rc4.NonRegression.test_invoice_figures_unchanged
+     3.07  tests.test_rc25_restore.RestoreSafety.test_row_count_mismatch_is_refused_and_destroys_nothing
+     3.04  tests.test_rc51_sauvegarde_fin_annee.SauvegardeFinAnnee.test_controles_d_integrite_un_echec_garde_la_sauvegarde_de_facturation
+     2.91  tests.test_rc10.ListAndExport.test_csv_export_matches_the_filter_and_neutralises_formulas
+     2.75  tests.test_sauvegarde_rappel.Popup.test_markup_is_accessible_and_csp_friendly
+     2.64  tests.test_procedure_adverse.Adverse.test_conf_given_as_pipe_device_or_odd_filename_is_not_executed
+     2.64  tests.test_procedure_guard.Guard.test_approved_scripts_run_without_confirm_prod_and_say_so
+     2.62  tests.test_rc25_restore.RestoreSafety.test_backup_without_a_business_table_is_refused_and_destroys_nothing
+     2.43  tests.test_procedure_guard.Guard.test_installer_writes_a_trusted_file_that_activates_exactly_the_approved_content
+     2.42  tests.test_qr_reference_unique.Db.test_slip_omitted_with_message_on_legacy_collision
+     2.39  tests.test_rc25.B04_CreditThenReissue.test_total_credit_allows_a_new_invoice_and_keeps_every_document
+     2.35  tests.test_journaux_sensibles.Journaux.test_une_fuite_dans_un_parcours_serait_vue
+     2.30  tests.test_qr_recette.ValeursDuDrapeauDansLesEcrans.test_zero_or_non_shows_no_box_and_no_check_15_and_no_slip
+
+----------------------------------------------------------------------
+Ran 823 tests in 268.7s (wall clock; CPU of the processes: 243.8s)
+OK (expected failures=9)

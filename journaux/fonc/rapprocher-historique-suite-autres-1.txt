@@ -1,0 +1,69 @@
+run_tests_parallel: 42 module(s) in 32 batch(es), 4 process(es) at a time [RC25_FAST=1: no fsync on the throw-away databases]
+  batch  4:  1 modules, 34 tests, 24 s, OK
+  batch  3:  1 modules, 27 tests, 33 s, OK
+  batch  2:  1 modules, 73 tests, 37 s, OK
+  batch  5:  1 modules, 52 tests, 26 s, OK
+  batch  6:  1 modules, 17 tests, 18 s, OK
+  batch  7:  1 modules, 18 tests, 16 s, OK
+  batch 10:  1 modules, 20 tests, 11 s, OK
+  batch  8:  1 modules, 16 tests, 14 s, OK
+  batch  9:  1 modules, 24 tests, 13 s, OK
+  batch  1:  1 modules, 37 tests, 71 s, OK
+  batch 13:  1 modules, 17 tests, 20 s, OK
+  batch 11:  1 modules, 35 tests, 20 s, OK
+  batch 12:  1 modules, 27 tests, 23 s, OK
+  batch 14:  1 modules, 31 tests, 17 s, OK
+  batch 17:  1 modules, 20 tests, 11 s, OK
+  batch 15:  1 modules, 31 tests, 15 s, OK
+  batch 16:  1 modules, 35 tests, 18 s, OK
+  batch 18:  2 modules, 41 tests, 17 s, OK
+  batch 20:  2 modules, 14 tests, 10 s, OK
+  batch 19:  2 modules, 14 tests, 12 s, OK
+  batch 21:  1 modules, 15 tests, 12 s, OK
+  batch 22:  2 modules, 45 tests, 9 s, OK
+  batch 23:  1 modules, 22 tests, 7 s, OK
+  batch 24:  1 modules, 9 tests, 10 s, OK
+  batch 25:  1 modules, 22 tests, 7 s, OK
+  batch 26:  1 modules, 61 tests, 8 s, OK
+  batch 28:  3 modules, 29 tests, 8 s, OK
+  batch 27:  2 modules, 40 tests, 11 s, OK
+  batch 30:  2 modules, 27 tests, 7 s, OK
+  batch 32:  2 modules, 41 tests, 7 s, OK
+  batch 31:  1 modules, 11 tests, 8 s, OK
+  batch 29:  2 modules, 26 tests, 17 s, OK
+
+Slowest 30 tests (seconds, measured inside their process):
+    16.42  tests.test_gate_prototype.GatePrototype.test_file_growing_during_read_is_cut_at_the_limit_not_loaded_in_memory
+    15.50  tests.test_bill_rc48_fix.CD_return_tool.test_json_mode_builds_an_rc47_schema_file_with_the_data_of_the_backup
+    11.54  tests.test_bill_rc48_fix.CD_return_tool.test_json_mode_never_opens_nor_migrates_the_database_pointed_by_DB_PATH
+    10.35  tests.test_perf_ecrans.Generation.test_deterministe_et_valide
+     4.80  tests.test_qr_recette.Recette.test_C_avoir_impute_le_montant_du_bulletin_est_le_net_a_payer
+     4.42  tests.test_procedure_adverse.Adverse.test_protection_files_not_owned_by_root_or_writable_lose_the_exception
+     4.05  tests.test_qr_recette.Recette.test_A_facture_scor_de_bout_en_bout
+     3.33  tests.test_gate_prototype.GatePrototype.test_trusted_key_replaced_between_check_and_open_is_refused
+     3.20  tests.test_gate_prototype.GatePrototype.test_source_file_swapped_for_a_symlink_between_check_and_open_is_refused
+     3.19  tests.test_gate_prototype.GatePrototype.test_cumulative_limit_is_inclusive_at_exactly_64_mib_and_refused_one_byte_beyond
+     3.19  tests.test_gate_prototype.GatePrototype.test_trusted_key_chowned_between_check_and_open_is_refused
+     3.18  tests.test_gate_prototype.GatePrototype.test_trusted_key_made_writable_between_check_and_open_is_refused
+     3.14  tests.test_gate_prototype.GatePrototype.test_source_file_replaced_by_identical_content_between_check_and_open_is_refused
+     3.11  tests.test_procedure_adverse.Adverse.test_with_dash_p_inherited_functions_are_ignored_and_the_guard_still_decides
+     3.05  tests.test_qr_recette.Recette.test_B_facture_qr_iban_reference_qrr
+     2.90  tests.test_empreinte_metier.EmpreinteFinAnnee.test_simulateur_et_si_ne_modifie_ni_facture_ni_pdf_ni_table_metier
+     2.74  tests.test_bmdp1_mot_de_passe.Precedence.test_database_wins_over_the_environment_hash
+     2.62  tests.test_preparer_release.Refus.test_depassement_du_delai_refuse
+     2.26  tests.test_journaux_sensibles.Journaux.test_aucune_donnee_sensible_dans_les_journaux
+     2.18  tests.test_ap_relecture.RattrapageConcurrent.test_deux_rattrapages_en_meme_temps
+     2.13  tests.test_credit_lines.CreditOnLines.test_credited_lines_survive_a_json_backup_and_restore
+     2.11  tests.test_functional.ArchiveAndBackup.test_archive_lists_all_invoices
+     2.11  tests.test_ap_relecture.ColonneActions.test_drapeau_allume_la_colonne_reste_collee
+     2.10  tests.test_empreinte_metier.EmpreinteFinAnnee.test_tresorerie_et_calendrier_ne_modifient_ni_facture_ni_pdf_ni_table_metier
+     2.08  tests.test_import.InvoiceAndRollback.test_full_cycle_pdf_frozen_and_immutable
+     2.07  tests.test_procedure_adverse.Adverse.test_conf_given_as_pipe_device_or_odd_filename_is_not_executed
+     2.07  tests.test_bmdp1_mot_de_passe.Change.test_old_password_is_refused_afterwards_and_the_new_one_is_needed_next_time
+     2.01  tests.test_invoice_numbers.Numbers.test_an_automatic_number_follows_the_year_of_the_printed_date_at_issuance
+     1.97  tests.test_g4.Indicators.test_dashboard_turnover_and_balance_count_validated_rows_only
+     1.79  tests.test_journaux_sensibles.Journaux.test_une_fuite_dans_un_parcours_serait_vue
+
+----------------------------------------------------------------------
+Ran 931 tests in 137.8s (wall clock; CPU of the processes: 194.8s)
+OK (expected failures=5)

@@ -39,19 +39,62 @@ def _etat(c):
     return mouvements, liens, annules
 
 
+# ----------------------------------------------------------------------------------------------------------------------------------- BILL-RAPPROCHER-HISTORIQUE
+def _table(c, nom):
+    return bool(c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (nom,)).fetchone())
+
+
+def liens_historiques(c):
+    """Rapprochements ACTIFS paiement <-> facture historique : [{id, mouvement_id, historique_id, facture_date, montant_centimes, cree_le}]. Schéma plus ancien : []."""
+    if not _table(c, "fin_rapprochement_historique"): return []
+    return [dict(r) for r in c.execute("SELECT id, mouvement_id, historique_id, facture_date, montant_centimes, cree_le FROM fin_rapprochement_historique WHERE statut='actif' ORDER BY id")]
+
+
+def contexte_suivi(c, billing_path):
+    """Ce dont suivi.partager a besoin en plus des factures numérotées (grand livre et trésorerie : mêmes règles, mêmes chiffres). c : connexion ouverte sur fin-annee.db.
+    -> dict(liens=[liens historiques actifs], historiques=[historiques validées PAS encore reliées], refus={(paiement, historique) annulées}, exclusions={(facture, paiement)},
+            toutes=[toutes les historiques validées])."""
+    return contexte_suivi_sans_facturation(c, facturation.historiques(billing_path))
+
+
+def contexte_suivi_sans_facturation(c, toutes):
+    """Idem, les factures historiques (facturation.historiques) déjà lues."""
+    liens = liens_historiques(c)
+    pris = {l["historique_id"] for l in liens}
+    refus = {(r[0], r[1]) for r in c.execute("SELECT mouvement_id, historique_id FROM fin_rapprochement_historique WHERE statut='annule'")} if _table(c, "fin_rapprochement_historique") else set()
+    exclusions = {(r[0], r[1]) for r in c.execute("SELECT facture_id, mouvement_id FROM fin_suivi_exclusion")} if _table(c, "fin_suivi_exclusion") else set()
+    return dict(liens=liens, historiques=[h for h in toutes if h["id"] not in pris], refus=refus, exclusions=exclusions, toutes=list(toutes))
+
+
+def _sans_part_historique(mouvements, liens_hist):
+    """Les mouvements vus par les règles des factures numérotées : la part déjà reliée à une facture historique en est retirée (un paiement ne règle jamais deux fois)."""
+    pris = {}
+    for l in liens_hist: pris[l["mouvement_id"]] = pris.get(l["mouvement_id"], 0) + l["montant_centimes"]
+    out = []
+    for m in mouvements:
+        if m["id"] in pris:
+            if m["montant_centimes"] <= 0 or m["montant_centimes"] - pris[m["id"]] <= 0: continue
+            m = dict(m, montant_centimes=m["montant_centimes"] - pris[m["id"]])
+        out.append(m)
+    return out
+
+
 def tableau(fin_path, billing_path, aujourd_hui):
     """Tout ce que l'écran « Paiements et factures » affiche (lecture seule). aujourd_hui : date ISO du jour (injectée pour les tests)."""
     jour = date.fromisoformat(aujourd_hui)
     factures = facturation.factures(billing_path)
     delai = facturation.delai_paiement(billing_path)
+    tous_hist = facturation.historiques(billing_path)
     c = _open(fin_path)
     try:
-        mouvements, liens, annules = _etat(c)
+        mouvements_bruts, liens, annules = _etat(c)
         imports = c.execute("SELECT COUNT(*) AS n, MAX(periode_fin) AS fin FROM fin_import").fetchone()
+        ctx = contexte_suivi_sans_facturation(c, tous_hist)
     finally:
         c.close()
+    mouvements = _sans_part_historique(mouvements_bruts, ctx["liens"])
     a = regles.analyser(mouvements, factures, liens, annules, delai)
-    par_mvt = {m["id"]: m for m in mouvements}
+    par_mvt = {m["id"]: m for m in mouvements_bruts}
     par_fact = {f["id"]: f for f in factures}
     liens_par_facture = {}
     for l in liens: liens_par_facture.setdefault(l["facture_id"], []).append(l)
@@ -65,22 +108,34 @@ def tableau(fin_path, billing_path, aujourd_hui):
         if s["statut"] == "payee" and s["delai_reel_jours"] is not None: delais.setdefault(f["client"], []).append(s["delai_reel_jours"])
     debiteurs = sorted((l for l in lignes if l["statut"] in ("ouverte", "en_retard", "partielle")), key=lambda l: (-l["retard_jours"], l["date"], l["id"]))
     en_retard = [l for l in debiteurs if l["retard_jours"] > 0]
-    non_rapp = [dict(m, restant=m["montant_centimes"] - pris.get(m["id"], 0)) for m in mouvements if m["montant_centimes"] > 0 and m["montant_centimes"] - pris.get(m["id"], 0) > 0]
+    non_rapp = [dict(par_mvt[m["id"]], restant=m["montant_centimes"] - pris.get(m["id"], 0)) for m in mouvements if m["montant_centimes"] > 0 and m["montant_centimes"] - pris.get(m["id"], 0) > 0]
     verifs = {v["mouvement"]["id"]: v for v in a["a_verifier"]}
     autos = {x["mouvement_id"]: x for x in a["auto"]}
+    hist_n = 0
     for m in non_rapp:
         m["verif"] = verifs.get(m["id"]); m["auto"] = autos.get(m["id"])
+        # BILL-RAPPROCHER-HISTORIQUE : factures historiques de même montant, antérieures au paiement (toutes, la plus proche en date d'abord) — à confirmer, jamais d'office
+        m["historiques"] = regles.candidats_historiques(dict(id=m["id"], date=m["date"], montant=m["restant"]), ctx["historiques"], ctx["refus"])
+        hist_n += 1 if m["historiques"] else 0
+        # priorité : une proposition « même montant, même nom » pour une facture NUMÉROTÉE passe après la facture historique (la référence ou le numéro cité restent plus forts)
+        m["historique_d_abord"] = bool(m["historiques"] and m["verif"] and all(o["methode"] in ("montant_client_date", "groupe_partiel") for o in m["verif"]["options"]))
     liens_aff = []
     for l in liens:
         m = par_mvt.get(l["mouvement_id"]); f = par_fact.get(l["facture_id"])
-        liens_aff.append(dict(l, date=m["date"] if m else "", contrepartie=(m["contrepartie"] or m["libelle"]) if m else "", introuvable=f is None))
+        liens_aff.append(dict(l, date=m["date"] if m else "", contrepartie=(m["contrepartie"] or m["libelle"]) if m else "", introuvable=f is None, genre="numerotee"))
+    par_hist = {h["id"]: h for h in tous_hist}
+    for l in ctx["liens"]:
+        m = par_mvt.get(l["mouvement_id"]); h = par_hist.get(l["historique_id"])
+        liens_aff.append(dict(id=l["id"], mouvement_id=l["mouvement_id"], montant_centimes=l["montant_centimes"], date=m["date"] if m else "", contrepartie=(m["contrepartie"] or m["libelle"]) if m else "",
+                              introuvable=h is None, genre="historique", facture_date=l["facture_date"], mandat=h["mandat"] if h else "", tri=l["cree_le"]))
     return dict(
         couverture=dict(imports=imports["n"], jusqu_au=imports["fin"]), delai=delai, aujourd_hui=aujourd_hui,
         resume=dict(emises_n=len(factures), emises=sum(f["du"] for f in factures), encaisse=sum(l["paye"] for l in lignes),
                     ouvert=sum(l["du_restant"] for l in debiteurs), debiteurs_n=len(debiteurs), retard_n=len(en_retard), retard=sum(l["du_restant"] for l in en_retard),
-                    non_rapproches_n=len(non_rapp), non_rapproches=sum(m["restant"] for m in non_rapp), auto_n=len(a["auto"]), a_verifier_n=len(a["a_verifier"])),
+                    non_rapproches_n=len(non_rapp), non_rapproches=sum(m["restant"] for m in non_rapp), auto_n=len(a["auto"]), a_verifier_n=len(a["a_verifier"]), historiques_n=hist_n),
         factures=sorted(lignes, key=lambda l: (l["date"], l["id"]), reverse=True), debiteurs=debiteurs, non_rapproches=non_rapp,
-        liens=sorted(liens_aff, key=lambda l: -l["id"]), choix_factures=[l for l in lignes if l["du_restant"] > 0],
+        liens=sorted(liens_aff, key=lambda l: (l.get("tri") or l.get("cree_le") or "", l["id"]), reverse=True), choix_factures=[l for l in lignes if l["du_restant"] > 0],
+        historiques=dict(validees=len(tous_hist), reliees=len(ctx["liens"])),
         delai_moyen=sorted((client, round(sum(v) / len(v)), len(v)) for client, v in delais.items()))
 
 
@@ -93,6 +148,7 @@ def rapprocher_auto(fin_path, billing_path):
         c.execute("BEGIN IMMEDIATE")
         try:
             mouvements, liens, annules = _etat(c)
+            mouvements = _sans_part_historique(mouvements, liens_historiques(c))
             a = regles.analyser(mouvements, factures, liens, annules, delai)
             now = _now()
             for x in a["auto"]:
@@ -116,6 +172,7 @@ def confirmer(fin_path, billing_path, mouvement_id, cle):
         c.execute("BEGIN IMMEDIATE")
         try:
             mouvements, liens, annules = _etat(c)
+            mouvements = _sans_part_historique(mouvements, liens_historiques(c))
             a = regles.analyser(mouvements, factures, liens, annules, delai)
             v = next((v for v in a["a_verifier"] if v["mouvement"]["id"] == mouvement_id), None)
             opt = next((o for o in (v["options"] if v else []) if o["cle"] == cle), None)
@@ -136,6 +193,7 @@ def confirmer(fin_path, billing_path, mouvement_id, cle):
 
 def lier(fin_path, billing_path, mouvement_id, facture_id, montant_centimes):
     """Rapprochement à la main : ce paiement (ou une partie ; montant None = le maximum possible) pour cette facture. -> « ok » ou un code de refus : mouvement_inconnu,
+    deja_historique (ce paiement est déjà relié à une facture historique : annuler d'abord),
     facture_inconnue, montant_invalide, deja_lie (ce paiement est déjà rapproché de cette facture : annuler pour modifier), rien_a_affecter (paiement déjà épuisé ou facture déjà soldée), depasse_paiement (plus que ce qui reste du paiement),
     depasse_facture (plus que le solde dû)."""
     if montant_centimes is not None and (not isinstance(montant_centimes, int) or montant_centimes <= 0): return "montant_invalide"      # None : le maximum possible
@@ -147,6 +205,10 @@ def lier(fin_path, billing_path, mouvement_id, facture_id, montant_centimes):
         c.execute("BEGIN IMMEDIATE")
         try:
             mouvements, liens, _ = _etat(c)
+            lh = liens_historiques(c)
+            if any(l["mouvement_id"] == mouvement_id for l in lh):
+                c.execute("ROLLBACK"); return "deja_historique"
+            mouvements = _sans_part_historique(mouvements, lh)
             m = next((x for x in mouvements if x["id"] == mouvement_id and x["montant_centimes"] > 0), None)
             if not m:
                 c.execute("ROLLBACK"); return "mouvement_inconnu"
@@ -190,3 +252,91 @@ def annuler(fin_path, lien_id):
         c.close()
     if n: journal.log(fin_path, "rapprochement_annule", compteur=1)
     return bool(n)
+
+
+# ----------------------------------------------------------------------------------------------------------------------------------- BILL-RAPPROCHER-HISTORIQUE : gestes
+def confirmer_historique(fin_path, billing_path, mouvement_id, historique_id):
+    """Confirme qu'un paiement règle une facture HISTORIQUE validée. Refait le contrôle dans la transaction : montant identique au centime à ce qui reste du paiement, facture
+    datée au plus tard le jour du paiement, facture pas déjà reliée, paiement pas déjà relié à une facture historique. Une paire annulée peut être reconfirmée (geste humain).
+    -> « ok » ou un code : mouvement_inconnu, historique_inconnue, deja_lie, deja_reliee (cette facture historique a déjà son paiement), montant_different, date_posterieure."""
+    h = next((x for x in facturation.historiques(billing_path) if x["id"] == historique_id), None)
+    if h is None: return "historique_inconnue"
+    c = _open(fin_path)
+    try:
+        c.execute("BEGIN IMMEDIATE")
+        try:
+            mouvements, liens, _ = _etat(c)
+            m = next((x for x in mouvements if x["id"] == mouvement_id and x["montant_centimes"] > 0), None)
+            if m is None:
+                c.execute("ROLLBACK"); return "mouvement_inconnu"
+            lh = liens_historiques(c)
+            if any(l["mouvement_id"] == mouvement_id for l in lh):
+                c.execute("ROLLBACK"); return "deja_lie"
+            if any(l["historique_id"] == historique_id for l in lh):
+                c.execute("ROLLBACK"); return "deja_reliee"
+            reste = m["montant_centimes"] - sum(l["montant_centimes"] for l in liens if l["mouvement_id"] == mouvement_id)
+            if reste != h["montant"]:
+                c.execute("ROLLBACK"); return "montant_different"
+            if h["date"] > m["date"]:
+                c.execute("ROLLBACK"); return "date_posterieure"
+            c.execute("INSERT INTO fin_rapprochement_historique(mouvement_id,historique_id,facture_date,montant_centimes,statut,cree_le) VALUES(?,?,?,?,'actif',?)",
+                      (mouvement_id, historique_id, h["date"], h["montant"], _now()))
+            c.execute("COMMIT")
+        except Exception:
+            c.execute("ROLLBACK"); raise
+    finally:
+        c.close()
+    journal.log(fin_path, "rapprochement_historique_confirme", compteur=1)
+    return "ok"
+
+
+def annuler_historique(fin_path, lien_id):
+    """Annule un rapprochement avec une facture historique (la trace reste ; la paire n'est plus proposée). -> vrai si annulé."""
+    c = _open(fin_path)
+    try:
+        c.execute("BEGIN IMMEDIATE")
+        try:
+            mv = c.execute("SELECT mouvement_id FROM fin_rapprochement_historique WHERE id=? AND statut='actif'", (lien_id,)).fetchone()
+            n = c.execute("UPDATE fin_rapprochement_historique SET statut='annule', annule_le=? WHERE id=? AND statut='actif'", (_now(), lien_id)).rowcount
+            if n and mv:          # le classement « rapprochement » (1100) n'est plus couvert : retiré tout de suite (comme pour une facture numérotée)
+                c.execute("DELETE FROM fin_categorisation WHERE mouvement_id=? AND source='rapprochement'", (mv[0],))
+            c.execute("COMMIT")
+        except Exception:
+            c.execute("ROLLBACK"); raise
+    finally:
+        c.close()
+    if n: journal.log(fin_path, "rapprochement_historique_annule", compteur=1)
+    return bool(n)
+
+
+def pas_ce_paiement(fin_path, billing_path, facture_id, mouvement_id):
+    """« Ce n'est pas elle : la compter à encaisser » : ce paiement n'est plus supposé régler cette facture numérotée (mémorisé). -> « ok » | facture_inconnue | mouvement_inconnu."""
+    if not any(f["id"] == facture_id for f in facturation.factures(billing_path)): return "facture_inconnue"
+    c = _open(fin_path)
+    try:
+        if not c.execute("SELECT 1 FROM fin_mouvement WHERE id=? AND montant_centimes>0", (mouvement_id,)).fetchone(): return "mouvement_inconnu"
+        n = c.execute("INSERT OR IGNORE INTO fin_suivi_exclusion(facture_id,mouvement_id,cree_le) VALUES(?,?,?)", (facture_id, mouvement_id, _now())).rowcount
+    finally:
+        c.close()
+    if n: journal.log(fin_path, "suivi_exclusion_posee", compteur=1)
+    return "ok"
+
+
+def reprendre_ce_paiement(fin_path, facture_id, mouvement_id):
+    """Annule « ce n'est pas elle » : l'application peut de nouveau supposer que ce paiement règle cette facture. -> vrai si une ligne a été retirée."""
+    c = _open(fin_path)
+    try: n = c.execute("DELETE FROM fin_suivi_exclusion WHERE facture_id=? AND mouvement_id=?", (facture_id, mouvement_id)).rowcount
+    finally: c.close()
+    if n: journal.log(fin_path, "suivi_exclusion_retiree", compteur=1)
+    return bool(n)
+
+
+def exclusions(fin_path):
+    """[{facture_id, mouvement_id, date, montant_centimes, nom}] : les « ce n'est pas elle » posés (pour les afficher et les annuler)."""
+    c = _open(fin_path)
+    try:
+        if not _table(c, "fin_suivi_exclusion"): return []
+        return [dict(r) for r in c.execute("""SELECT x.facture_id, x.mouvement_id, m.date, m.montant_centimes, COALESCE(NULLIF(TRIM(m.contrepartie),''), m.libelle) AS nom
+                                              FROM fin_suivi_exclusion x JOIN fin_mouvement m ON m.id=x.mouvement_id ORDER BY m.date, x.facture_id""")]
+    finally:
+        c.close()

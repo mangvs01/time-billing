@@ -1,0 +1,61 @@
+run_tests_parallel: 29 module(s) in 24 batch(es), 3 process(es) at a time [RC25_FAST=1: no fsync on the throw-away databases]
+  batch  3:  1 modules, 30 tests, 39 s, OK
+  batch  2:  1 modules, 28 tests, 66 s, OK
+  batch  1:  1 modules, 20 tests, 71 s, OK
+  batch  4:  1 modules, 7 tests, 38 s, OK
+  batch  5:  1 modules, 30 tests, 36 s, OK
+  batch  6:  1 modules, 20 tests, 35 s, OK
+  batch  7:  1 modules, 7 tests, 58 s, OK
+  batch  9:  1 modules, 19 tests, 30 s, OK
+  batch  8:  1 modules, 30 tests, 36 s, OK
+  batch 11:  1 modules, 10 tests, 13 s, OK
+  batch 10:  1 modules, 23 tests, 18 s, OK
+  batch 12:  1 modules, 14 tests, 23 s, OK
+  batch 13:  1 modules, 22 tests, 21 s, OK
+  batch 14:  1 modules, 20 tests, 21 s, OK
+  batch 16:  1 modules, 21 tests, 13 s, OK
+  batch 17:  1 modules, 10 tests, 12 s, OK
+  batch 15:  1 modules, 15 tests, 29 s, OK
+  batch 18:  2 modules, 15 tests, 14 s, OK
+  batch 20:  1 modules, 7 tests, 10 s, OK
+  batch 22:  2 modules, 8 tests, 12 s, OK
+  batch 21:  1 modules, 18 tests, 14 s, OK
+  batch 23:  1 modules, 5 tests, 15 s, OK
+  batch 24:  4 modules, 23 tests, 183 s, OK
+  batch 19:  1 modules, 3 tests, 216 s, OK
+
+Slowest 30 tests (seconds, measured inside their process):
+    44.00  tests.test_rc3.CumulativeRounding.test_random_sequences
+    30.70  tests.test_rc19.Robustness.test_concurrent_start_of_two_workers_migrates_once_and_leaves_working_triggers
+    16.70  tests.test_rc51_sauvegarde_fin_annee.SauvegardeFinAnnee.test_controles_d_integrite_un_echec_garde_la_sauvegarde_de_facturation
+    11.51  tests.test_rc51_sauvegarde_fin_annee.SauvegardeFinAnnee.test_copie_mensuelle_le_premier_du_mois
+     9.00  tests.test_rc25_restore.RestoreSafety.test_backup_without_a_business_table_is_refused_and_destroys_nothing
+     8.68  tests.test_rc51_sauvegarde_fin_annee.SauvegardeFinAnnee.test_fin_annee_db_copiee_verifiee_dans_un_dossier_a_part
+     7.88  tests.test_rc51_sauvegarde_fin_annee.SauvegardeFinAnnee.test_retention_30_quotidiennes_et_12_mensuelles_et_empreintes_propres
+     6.71  tests.test_rc25_restore.RestoreSafety.test_row_count_mismatch_is_refused_and_destroys_nothing
+     6.71  tests.test_rc51_cout_horaire_zero.CoutHoraireZeroParDefaut.test_premiere_ouverture_par_l_application_ne_pose_aucune_valeur
+     6.41  tests.test_rc41_stc_gem.Exception_.test_full_scenario_incoherent_invoices_and_changed_rate_are_issued_and_audited
+     6.30  tests.test_revue_rc40.Injection.test_free_text_of_a_line_is_escaped_on_every_screen_and_printed_literally_in_the_pdf
+     5.99  tests.test_rc51_sauvegarde_fin_annee.SauvegardeFinAnnee.test_sans_fin_annee_db_rien_n_est_copie_ni_cree
+     4.89  tests.test_rc8.SecretsConfig.test_process_refuses_to_start_with_weak_config
+     4.49  tests.test_rc7.A3Dates.test_no_iso_date_visible_and_technical_values_kept
+     4.01  tests.test_rc4.ScreenFormat.test_french_numbers_on_screen
+     3.99  tests.test_rc4.AnnexLayout.test_pagination_page_x_of_y
+     3.71  tests.test_rc25.B03_Check12CannotBypass14.test_overriding_12_never_opens_14
+     3.71  tests.test_rc8.SecretsConfig.test_hash_preferred_and_accepted
+     3.71  tests.test_v92.Restore.test_roundtrip_with_preview_confirmation_and_prior_backup
+     3.61  tests.test_revue_rc19_restes.RevueRC19Restes.test_t2_dates_extremes_aucune_page_en_erreur
+     3.20  tests.test_sauvegarde_rappel.Popup.test_only_once_per_login_and_not_again_the_same_month
+     3.19  tests.test_ux_lot2.Entries.test_quick_periods_and_totals_over_the_whole_selection
+     3.19  tests.test_ux_lot2.Archive.test_drafts_first_one_main_action_same_markers
+     3.08  tests.test_rc4.NonRegression.test_invoice_figures_unchanged
+     3.01  tests.test_rc51_calendrier_sans_montant.CalendrierSansMontant.test_l_ecran_tresorerie_garde_le_montant
+     2.90  tests.test_rc3.OtherVat.test_total_credit_covers_both_lines_exactly
+     2.71  tests.test_revue_rc40.Concurrency.test_two_simultaneous_issuances_of_the_same_credit_draft_issue_it_once
+     2.69  tests.test_v92.CalendarForecast.test_actuals_net_of_credit_notes
+     2.69  tests.test_sauvegarde_rappel.NoDocuments.test_not_shown_without_issued_documents
+     2.62  tests.test_theme.DefaultDark.test_every_page_opens_dark_and_applies_the_saved_choice_before_the_stylesheets
+
+----------------------------------------------------------------------
+Ran 405 tests in 400.9s (wall clock; CPU of the processes: 161.1s)
+OK (expected failures=4)

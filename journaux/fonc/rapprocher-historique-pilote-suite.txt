@@ -1,0 +1,69 @@
+run_tests_parallel: 113 module(s) in 32 batch(es), 4 process(es) at a time [RC25_FAST=1: no fsync on the throw-away databases]
+  batch  4:  1 modules, 80 tests, 20 s, OK
+  batch  2:  1 modules, 73 tests, 23 s, OK
+  batch  5:  1 modules, 34 tests, 11 s, OK
+  batch  3:  1 modules, 27 tests, 33 s, OK
+  batch  6:  3 modules, 79 tests, 17 s, OK
+  batch  7:  4 modules, 88 tests, 10 s, OK
+  batch  9:  2 modules, 53 tests, 9 s, OK
+  batch 10:  4 modules, 79 tests, 12 s, OK
+  batch  1:  1 modules, 37 tests, 55 s, OK
+  batch 11:  4 modules, 39 tests, 15 s, OK
+  batch 12:  4 modules, 116 tests, 17 s, OK
+  batch 13:  4 modules, 86 tests, 17 s, OK
+  batch 15:  3 modules, 47 tests, 9 s, OK
+  batch 14:  4 modules, 92 tests, 16 s, OK
+  batch  8:  4 modules, 35 tests, 49 s, OK
+  batch 16:  4 modules, 72 tests, 13 s, OK
+  batch 17:  5 modules, 80 tests, 17 s, OK
+  batch 18:  5 modules, 129 tests, 20 s, OK
+  batch 19:  3 modules, 102 tests, 21 s, OK
+  batch 21:  4 modules, 81 tests, 15 s, OK
+  batch 22:  3 modules, 74 tests, 15 s, OK
+  batch 23:  4 modules, 68 tests, 15 s, OK
+  batch 20:  4 modules, 93 tests, 32 s, OK
+  batch 24:  4 modules, 59 tests, 20 s, OK
+  batch 27:  3 modules, 54 tests, 14 s, OK
+  batch 26:  4 modules, 136 tests, 22 s, OK
+  batch 25:  4 modules, 56 tests, 29 s, OK
+  batch 29:  4 modules, 69 tests, 19 s, OK
+  batch 30:  4 modules, 100 tests, 19 s, OK
+  batch 31:  4 modules, 64 tests, 18 s, OK
+  batch 32:  4 modules, 96 tests, 12 s, OK
+  batch 28:  9 modules, 119 tests, 62 s, OK
+
+Slowest 30 tests (seconds, measured inside their process):
+    20.34  tests.test_gate_prototype.GatePrototype.test_file_growing_during_read_is_cut_at_the_limit_not_loaded_in_memory
+    18.25  tests.test_bill_rc48_fix.CD_return_tool.test_json_mode_builds_an_rc47_schema_file_with_the_data_of_the_backup
+    11.31  tests.test_bill_rc48_fix.CD_return_tool.test_json_mode_never_opens_nor_migrates_the_database_pointed_by_DB_PATH
+     9.84  tests.test_fin_annee_repetition.Repetition.test_drapeau_allume_la_base_est_creee_et_migree_au_demarrage
+     7.81  tests.test_rc3.CumulativeRounding.test_random_sequences
+     7.08  tests.test_perf_ecrans.Generation.test_deterministe_et_valide
+     5.91  tests.test_fin_annee_repetition.Repetition.test_drapeau_absent_aucun_fichier
+     5.53  tests.test_rc10_security.Inputs.test_workbook_row_limit
+     4.07  tests.test_procedure_adverse.Adverse.test_with_dash_p_inherited_functions_are_ignored_and_the_guard_still_decides
+     3.12  tests.test_gate_prototype.GatePrototype.test_trusted_key_made_writable_between_check_and_open_is_refused
+     3.11  tests.test_gate_prototype.GatePrototype.test_source_file_replaced_by_identical_content_between_check_and_open_is_refused
+     3.09  tests.test_gate_prototype.GatePrototype.test_trusted_key_chowned_between_check_and_open_is_refused
+     3.08  tests.test_gate_prototype.GatePrototype.test_trusted_key_replaced_between_check_and_open_is_refused
+     3.06  tests.test_gate_prototype.GatePrototype.test_source_file_swapped_for_a_symlink_between_check_and_open_is_refused
+     2.99  tests.test_procedure_adverse.Adverse.test_protection_files_not_owned_by_root_or_writable_lose_the_exception
+     2.85  tests.test_rc19.Robustness.test_concurrent_start_of_two_workers_migrates_once_and_leaves_working_triggers
+     2.40  tests.test_fin_annee_rc55_haut.Haut.test_aucune_redirection_post_de_fin_d_annee_ne_porte_d_ancre
+     2.33  tests.test_qr_recette.Recette.test_A_facture_scor_de_bout_en_bout
+     2.23  tests.test_qr_recette.Recette.test_C_avoir_impute_le_montant_du_bulletin_est_le_net_a_payer
+     2.11  tests.test_fin_annee_rc54_relecture.Comptages.test_nombres_seulement_et_base_donnee_jamais_modifiee
+     2.10  tests.test_preparer_release.Refus.test_depassement_du_delai_refuse
+     1.82  tests.test_qr_recette.Recette.test_B_facture_qr_iban_reference_qrr
+     1.75  tests.test_procedure_conf.ConfNeverExecuted.test_a_hostile_conf_line_is_refused_and_never_run
+     1.73  tests.test_rc10.ListAndExport.test_csv_export_matches_the_filter_and_neutralises_formulas
+     1.73  tests.test_fin_annee_impot.Ecran.test_lecture_seule_de_la_base_de_facturation_octet_pour_octet
+     1.63  tests.test_rc10_readonly.ReadOnly.test_r1_r4_consultation_changes_nothing
+     1.54  tests.test_gate_prototype.GatePrototype.test_replacing_the_source_while_the_script_runs_has_no_effect
+     1.53  tests.test_affaires_paiements.Migration.test_regle_des_six_mois_aux_limites_et_reversible
+     1.48  tests.test_procedure_adverse.Adverse.test_conf_given_as_pipe_device_or_odd_filename_is_not_executed
+     1.39  tests.test_fin_annee_impot.Ecran.test_journal_et_audit_sans_aucune_donnee
+
+----------------------------------------------------------------------
+Ran 2417 tests in 193.6s (wall clock; CPU of the processes: 513.1s)
+OK (expected failures=9)

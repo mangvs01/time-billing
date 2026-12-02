@@ -1,0 +1,61 @@
+run_tests_parallel: 29 module(s) in 24 batch(es), 3 process(es) at a time [RC25_FAST=1: no fsync on the throw-away databases]
+  batch  2:  1 modules, 43 tests, 12 s, OK
+  batch  4:  1 modules, 22 tests, 6 s, OK
+  batch  1:  1 modules, 80 tests, 19 s, OK
+  batch  3:  1 modules, 85 tests, 21 s, OK
+  batch  6:  1 modules, 47 tests, 5 s, OK
+  batch  5:  1 modules, 31 tests, 7 s, OK
+  batch  7:  1 modules, 19 tests, 7 s, OK
+  batch  9:  1 modules, 26 tests, 6 s, OK
+  batch  8:  1 modules, 58 tests, 36 s, OK
+  batch 11:  1 modules, 12 tests, 30 s, OK
+  batch 10:  1 modules, 26 tests, 42 s, OK
+  batch 13:  1 modules, 5 tests, 14 s, OK
+  batch 12:  1 modules, 52 tests, 18 s, OK
+  batch 14:  1 modules, 12 tests, 10 s, OK
+  batch 16:  1 modules, 54 tests, 12 s, OK
+  batch 15:  1 modules, 65 tests, 17 s, OK
+  batch 17:  1 modules, 41 tests, 21 s, OK
+  batch 18:  1 modules, 35 tests, 13 s, OK
+  batch 19:  1 modules, 6 tests, 17 s, OK
+  batch 20:  1 modules, 25 tests, 11 s, OK
+  batch 21:  1 modules, 12 tests, 9 s, OK
+  batch 22:  2 modules, 52 tests, 10 s, OK
+  batch 23:  1 modules, 24 tests, 10 s, OK
+  batch 24:  5 modules, 77 tests, 23 s, OK
+
+Slowest 30 tests (seconds, measured inside their process):
+     8.46  tests.test_fin_annee_rc54_relecture.Comptages.test_nombres_seulement_et_base_donnee_jamais_modifiee
+     7.18  tests.test_fin_annee_tresorerie.Ecran.test_le_menu_porte_l_onglet_tresorerie
+     6.43  tests.test_fin_annee_repetition.Repetition.test_drapeau_allume_la_base_est_creee_et_migree_au_demarrage
+     6.02  tests.test_fin_annee_fiduciaire.Export.test_cloture_estimee_contient_l_impot_et_les_travaux_en_cours_et_rien_d_autre
+     6.00  tests.test_fin_annee_tresorerie.Ecran.test_reglages_depuis_l_ecran
+     5.68  tests.test_fin_annee_fiduciaire.Export.test_balance_equilibree_a_chaque_etape
+     5.40  tests.test_fin_annee_rc55_haut.Haut.test_aucune_redirection_post_de_fin_d_annee_ne_porte_d_ancre
+     5.22  tests.test_fin_annee_fiduciaire.Export.test_chaque_ecriture_reelle_a_sa_piece_et_chaque_ecriture_prevue_dit_qu_elle_n_en_a_pas
+     5.09  tests.test_fin_annee_repetition.Repetition.test_drapeau_absent_aucun_fichier
+     3.32  tests.test_fin_annee_tresorerie.Ecran.test_page_complete_chiffres_reel_prevu_point_bas_et_phrase
+     2.81  tests.test_fin_annee_plan_csv.Ecran.test_appliquer_apres_l_apercu_importe_ce_qui_a_ete_montre
+     2.69  tests.test_fin_annee_rc54_relecture.EcranRelecture.test_ecarts_par_defaut_bouton_classer_comme_la_fiduciaire_puis_annuler
+     2.30  tests.test_fin_annee_perf.Equivalences.test_numero_dans_texte_comme_avant
+     2.26  tests.test_fin_annee_revue.VueEnsemble.test_la_navigation_garde_l_exercice_choisi
+     2.25  tests.test_fin_annee_fiduciaire.Export.test_feuille_impot_marquee_estimation_avec_les_chiffres_calcules_a_la_main
+     2.23  tests.test_fin_annee_fiduciaire.Export.test_soldes_d_ouverture_absents_ou_desequilibres_le_disent
+     2.06  tests.test_fin_annee_revue.Tresorerie.test_solde_estime_net_des_acomptes_a_venir_pas_d_impot_compte_deux_fois
+     2.03  tests.test_fin_annee_mobile.EcransRendus.test_toutes_les_pages_ont_des_en_tetes_avec_scope_et_le_menu_mobile
+     2.02  tests.test_fin_annee_fiduciaire.Export.test_feuille_impot_sans_taux_dit_non_calcule_et_ne_donne_aucun_total
+     1.93  tests.test_fin_annee_rc55_haut.Haut.test_les_chemins_qui_portaient_une_ancre_en_rc54_arrivent_en_haut
+     1.91  tests.test_fin_annee_import.Ecran.test_confidentialite_rien_de_financier_dans_la_table_audit_ni_les_pages
+     1.78  tests.test_fin_annee_fiduciaire.Export.test_l_impot_est_marque_estimation_dans_les_autres_feuilles_et_jamais_dans_la_colonne_reel
+     1.77  tests.test_fin_annee_rc55_haut.Haut.test_message_juste_sous_retour_et_script_avec_le_nonce_csp
+     1.75  tests.test_fin_annee_plan_csv.Ecran.test_confirmation_alteree_ou_absente_ne_change_rien
+     1.60  tests.test_fin_annee_rc54_rapprochement.Propositions.test_mot_commun_propose_jamais_d_office_mot_bancaire_ou_autre_sens_rien
+     1.48  tests.test_fin_annee_fiduciaire.Export.test_lisez_moi_dit_quand_le_plan_de_la_fiduciaire_n_est_pas_importe_puis_quand_il_l_est
+     1.39  tests.test_fin_annee_revue.Tresorerie.test_solde_estime_a_zero_est_compte_zero_et_pas_declare_inconnu
+     1.34  tests.test_fin_annee_perf.Coupures.test_comptes_100_premiers_mouvements_puis_tout
+     1.33  tests.test_fin_annee_aide.EcransRendus.test_empreinte_metier_identique_apres_le_rendu_de_tous_les_ecrans
+     1.32  tests.test_fin_annee_impot.Ecran.test_page_complete_chiffres_marques_S_ou_E_et_phrase_claire
+
+----------------------------------------------------------------------
+Ran 909 tests in 136.0s (wall clock; CPU of the processes: 150.9s)
+OK

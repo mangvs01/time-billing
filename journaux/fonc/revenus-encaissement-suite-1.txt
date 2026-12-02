@@ -1,0 +1,23 @@
+run_tests_parallel: 59 module(s) in 24 batch(es), 3 process(es) at a time [RC25_FAST=1: no fsync on the throw-away databases]
+  batch  2:  1 modules, 73 tests, 102 s, OK
+  batch  1:  1 modules, 37 tests, 118 s, OK
+  batch  3:  1 modules, 27 tests, 134 s, OK
+  batch  5:  1 modules, 34 tests, 59 s, OK
+  batch  4:  1 modules, 80 tests, 89 s, OK
+  batch  6:  3 modules, 101 tests, 78 s, OK
+  batch  8:  2 modules, 54 tests, 34 s, OK
+  batch  7:  3 modules, 53 tests, 47 s, OK
+  batch  9:  3 modules, 93 tests, 52 s, OK
+  batch 11:  1 modules, 43 tests, 69 s, OK
+  batch 10:  3 modules, 79 tests, 99 s, OK
+  batch 13:  2 modules, 43 tests, 52 s, OK
+  batch 12:  3 modules, 123 tests, 87 s, OK
+  batch 14:  3 modules, 25 tests, 77 s, OK
+  batch 15:  3 modules, 127 tests, 84 s, OK
+  batch 16:  2 modules, 63 tests, 106 s, OK
+  batch 17:  3 modules, 72 tests, 86 s, OK
+  batch 18:  3 modules, 72 tests, 69 s, OK
+  batch 19:  3 modules, 67 tests, 80 s, OK
+  batch 20:  2 modules, 93 tests, 84 s, OK
+  batch 21:  3 modules, 74 tests, 80 s, OK
+  batch 22:  3 modules, 58 tests, 54 s, OK

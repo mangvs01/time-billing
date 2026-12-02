@@ -218,6 +218,24 @@ def analyser(mouvements, factures, liens, annules, delai, aujourd_hui=None):
     return dict(auto=auto, a_verifier=a_verifier, sans_piste=sans_piste, du=du, restant=restant)
 
 
+def candidats_historiques(paiement, historiques, refus=()):
+    """BILL-RAPPROCHER-HISTORIQUE — factures historiques qu'un paiement peut régler : montant IDENTIQUE au centime (TTC = HT, pas de TVA) et facture datée au plus tard le
+    jour du paiement ; la plus proche en date d'abord (puis la plus ancienne saisie). Jamais une décision : une proposition à confirmer.
+    paiement : {id, date, montant} (montant = part pas encore reliée) ; historiques : [{id, date, montant, …}] PAS encore reliées ; refus : paires (paiement, historique) annulées."""
+    out = [h for h in historiques if h["montant"] == paiement["montant"] and h["date"] <= paiement["date"] and (paiement["id"], h["id"]) not in refus]
+    return sorted(out, key=lambda h: ((_jour(paiement["date"]) - _jour(h["date"])).days, h["id"]))
+
+
+def affecter_historiques(paiements, historiques, refus=()):
+    """Chaque paiement (du plus ancien au plus récent) reçoit au plus UNE facture historique candidate, la plus proche en date, chacune servant une seule fois.
+    -> {id paiement: facture historique}. Les candidates d'un paiement plus ancien le sont aussi d'un plus récent (hors paires refusées) : cet ordre en relie le plus grand nombre."""
+    prises, out = set(), {}
+    for p in sorted(paiements, key=lambda p: (p["date"], p["id"])):
+        h = next((h for h in candidats_historiques(p, historiques, refus) if h["id"] not in prises), None)
+        if h is not None: prises.add(h["id"]); out[p["id"]] = h
+    return out
+
+
 def statut_facture(f, du_restant, paiements, aujourd_hui, delai):
     """Situation d'une facture : {statut, echeance, retard_jours, date_paiement, delai_reel_jours, paye, du_restant}.
     paiements : [(date ISO, centimes)] des rapprochements actifs de cette facture.

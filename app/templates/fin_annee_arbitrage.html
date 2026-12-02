@@ -1,0 +1,95 @@
+{% extends "_page.html" %}{% block title %}Factures à arbitrer — Fin d'année{% endblock %}{% block body %}
+{#- BILL-REVENUS-ENCAISSEMENT : factures de l'exercice pas (ou pas entièrement) encaissées ; le propriétaire dit si elles sont payées et si elles comptent dans la projection.
+    Les choix ne changent jamais la facture ni le grand livre réel : seulement la projection du bénéfice affichée ici. -#}
+<style>
+.arb-root{--arb-surface:#fff;--arb-oui:#1a7f37;--arb-non:#6e7781}
+:where([data-theme=dark]) .arb-root{--arb-surface:#1b1e22;--arb-oui:#56d364;--arb-non:#9aa4ae}
+.arb-annees{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
+.arb-annees a,.arb-annees b{padding:5px 12px;border-radius:99px;text-decoration:none;font-size:14px}
+.arb-annees a{background:var(--titanium);color:var(--ink-2)}
+.arb-annees b{background:var(--blue-soft);color:var(--blue)}
+.arb-benef{border:1px solid rgba(128,128,128,.3);border-radius:12px;padding:12px 16px;margin:0 0 14px;background:var(--arb-surface)}
+.arb-benef h3{margin:0 0 6px;font-size:16px}
+.arb-benef p{margin:4px 0;line-height:1.5}
+.arb-grand{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.arb-sous{font-size:13px;color:var(--ink-2)}
+.arb-liste{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.arb-f{border:1px solid rgba(128,128,128,.3);border-left:5px solid var(--arb-non);border-radius:10px;padding:10px 14px;background:var(--arb-surface);min-width:0}
+.arb-f.arb-oui{border-left-color:var(--arb-oui)}
+.arb-tete{font-size:15px;overflow-wrap:break-word}
+.arb-montants{font-size:14px;margin:4px 0 8px;color:var(--ink-2);overflow-wrap:break-word}
+.arb-montants b{color:var(--ink);font-variant-numeric:tabular-nums}
+.arb-choix{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 12px;align-items:center}
+.arb-q{font-size:13px;font-weight:600;color:var(--ink-2)}
+.arb-grp{display:flex;flex-wrap:wrap;gap:6px}
+.arb-grp form{margin:0}
+.arb-grp button{width:auto;border-radius:99px;padding:5px 14px;font-size:14px;background:transparent;color:var(--ink-2);border:1px solid rgba(128,128,128,.55);cursor:pointer}
+.arb-grp button[aria-pressed=true]{background:var(--blue-soft);color:var(--blue);border-color:var(--blue);font-weight:600}
+.arb-raison{margin:8px 0 2px;font-size:14px}
+.arb-raison .oui{color:var(--arb-oui);font-weight:700}.arb-raison .non{color:var(--arb-non);font-weight:700}
+.arb-remettre{margin-top:6px}
+.arb-remettre button{font-size:13px;width:auto;padding:5px 14px}
+@media (max-width:760px){
+  .arb-choix{grid-template-columns:minmax(0,1fr)}
+  .arb-grp button,.arb-annees a,.arb-annees b,.arb-remettre button{min-height:44px}
+  .arb-annees a,.arb-annees b{display:inline-flex;align-items:center}
+  .arb-grand{font-size:18px}
+}
+</style>
+{% macro bouton(x, champ, valeur, libelle, presse) %}<form method="post" action="/fin-annee/factures-a-arbitrer/choisir"><input type="hidden" name="annee" value="{{ annee }}"><input type="hidden" name="facture_id" value="{{ x.id }}"><input type="hidden" name="champ" value="{{ champ }}"><input type="hidden" name="valeur" value="{{ valeur }}"><button type="submit" class="secondary" aria-pressed="{{ 'true' if presse else 'false' }}">{% if presse %}<span aria-hidden="true">✓ </span>{% endif %}{{ libelle }}</button></form>{% endmacro %}
+{% macro signe(n) %}{% if n > 0 %}+{% elif n < 0 %}−{% endif %}{{ (n if n >= 0 else -n)|centimes|chf }}{% endmacro %}
+<h1>Fin d'année</h1>
+{% include "_fin_annee_nav.html" %}{% with aide_cle='arbitrage' %}{% include "_fin_annee_aide.html" %}{% endwith %}
+<section class="panel arb-root" id="arbitrage"><h2>Factures à arbitrer — {{ annee }}</h2>
+{% if erreur %}<p class="warnbox" id="arbErreur"><b>Écran indisponible.</b> {{ erreur }}</p>
+{% else %}{% set B = e.benefice %}
+{% if e.annees|length > 1 %}<nav class="arb-annees" id="arbAnnees" aria-label="Choisir l'année">{% for a in e.annees %}{% if a == annee %}<b aria-current="true">{{ a }}</b>{% else %}<a href="/fin-annee/factures-a-arbitrer?annee={{ a }}">{{ a }}</a>{% endif %}{% endfor %}</nav>{% endif %}
+<p class="hint" id="arbIntro">Un revenu compte le jour où l'argent arrive sur le compte UBS. Les factures ci-dessous ne sont pas payées, ou pas entièrement, d'après les relevés importés{% if e.bascule %} (jusqu'au {{ e.bascule|d }}){% endif %}. Pour la projection du bénéfice, dites pour chacune si elle a été payée et si elle doit compter. <b>La facture et le grand livre ne changent pas.</b></p>
+
+<div class="arb-benef" id="arbBenefice">
+<h3>Bénéfice projeté pour {{ annee }}, avant impôt</h3>
+<p id="arbAvant">Avec les seuls paiements reçus : <span class="arb-grand">{{ B.avant|centimes|chf }}</span></p>
+<p id="arbApres">Avec vos choix ci-dessous : <span class="arb-grand">{{ B.apres|centimes|chf }}</span><br><span class="arb-sous">{% if B.effet %}Effet de vos choix : {{ signe(B.effet) }} ({{ e.comptees.nombre }} facture{{ 's' if e.comptees.nombre > 1 }} comptée{{ 's' if e.comptees.nombre > 1 }} en plus).{% else %}Vos choix ne changent rien pour l'instant : aucune facture de la liste n'est comptée.{% endif %}</span></p>
+{% if B.impot_avant is not none and B.impot_apres is not none %}<p class="arb-sous" id="arbImpot">Impôt estimé sur ce bénéfice : {{ B.impot_avant|centimes|chf }} sans vos choix, {{ B.impot_apres|centimes|chf }} avec vos choix.</p>
+{% else %}<p class="arb-sous" id="arbImpot">Impôt sur ce bénéfice : à calculer (saisir les taux dans la page <a href="/fin-annee/impot?annee={{ annee }}">Impôt</a>).</p>{% endif %}
+<details id="arbDetail"><summary>D'où viennent ces chiffres ?</summary>
+<ul class="arb-sous" style="margin:4px 0 8px;padding-left:18px">
+<li>Le grand livre compte aujourd'hui chaque facture à sa date : il prévoit un bénéfice de <b>{{ B.grand_livre|centimes|chf }}</b>.</li>
+<li>On retire les factures de {{ annee }} comptées à leur date : {{ B.factures|centimes|chf }}.</li>
+<li>On ajoute les paiements de clients reçus en {{ annee }}, y compris ceux de factures plus anciennes : {{ B.encaisse|centimes|chf }}.</li>
+{% if B.carnet_apres %}<li>On retire les mandats encore à facturer dont le paiement arriverait après le 31.12.{{ annee }} (délai de paiement de {{ e.delai }} jours) : {{ B.carnet_apres|centimes|chf }}.</li>{% endif %}
+<li>Enfin, on ajoute les factures de la liste que vous comptez : {{ B.effet|centimes|chf }}.</li>
+</ul></details>
+</div>
+
+<div class="kpis" id="arbGroupes">
+<div class="kpi" id="arbComptees"><span class="k-label">Comptées dans la projection</span><span class="k-value">{{ e.comptees.reste|centimes|chf }}</span><span class="k-sub">{{ e.comptees.nombre }} facture{{ 's' if e.comptees.nombre > 1 }}</span></div>
+<div class="kpi" id="arbPasComptees"><span class="k-label">Pas comptées</span><span class="k-value">{{ e.pas_comptees.reste|centimes|chf }}</span><span class="k-sub">{{ e.pas_comptees.nombre }} facture{{ 's' if e.pas_comptees.nombre > 1 }}</span></div>
+<div class="kpi" id="arbMarquees"><span class="k-label">Marquées payées par vous</span><span class="k-value">{{ e.nb_marquees }}</span><span class="k-sub">sans paiement dans les relevés</span></div>
+</div>
+
+{% if not e.liste %}<p class="hint" id="arbVide">Aucune facture de {{ annee }} n'attend de paiement d'après les relevés importés : rien à arbitrer.</p>
+{% else %}
+<ul class="arb-liste" id="arbListe">
+{% for x in e.liste %}
+<li class="arb-f {{ 'arb-oui' if x.comptee else 'arb-non' }}" id="f{{ x.id }}" data-numero="{{ x.numero }}">
+<div class="arb-tete"><b>Facture {{ x.numero }}</b> du {{ x.date|d }} · {{ x.client }}{% if x.projet and x.projet != x.client %} · mandat « {{ x.projet }} »{% endif %}</div>
+<div class="arb-montants">Montant de la facture {{ x.ttc|centimes|chf }}{% if x.avoirs %} (dont {{ x.avoirs|centimes|chf }} déjà déduits par un avoir){% endif %} ·
+{% if x.partielle %}payée en partie : {% for d, mt in x.recus %}{{ mt|centimes|chf }} reçus le {{ d|d }}{{ ', ' if not loop.last }}{% endfor %} · reste <b>{{ x.reste|centimes|chf }}</b>
+{% else %}rien reçu sur le compte UBS · reste <b>{{ x.reste|centimes|chf }}</b>{% endif %}</div>
+<div class="arb-choix">
+<span class="arb-q" id="qp{{ x.id }}">Payée ?</span>
+<div class="arb-grp" role="group" aria-labelledby="qp{{ x.id }}">{{ bouton(x, 'payee', 1, 'Payée', x.payee == 1) }}{{ bouton(x, 'payee', 0, 'Pas encore payée', x.payee != 1) }}</div>
+<span class="arb-q" id="qc{{ x.id }}">Dans la projection ?</span>
+<div class="arb-grp" role="group" aria-labelledby="qc{{ x.id }}">{{ bouton(x, 'compter', 1, 'À compter', x.comptee) }}{{ bouton(x, 'compter', 0, 'À ne pas compter', not x.comptee) }}</div>
+</div>
+<p class="arb-raison">{% if x.comptee %}<span class="oui">Comptée dans la projection</span>{% else %}<span class="non">Pas comptée</span>{% endif %} : {{ x.raison }}{% if x.comptee %} Elle ajoute {{ x.revenu|centimes|chf }} au bénéfice projeté.{% endif %}</p>
+{% if x.choisi %}<form method="post" action="/fin-annee/factures-a-arbitrer/remettre" class="arb-remettre"><input type="hidden" name="annee" value="{{ annee }}"><input type="hidden" name="facture_id" value="{{ x.id }}"><button type="submit" class="secondary">Remettre comme avant</button></form>{% endif %}
+</li>
+{% endfor %}
+</ul>
+{% endif %}
+<p class="arb-sous" style="margin-top:12px">Les revenus par mois, semestre ou année, à la date où l'argent est arrivé, sont dans <a href="/fin-annee/categories">Catégories</a>. Une facture d'une année précédente payée cette année compte dans les paiements reçus de cette année.</p>
+{% endif %}
+</section>
+{% endblock %}

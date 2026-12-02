@@ -1,0 +1,61 @@
+run_tests_parallel: 58 module(s) in 24 batch(es), 3 process(es) at a time [RC25_FAST=1: no fsync on the throw-away databases]
+  batch  2:  1 modules, 73 tests, 61 s, OK
+  batch  3:  1 modules, 27 tests, 64 s, OK
+  batch  5:  1 modules, 34 tests, 24 s, OK
+  batch  1:  1 modules, 37 tests, 95 s, OK
+  batch  4:  1 modules, 80 tests, 39 s, OK
+  batch  6:  1 modules, 43 tests, 21 s, OK
+  batch  7:  2 modules, 68 tests, 23 s, OK
+  batch  8:  3 modules, 101 tests, 44 s, OK
+  batch 10:  3 modules, 90 tests, 28 s, OK
+  batch  9:  3 modules, 112 tests, 39 s, OK
+  batch 11:  3 modules, 58 tests, 22 s, OK
+  batch 13:  3 modules, 88 tests, 20 s, OK
+  batch 12:  3 modules, 82 tests, 30 s, OK
+  batch 16:  2 modules, 37 tests, 16 s, OK
+  batch 14:  3 modules, 43 tests, 39 s, OK
+  batch 15:  1 modules, 85 tests, 48 s, OK
+  batch 18:  3 modules, 78 tests, 22 s, OK
+  batch 17:  3 modules, 89 tests, 40 s, OK
+  batch 20:  2 modules, 34 tests, 8 s, OK
+  batch 19:  3 modules, 77 tests, 27 s, OK
+  batch 22:  3 modules, 102 tests, 49 s, OK
+  batch 21:  3 modules, 69 tests, 54 s, OK
+  batch 23:  2 modules, 55 tests, 45 s, OK
+  batch 24:  7 modules, 85 tests, 43 s, OK
+
+Slowest 30 tests (seconds, measured inside their process):
+    31.53  tests.test_bill_rc48_fix.CD_return_tool.test_json_mode_builds_an_rc47_schema_file_with_the_data_of_the_backup
+    25.02  tests.test_gate_prototype.GatePrototype.test_file_growing_during_read_is_cut_at_the_limit_not_loaded_in_memory
+    13.64  tests.test_bill_rc48_fix.CD_return_tool.test_json_mode_never_opens_nor_migrates_the_database_pointed_by_DB_PATH
+     5.28  tests.test_fin_annee_rc55_haut.Haut.test_aucune_redirection_post_de_fin_d_annee_ne_porte_d_ancre
+     5.04  tests.test_fin_annee_repetition.Repetition.test_drapeau_absent_aucun_fichier
+     4.84  tests.test_fin_annee_repetition.Repetition.test_drapeau_allume_la_base_est_creee_et_migree_au_demarrage
+     4.33  tests.test_gate_prototype.GatePrototype.test_cumulative_limit_is_inclusive_at_exactly_64_mib_and_refused_one_byte_beyond
+     3.99  tests.test_affaires_paiements.Migration.test_regle_des_six_mois_aux_limites_et_reversible
+     3.83  tests.test_bmdp1_mot_de_passe.Precedence.test_database_wins_over_the_environment_hash
+     3.33  tests.test_gate_prototype.GatePrototype.test_trusted_key_replaced_between_check_and_open_is_refused
+     3.24  tests.test_gate_prototype.GatePrototype.test_trusted_key_chowned_between_check_and_open_is_refused
+     3.24  tests.test_gate_prototype.GatePrototype.test_source_file_replaced_by_identical_content_between_check_and_open_is_refused
+     3.21  tests.test_gate_prototype.GatePrototype.test_source_file_swapped_for_a_symlink_between_check_and_open_is_refused
+     3.19  tests.test_empreinte_metier.EmpreinteFinAnnee.test_base_de_facturation_sans_aucune_table_fin_dans_les_deux_etats_et_fichier_separe
+     3.17  tests.test_gate_prototype.GatePrototype.test_trusted_key_made_writable_between_check_and_open_is_refused
+     3.16  tests.test_bmdp1_mot_de_passe.Change.test_old_password_is_refused_afterwards_and_the_new_one_is_needed_next_time
+     3.16  tests.test_empreinte_metier.EmpreinteFinAnnee.test_empreinte_g4_des_deux_bases_identique_hors_horodatages
+     3.02  tests.test_fin_annee_perf.Equivalences.test_numero_dans_texte_comme_avant
+     2.62  tests.test_ap_relecture.SauvegardeRestauration.test_aller_retour_sans_perte
+     2.48  tests.test_affaires_paiements.Paiements.test_file_une_par_une_puis_correction
+     2.38  tests.test_affaires_paiements.Cloture.test_cloture_masque_la_premiere_page_mais_reste_consultable
+     2.37  tests.test_fin_annee_alertes_quittancer.ParType.test_debiteurs_negatifs
+     2.27  tests.test_empreinte_metier.EmpreinteFinAnnee.test_seule_difference_des_pages_est_le_lien_du_menu
+     2.24  tests.test_fin_annee_impot.Ecran.test_ecarter_et_reprendre_un_acompte_depuis_l_ecran
+     2.17  tests.test_empreinte_metier.EmpreinteFinAnnee.test_factures_pdf_controles_identiques_drapeau_eteint_et_allume
+     2.12  tests.test_ap_relecture.RattrapageConcurrent.test_deux_rattrapages_en_meme_temps
+     2.11  tests.test_fin_annee_grandlivre.Ecran.test_parcours_ouverture_puis_bilan_equilibre
+     2.02  tests.test_fin_annee_revue.VueEnsemble.test_les_chiffres_de_la_vue_d_ensemble_sont_ceux_des_pages_grand_livre_impot_et_tresorerie
+     2.01  tests.test_fin_annee_impot.Ecran.test_le_grand_livre_sans_taux_renvoie_vers_la_page_impot
+     2.01  tests.test_fin_annee_simu_prerempli.Ecran.test_aide_salaire_de_l_an_dernier_cliquable
+
+----------------------------------------------------------------------
+Ran 1647 tests in 327.6s (wall clock; CPU of the processes: 285.1s)
+OK

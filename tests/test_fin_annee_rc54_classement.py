@@ -391,12 +391,12 @@ class ExercicesPrecedents(Base):
 # ---------------------------------------------------------------------------------------------------------------------------------------- 8. schéma v9 additif, aller-retour
 class Schema(Base):
     def test_v9_additive_aller_retour_avec_donnees(self):
-        self.assertEqual(schema.VERSION, 9); self.importe(f.csv_ubs(9)); cs.classer(self.fin)
+        self.assertEqual(schema.VERSION, 12); self.importe(f.csv_ubs(9)); cs.classer(self.fin)
         n_parents = self.sql("SELECT COUNT(*) FROM fin_mouvement WHERE id NOT IN (SELECT mouvement_id FROM fin_sous_mouvement)")[0][0]
         self.assertEqual(schema.retour_v8(self.fin), 8); self.assertEqual(schema.version(self.fin), 8)
         self.assertFalse({"fin_regle_tiers", "fin_sous_mouvement", "fin_lot", "fin_anterieur_document"} & set(schema.tables(self.fin)))
         self.assertEqual(self.sql("SELECT COUNT(*) FROM fin_mouvement")[0][0], n_parents)                        # le relevé redevient celui de rc53
-        self.assertEqual(schema.migrate(self.fin), 9); self.assertEqual(schema.retour_v8(self.fin), 8); self.assertEqual(schema.retour_v8(self.fin), 8); self.assertEqual(schema.migrate(self.fin), 9)
+        self.assertEqual(schema.migrate(self.fin), 12); self.assertEqual(schema.retour_v8(self.fin), 8); self.assertEqual(schema.retour_v8(self.fin), 8); self.assertEqual(schema.migrate(self.fin), 12)          # v10 (BILL-RAPPROCHER-HISTORIQUE), v11 (BILL-ALERTES-QUITTANCER) et v12 (BILL-REVENUS-ENCAISSEMENT) : retour_v8 les retire aussi
         schema.rollback(self.fin); self.assertEqual(schema.tables(self.fin), [])
 
     def test_aucune_ecriture_dans_la_base_de_facturation(self):

@@ -375,7 +375,7 @@ class PlanFiduciaire(Base):
 
 class Schema(Base):
     def test_migration_v4_additive_aller_retour(self):
-        self.assertEqual(schema.VERSION, 9); schema.migrate(self.fin); self.assertTrue({"fin_compte", "fin_regle", "fin_regle_refus", "fin_categorisation"} <= set(schema.tables(self.fin)))
+        self.assertEqual(schema.VERSION, 12); schema.migrate(self.fin); self.assertTrue({"fin_compte", "fin_regle", "fin_regle_refus", "fin_categorisation"} <= set(schema.tables(self.fin)))
         for _ in range(2): self.assertEqual(schema.migrate(self.fin), schema.VERSION)
         schema.rollback(self.fin); self.assertEqual(schema.tables(self.fin), []); self.assertEqual(schema.migrate(self.fin), schema.VERSION)
 

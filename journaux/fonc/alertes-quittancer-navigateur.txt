@@ -1,0 +1,54 @@
+127.0.0.1 - - [02/Dec/2026 15:09:31] "GET /login HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 15:09:32] "[32mPOST /login HTTP/1.1[0m" 302 -
+127.0.0.1 - - [02/Dec/2026 15:09:32] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 15:09:34] "GET /fin-annee/grand-livre?annee=2026 HTTP/1.1" 200 -
+PASS [bureau-1280] « Vu, ne plus afficher » sur 7 alertes (bilan, compte UBS, non classés, TVA, paiements, historiques, factures anciennes)
+PASS [bureau-1280] le premier relevé garde « C'est normal », « semble déjà payée » garde ses deux boutons
+PASS [bureau-1280] pas de ligne « Alertes quittancées » tant que rien n'est vu
+PASS [bureau-1280] pas de débordement horizontal (avant)
+127.0.0.1 - - [02/Dec/2026 15:09:36] "[32mPOST /fin-annee/grand-livre/vu HTTP/1.1[0m" 302 -
+127.0.0.1 - - [02/Dec/2026 15:09:36] "GET /fin-annee/grand-livre?annee=2026 HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 15:09:37] "[32mPOST /fin-annee/grand-livre/vu HTTP/1.1[0m" 302 -
+127.0.0.1 - - [02/Dec/2026 15:09:37] "GET /fin-annee/grand-livre?annee=2026 HTTP/1.1" 200 -
+PASS [bureau-1280] message « C'est noté : cette alerte n'est plus affichée pour l'exercice 2026 »
+PASS [bureau-1280] les deux alertes ont quitté la liste « À regarder »
+PASS [bureau-1280] les autres restent (5 boutons « Vu »)
+PASS [bureau-1280] ligne repliée « Alertes quittancées (2) »
+PASS [bureau-1280] repliée par défaut
+PASS [bureau-1280] pas de débordement horizontal (après)
+PASS [bureau-1280] dépliée : le texte de l'alerte, « Vue le JJ.MM.AAAA » et « Réafficher »
+PASS [bureau-1280] pas de débordement horizontal (dépliée)
+127.0.0.1 - - [02/Dec/2026 15:09:39] "[32mPOST /fin-annee/grand-livre/vu/reafficher HTTP/1.1[0m" 302 -
+127.0.0.1 - - [02/Dec/2026 15:09:39] "GET /fin-annee/grand-livre?annee=2026 HTTP/1.1" 200 -
+PASS [bureau-1280] après un « Réafficher » : « Alertes quittancées (1) »
+127.0.0.1 - - [02/Dec/2026 15:09:39] "[32mPOST /fin-annee/grand-livre/vu/reafficher HTTP/1.1[0m" 302 -
+127.0.0.1 - - [02/Dec/2026 15:09:40] "GET /fin-annee/grand-livre?annee=2026 HTTP/1.1" 200 -
+PASS [bureau-1280] après « Réafficher » : les alertes sont de retour, plus de ligne repliée
+127.0.0.1 - - [02/Dec/2026 15:09:40] "GET /login HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 15:09:41] "[32mPOST /login HTTP/1.1[0m" 302 -
+127.0.0.1 - - [02/Dec/2026 15:09:41] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 15:09:42] "GET /fin-annee/grand-livre?annee=2026 HTTP/1.1" 200 -
+PASS [telephone-390] « Vu, ne plus afficher » sur 7 alertes (bilan, compte UBS, non classés, TVA, paiements, historiques, factures anciennes)
+PASS [telephone-390] le premier relevé garde « C'est normal », « semble déjà payée » garde ses deux boutons
+PASS [telephone-390] pas de ligne « Alertes quittancées » tant que rien n'est vu
+PASS [telephone-390] pas de débordement horizontal (avant)
+127.0.0.1 - - [02/Dec/2026 15:09:43] "[32mPOST /fin-annee/grand-livre/vu HTTP/1.1[0m" 302 -
+127.0.0.1 - - [02/Dec/2026 15:09:43] "GET /fin-annee/grand-livre?annee=2026 HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 15:09:44] "[32mPOST /fin-annee/grand-livre/vu HTTP/1.1[0m" 302 -
+127.0.0.1 - - [02/Dec/2026 15:09:44] "GET /fin-annee/grand-livre?annee=2026 HTTP/1.1" 200 -
+PASS [telephone-390] message « C'est noté : cette alerte n'est plus affichée pour l'exercice 2026 »
+PASS [telephone-390] les deux alertes ont quitté la liste « À regarder »
+PASS [telephone-390] les autres restent (5 boutons « Vu »)
+PASS [telephone-390] ligne repliée « Alertes quittancées (2) »
+PASS [telephone-390] repliée par défaut
+PASS [telephone-390] pas de débordement horizontal (après)
+PASS [telephone-390] dépliée : le texte de l'alerte, « Vue le JJ.MM.AAAA » et « Réafficher »
+PASS [telephone-390] pas de débordement horizontal (dépliée)
+127.0.0.1 - - [02/Dec/2026 15:09:46] "[32mPOST /fin-annee/grand-livre/vu/reafficher HTTP/1.1[0m" 302 -
+127.0.0.1 - - [02/Dec/2026 15:09:46] "GET /fin-annee/grand-livre?annee=2026 HTTP/1.1" 200 -
+PASS [telephone-390] après un « Réafficher » : « Alertes quittancées (1) »
+127.0.0.1 - - [02/Dec/2026 15:09:46] "[32mPOST /fin-annee/grand-livre/vu/reafficher HTTP/1.1[0m" 302 -
+127.0.0.1 - - [02/Dec/2026 15:09:46] "GET /fin-annee/grand-livre?annee=2026 HTTP/1.1" 200 -
+PASS [telephone-390] après « Réafficher » : les alertes sont de retour, plus de ligne repliée
+PASS [fin] aucune erreur JavaScript
+29/29 PASS

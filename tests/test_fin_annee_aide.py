@@ -17,11 +17,15 @@ CLES = {"fin_annee.html": "releves", "fin_annee_ensemble.html": "ensemble", "fin
         "fin_annee_grand_livre.html": "grand_livre", "fin_annee_impot.html": "impot", "fin_annee_tresorerie.html": "tresorerie", "fin_annee_et_si.html": "et_si",
         # BILL-RC54 : écrans ajoutés (À classer, Tiers et règles, un mouvement, Bilan de l'an dernier)
         "fin_annee_classement.html": "classement", "fin_annee_tiers.html": "tiers", "fin_annee_mouvement.html": "mouvement", "fin_annee_anterieur.html": "anterieur",
-        "fin_annee_relecture.html": "relecture"}                                                     # BILL-RC54-RELECTURE
+        "fin_annee_relecture.html": "relecture",                                                     # BILL-RC54-RELECTURE
+        "fin_annee_categories.html": "categories",                                                   # BILL-CATEGORIES-COULEUR
+        "fin_annee_arbitrage.html": "arbitrage"}                                                     # BILL-REVENUS-ENCAISSEMENT
 ECRANS = {"ensemble": "/fin-annee/vue-ensemble?annee=2026", "releves": "/fin-annee", "paiements": "/fin-annee/paiements", "comptes": "/fin-annee/comptes", "grand_livre": "/fin-annee/grand-livre?annee=2026",
           "impot": "/fin-annee/impot?annee=2026", "tresorerie": "/fin-annee/tresorerie", "et_si": "/fin-annee/et-si?annee=2026",
           "classement": "/fin-annee/classement", "tiers": "/fin-annee/tiers", "anterieur": "/fin-annee/exercices-precedents",      # BILL-RC54
-          "relecture": "/fin-annee/relecture"}                                                                  # BILL-RC54-RELECTURE
+          "relecture": "/fin-annee/relecture",                                                                  # BILL-RC54-RELECTURE
+          "categories": "/fin-annee/categories?genre=annee&p=2026",                                             # BILL-CATEGORIES-COULEUR
+          "arbitrage": "/fin-annee/factures-a-arbitrer?annee=2026"}                                             # BILL-REVENUS-ENCAISSEMENT
 # mots de jargon qui n'ont rien à faire dans une aide pour un non-spécialiste
 JARGON = ("camt", "iban", "json", "csv", "xml", "api", "sql", "base de données", "algorithme", "token", "schéma", "migration", "empreinte", "[s]", "[e]", "bfa", "vt.")
 

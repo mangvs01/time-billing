@@ -214,10 +214,10 @@ class Schema(unittest.TestCase):
         tmp = tempfile.mkdtemp()
         try:
             # BILL-RC54 : la dernière version est la v9 (ajouts seulement) ; la v8 se rejoue toujours depuis la v7
-            p = os.path.join(tmp, "f.db"); schema.migrate(p); self.assertEqual(schema.version(p), 9); self.assertIn("fin_scenario", schema.tables(p))
+            p = os.path.join(tmp, "f.db"); schema.migrate(p); self.assertEqual(schema.version(p), 12); self.assertIn("fin_scenario", schema.tables(p))
             c = sqlite3.connect(p); c.execute("DROP TABLE fin_scenario"); c.execute("UPDATE fin_meta SET value=7 WHERE key='schema_version'"); c.commit(); c.close()
-            av = schema.tables(p); self.assertNotIn("fin_scenario", av); self.assertEqual(schema.migrate(p), 9); self.assertEqual(sorted(set(schema.tables(p)) - {"fin_scenario"}), av)
-            self.assertEqual(schema.migrate(p), 9)                                    # idempotente
+            av = schema.tables(p); self.assertNotIn("fin_scenario", av); self.assertEqual(schema.migrate(p), 12); self.assertEqual(sorted(set(schema.tables(p)) - {"fin_scenario"}), av)
+            self.assertEqual(schema.migrate(p), 12)                                   # idempotente (BILL-REVENUS-ENCAISSEMENT : dernière version v12)
             schema.rollback(p); self.assertEqual(schema.tables(p), [])
         finally: shutil.rmtree(tmp, ignore_errors=True)
 

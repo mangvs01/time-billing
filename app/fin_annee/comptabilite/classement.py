@@ -331,6 +331,10 @@ def detail(path, mouvement_id):
             l["rapproche"] = bool(c.execute("SELECT 1 FROM fin_rapprochement WHERE mouvement_id=? AND statut='actif' LIMIT 1", (mouvement_id,)).fetchone())
         except Exception:
             l["rapproche"] = False
+        try:          # BILL-RAPPROCHER-HISTORIQUE : relié à une facture historique = rapproché aussi
+            l["rapproche"] = l["rapproche"] or bool(c.execute("SELECT 1 FROM fin_rapprochement_historique WHERE mouvement_id=? AND statut='actif' LIMIT 1", (mouvement_id,)).fetchone())
+        except Exception:
+            pass
         return l
     finally:
         c.close()

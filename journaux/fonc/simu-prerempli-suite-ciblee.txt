@@ -1,0 +1,41 @@
+run_tests_parallel: 4 module(s) in 4 batch(es), 3 process(es) at a time [RC25_FAST=1: no fsync on the throw-away databases]
+  batch  1:  1 modules, 25 tests, 24 s, OK
+  batch  3:  1 modules, 52 tests, 54 s, OK
+  batch  2:  1 modules, 27 tests, 57 s, OK
+  batch  4:  1 modules, 6 tests, 36 s, OK
+
+Slowest 30 tests (seconds, measured inside their process):
+    15.89  tests.test_fin_annee_rc55_haut.Haut.test_aucune_redirection_post_de_fin_d_annee_ne_porte_d_ancre
+     5.97  tests.test_empreinte_metier.EmpreinteFinAnnee.test_seule_difference_des_pages_est_le_lien_du_menu
+     5.90  tests.test_empreinte_metier.EmpreinteFinAnnee.test_simulateur_et_si_ne_modifie_ni_facture_ni_pdf_ni_table_metier
+     4.98  tests.test_empreinte_metier.EmpreinteFinAnnee.test_base_de_facturation_sans_aucune_table_fin_dans_les_deux_etats_et_fichier_separe
+     4.89  tests.test_empreinte_metier.EmpreinteFinAnnee.test_impot_estime_ne_modifie_ni_facture_ni_pdf_ni_table_metier
+     4.71  tests.test_empreinte_metier.EmpreinteFinAnnee.test_empreinte_g4_des_deux_bases_identique_hors_horodatages
+     4.34  tests.test_fin_annee_simulateur.Scenario.test_scenarios_gardes_ne_gardent_que_les_saisies
+     4.19  tests.test_empreinte_metier.EmpreinteFinAnnee.test_factures_pdf_controles_identiques_drapeau_eteint_et_allume
+     4.12  tests.test_empreinte_metier.EmpreinteFinAnnee.test_plan_comptable_et_categorisation_ne_modifient_ni_facture_ni_pdf_ni_table_metier
+     4.08  tests.test_fin_annee_simu_prerempli.Ecran.test_garder_son_taux_pour_les_trois_fiches_puis_l_oublier
+     3.88  tests.test_empreinte_metier.EmpreinteFinAnnee.test_rapprochement_des_paiements_ne_modifie_ni_facture_ni_pdf_ni_table_metier
+     3.55  tests.test_fin_annee_rc55_haut.Haut.test_les_chemins_qui_portaient_une_ancre_en_rc54_arrivent_en_haut
+     3.24  tests.test_fin_annee_simu_prerempli.Ecran.test_aide_salaire_de_l_an_dernier_cliquable
+     3.12  tests.test_fin_annee_simulateur.Scenario.test_situation_de_depart_egale_aux_pages_existantes
+     3.03  tests.test_fin_annee_simu_prerempli.Ecran.test_fiche_preremplie_avec_provenance_et_detail
+     2.93  tests.test_empreinte_metier.EmpreinteFinAnnee.test_grand_livre_previsionnel_ne_modifie_ni_facture_ni_pdf_ni_table_metier
+     2.91  tests.test_fin_annee_rc55_haut.Haut.test_csv_importe_par_formulaire_toujours_vers_le_haut
+     2.80  tests.test_fin_annee_simulateur.Ecran.test_saisie_invalide_refus_explicite_sans_resultat
+     2.77  tests.test_fin_annee_rc55_haut.Haut.test_aucune_adresse_fin_annee_avec_ancre_dans_le_code_des_redirections
+     2.72  tests.test_fin_annee_simulateur.Ecran.test_aucun_texte_de_tva_ni_conseil_ni_classement
+     2.71  tests.test_fin_annee_simulateur.Scenario.test_supprimer_un_scenario_ne_change_rien_aux_chiffres
+     2.69  tests.test_fin_annee_rc55_haut.Haut.test_message_juste_sous_retour_et_script_avec_le_nonce_csp
+     2.69  tests.test_fin_annee_simulateur.Scenario.test_sans_taux_saisi_l_impot_reste_a_calculer_et_la_liste_le_dit
+     2.61  tests.test_fin_annee_simu_prerempli.Ecran.test_calcul_avec_les_valeurs_preremplies_telles_quelles
+     2.54  tests.test_fin_annee_simu_prerempli.Ecran.test_ouvrir_la_page_n_ecrit_rien
+     2.53  tests.test_fin_annee_simulateur.Ecran.test_garder_ouvrir_supprimer_un_scenario_par_l_ecran
+     2.51  tests.test_empreinte_metier.EmpreinteFinAnnee.test_importer_puis_supprimer_un_releve_ne_modifie_ni_facture_ni_pdf_ni_table_metier
+     2.45  tests.test_fin_annee_simu_prerempli.Ecran.test_bouton_par_defaut_reste_calculer
+     2.26  tests.test_fin_annee_simulateur.Scenario.test_saisie_invalide_aucun_resultat
+     2.20  tests.test_fin_annee_simu_prerempli.Ecran.test_valeur_saisie_prioritaire
+
+----------------------------------------------------------------------
+Ran 110 tests in 60.2s (wall clock; CPU of the processes: 25.1s)
+OK

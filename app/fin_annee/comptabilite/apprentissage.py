@@ -339,11 +339,12 @@ def ventiler(c, lot, mid, lignes, origine="manuel"):
         return "deja_ventile", []
     if c.execute("SELECT 1 FROM fin_sous_mouvement WHERE mouvement_id=?", (mid,)).fetchone():
         return "est_une_partie", []
-    try:
-        if c.execute("SELECT 1 FROM fin_rapprochement WHERE mouvement_id=? AND statut='actif' LIMIT 1", (mid,)).fetchone():
-            return "rapproche", []
-    except sqlite3.Error:
-        pass
+    for table in ("fin_rapprochement", "fin_rapprochement_historique"):          # BILL-RAPPROCHER-HISTORIQUE : facture historique comprise
+        try:
+            if c.execute("SELECT 1 FROM %s WHERE mouvement_id=? AND statut='actif' LIMIT 1" % table, (mid,)).fetchone():
+                return "rapproche", []
+        except sqlite3.Error:
+            pass
     if not 1 <= len(lignes) <= LIGNES_VENTILATION_MAX or any(type(m) is not int or m <= 0 or not (lib or "").strip() or len(lib) > 120 for m, lib, _ in lignes):
         return "lignes_invalides", []
     if sum(m for m, _, _ in lignes) != abs(r["montant_centimes"]):

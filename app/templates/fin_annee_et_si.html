@@ -1,7 +1,7 @@
 {% extends "_page.html" %}{% block title %}Et si ? — Fin d'année{% endblock %}{% block body %}
 {% macro M(v) %}{% if v is none %}<i class="hint">à calculer</i>{% else %}{{ v|centimes|chf }}{% endif %}{% endmacro %}
 {% macro EST() %}<span class="badge b-draft" title="Estimation calculée par le programme, à confirmer par la fiduciaire">Estimation</span>{% endmacro %}
-<style>#etsiResume{margin:0 0 6px}#etsiResume .kpi{padding:14px 16px}.etsi-fiche{margin:10px 0;border:1px solid rgba(128,128,128,.35);border-radius:10px;padding:4px 12px;background:transparent}.etsi-fiche>summary{font-weight:600;font-size:15px;margin:8px 0}.etsi-res{margin:12px 0 4px;padding:10px 12px;border-left:4px solid #b45309;background:rgba(180,83,9,.10);border-radius:6px}.etsi-res h4{margin:2px 0 6px;font-size:15px}.neg{color:var(--err,#b42318);font-weight:600}@media (max-width:760px){ #etsiResume{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}</style>
+<style>#etsiResume{margin:0 0 6px}#etsiResume .kpi{padding:14px 16px}.etsi-fiche{margin:10px 0;border:1px solid rgba(128,128,128,.35);border-radius:10px;padding:4px 12px;background:transparent}.etsi-fiche>summary{font-weight:600;font-size:15px;margin:8px 0}.etsi-res{margin:12px 0 4px;padding:10px 12px;border-left:4px solid #b45309;background:rgba(180,83,9,.10);border-radius:6px}.etsi-res h4{margin:2px 0 6px;font-size:15px}.neg{color:var(--err,#b42318);font-weight:600}.etsi-est,.etsi-cond,.etsi-vide{display:block;margin-top:4px}.etsi-est .badge{margin-right:4px}.etsi-detail{margin:4px 0;font-size:13px}.etsi-detail ul{margin:4px 0 0 18px;padding:0}.etsi-aide{margin-top:6px;white-space:normal;text-align:left;font-size:13px;font-weight:500;padding:6px 10px;width:auto;min-height:0}.etsi-taux{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.etsi-taux button{white-space:normal;font-size:13px;font-weight:500;padding:6px 10px;width:auto;min-height:0}@media (max-width:760px){ #etsiResume{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}</style>
 <h1>Fin d'année</h1>
 {% include "_fin_annee_nav.html" %}{% with aide_cle='et_si' %}{% include "_fin_annee_aide.html" %}{% endwith %}
 <section class="panel" id="etsi"><h2>Et si ? Essayer une idée sans rien changer</h2>
@@ -32,12 +32,22 @@
 {% for k, titre in fiches.items() %}{% set ouvert = (fiche == k) %}
 <details class="etsi-fiche" id="fiche-{{k}}" {% if ouvert %}open{% endif %}><summary>{{ loop.index }}. {{ titre }}</summary>
 <form class="fields" method="post" action="/fin-annee/et-si#fiche-{{k}}" id="form-{{k}}" autocomplete="off">
-<input type="hidden" name="annee" value="{{annee}}"><input type="hidden" name="fiche" value="{{k}}">
-{% for c in champs[k] %}<div class="field {{ 'wide' if c.genre == 'choix' and c.options|length > 2 }}"><label for="{{k}}_{{c.nom}}">{{ c.libelle }}{% if c.niveau == 'obligatoire' %} <abbr title="obligatoire">*</abbr>{% endif %}</label>
-{% if c.genre == 'choix' %}<select id="{{k}}_{{c.nom}}" name="{{c.nom}}"><option value="">— à choisir —</option>{% for v, l in c.options %}<option value="{{v}}" {% if ouvert and valeurs.get(c.nom) == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
-{% elif c.genre == 'date' %}<input id="{{k}}_{{c.nom}}" type="date" name="{{c.nom}}" value="{{ valeurs.get(c.nom, '') if ouvert }}">
-{% else %}<input id="{{k}}_{{c.nom}}" name="{{c.nom}}" inputmode="decimal" autocomplete="off" value="{{ valeurs.get(c.nom, '') if ouvert }}">{% endif %}
-{% if c.aide %}<small class="k-sub">{{ c.aide }}</small>{% endif %}{% if ouvert and sim and sim.erreurs.get(c.nom) %}<small class="neg" role="alert">{{ sim.erreurs[c.nom] }}</small>{% endif %}</div>{% endfor %}
+<input type="hidden" name="annee" value="{{annee}}"><input type="hidden" name="fiche" value="{{k}}"><button class="vh" tabindex="-1" aria-hidden="true">Calculer</button>
+{% if ouvert and message %}<p class="msg wide" role="status" id="etsiMessage">{{ message }}</p>{% endif %}
+{% if pre and pre.champs[k] %}<p class="hint wide etsi-intro">Les champs sont <b>préremplis avec des estimations</b> tirées de vos documents ou du fichier de données : chacune dit d'où elle vient. Modifiez-les librement : ce que vous saisissez passe toujours avant.</p>{% endif %}
+{% for c in champs[k] %}{% set pr = pre.champs[k].get(c.nom) if pre else none %}{% set vide = pre.vides[k].get(c.nom) if pre else none %}{% set envoye = ouvert and poste %}{% set v = valeurs.get(c.nom, '') if envoye else (pr.valeur if pr else '') %}
+<div class="field {{ 'wide' if (c.genre == 'choix' and c.options|length > 2) or (pr and pr.aides) }}"><label for="{{k}}_{{c.nom}}">{{ c.libelle }}{% if c.niveau == 'obligatoire' %} <abbr title="obligatoire">*</abbr>{% endif %}</label>
+{% if c.genre == 'choix' %}<select id="{{k}}_{{c.nom}}" name="{{c.nom}}"><option value="">— à choisir —</option>{% for ov, l in c.options %}<option value="{{ov}}" {% if v == ov %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+{% elif c.genre == 'date' %}<input id="{{k}}_{{c.nom}}" type="date" name="{{c.nom}}" value="{{ v }}">
+{% else %}<input id="{{k}}_{{c.nom}}" name="{{c.nom}}" inputmode="decimal" autocomplete="off" value="{{ v }}">{% endif %}
+{% if c.aide %}<small class="k-sub">{{ c.aide }}</small>{% endif %}
+{% if pr %}<small class="k-sub etsi-est" id="est-{{k}}-{{c.nom}}">{% if pr.origine == 'garde' %}<span class="badge">Votre taux gardé</span>{% else %}<span class="badge b-draft">Estimation, à confirmer par la fiduciaire</span>{% endif %} {{ pr.phrase }}{% if envoye %} {% if valeurs.get(c.nom, '') == pr.valeur %}<b>Valeur proposée utilisée.</b>{% elif valeurs.get(c.nom) %}<b>Vous avez saisi une autre valeur : c'est la vôtre qui compte.</b>{% else %}<b>Champ vidé : l'estimation n'est pas utilisée.</b>{% endif %}{% endif %}</small>
+{% if pr.condition %}<small class="k-sub etsi-cond" id="cond-{{k}}-{{c.nom}}"><b>Condition :</b> {{ pr.condition }}</small>{% endif %}
+{% if pr.detail %}<details class="etsi-detail" id="detail-{{k}}-{{c.nom}}"><summary>Voir le détail</summary><ul class="hint">{% for x in pr.detail %}<li>{{ x }}</li>{% endfor %}</ul></details>{% endif %}
+{% for a in pr.aides %}<button type="submit" class="secondary etsi-aide" name="aide_{{c.nom}}" value="{{a.valeur}}">{{ a.libelle }}</button>{% endfor %}
+{% elif vide %}<small class="k-sub etsi-vide" id="vide-{{k}}-{{c.nom}}">{{ vide.texte }}{% if vide.lien %} <a href="{{ vide.lien }}">Déposer le grand livre de l'an dernier</a>{% endif %}</small>{% endif %}
+{% if c.nom == 'taux_marginal' %}<span class="etsi-taux"><button type="submit" class="secondary" formaction="/fin-annee/et-si/mon-taux#fiche-{{k}}">Garder ce taux pour les trois fiches</button>{% if pre and pre.garde is not none %} <button type="submit" class="secondary" formaction="/fin-annee/et-si/mon-taux/oublier#fiche-{{k}}">Oublier mon taux gardé</button>{% endif %}</span>{% endif %}
+{% if ouvert and sim and sim.erreurs.get(c.nom) %}<small class="neg" role="alert">{{ sim.erreurs[c.nom] }}</small>{% endif %}</div>{% endfor %}
 <button class="wide" id="calc-{{k}}">Calculer « et si ? »</button></form>
 {% if ouvert and sim %}{% set r = sim.resultat %}
 {% if sim.erreurs %}<p class="warnbox" id="etsiRefus"><b>Calcul refusé.</b> Corrigez les champs signalés ci-dessus ; rien n'a été calculé ni enregistré.</p>

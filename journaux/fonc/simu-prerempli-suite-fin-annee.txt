@@ -1,0 +1,61 @@
+run_tests_parallel: 31 module(s) in 24 batch(es), 3 process(es) at a time [RC25_FAST=1: no fsync on the throw-away databases]
+  batch  2:  1 modules, 43 tests, 39 s, OK
+  batch  4:  1 modules, 22 tests, 23 s, OK
+  batch  3:  1 modules, 85 tests, 78 s, OK
+  batch  1:  1 modules, 80 tests, 79 s, OK
+  batch  7:  1 modules, 47 tests, 15 s, OK
+  batch  5:  1 modules, 31 tests, 33 s, OK
+  batch  6:  1 modules, 25 tests, 17 s, OK
+  batch 10:  1 modules, 26 tests, 5 s, OK
+  batch  8:  1 modules, 19 tests, 7 s, OK
+  batch  9:  1 modules, 58 tests, 15 s, OK
+  batch 12:  1 modules, 27 tests, 13 s, OK
+  batch 11:  1 modules, 26 tests, 16 s, OK
+  batch 13:  1 modules, 12 tests, 8 s, OK
+  batch 15:  1 modules, 5 tests, 8 s, OK
+  batch 16:  1 modules, 12 tests, 7 s, OK
+  batch 14:  1 modules, 52 tests, 12 s, OK
+  batch 18:  1 modules, 54 tests, 12 s, OK
+  batch 17:  1 modules, 65 tests, 16 s, OK
+  batch 19:  1 modules, 41 tests, 16 s, OK
+  batch 20:  1 modules, 35 tests, 9 s, OK
+  batch 22:  2 modules, 58 tests, 9 s, OK
+  batch 21:  3 modules, 76 tests, 12 s, OK
+  batch 23:  2 modules, 34 tests, 11 s, OK
+  batch 24:  4 modules, 28 tests, 24 s, OK
+
+Slowest 30 tests (seconds, measured inside their process):
+     6.23  tests.test_fin_annee_impot.Ecran.test_ecarter_et_reprendre_un_acompte_depuis_l_ecran
+     5.40  tests.test_fin_annee_impot.Ecran.test_lecture_seule_de_la_base_de_facturation_octet_pour_octet
+     5.23  tests.test_fin_annee_impot_taux.Ecran.test_choisir_une_commune_depuis_l_ecran
+     4.30  tests.test_fin_annee_grandlivre.Ecran.test_parcours_ouverture_puis_bilan_equilibre
+     3.66  tests.test_fin_annee_rc55_haut.Haut.test_aucune_redirection_post_de_fin_d_annee_ne_porte_d_ancre
+     3.66  tests.test_fin_annee_rc54_classement.OrdresGroupes.test_ordres_de_2_a_5_sous_montants
+     3.64  tests.test_fin_annee_impot_taux.Ecran.test_estimation_d_apres_l_an_dernier_a_l_ecran
+     3.56  tests.test_fin_annee_repetition.Repetition.test_drapeau_allume_la_base_est_creee_et_migree_au_demarrage
+     3.39  tests.test_fin_annee_impot.Ecran.test_page_complete_chiffres_marques_S_ou_E_et_phrase_claire
+     3.29  tests.test_fin_annee_rapprocher_historique.Ecrans.test_grand_livre_boutons_et_retours
+     3.24  tests.test_fin_annee_impot.Ecran.test_journal_et_audit_sans_aucune_donnee
+     3.22  tests.test_fin_annee_rc54_classement.Ecrans.test_import_suivant_classe_seul_et_le_dit
+     3.14  tests.test_fin_annee_grandlivre.Ecran.test_base_de_facturation_indisponible_message_clair_sans_planter
+     3.12  tests.test_fin_annee_impot.Scenario.test_export_excel_indique_l_impot_estime_et_reste_equilibre
+     3.06  tests.test_fin_annee_impot.Scenario.test_sans_soldes_d_ouverture_le_capital_est_a_saisir_et_rien_n_est_compte
+     2.83  tests.test_fin_annee_rc54_classement.Ecrans.test_tiers_mouvement_ventiler_et_bilan_de_l_an_dernier
+     2.82  tests.test_fin_annee_grandlivre.Ecran.test_echeance_cout_horaire_recurrence_depuis_l_ecran
+     2.79  tests.test_fin_annee_repetition.Repetition.test_drapeau_absent_aucun_fichier
+     2.77  tests.test_fin_annee_grandlivre.Scenario.test_les_comptes_techniques_existent_dans_le_plan
+     2.59  tests.test_fin_annee_impot_taux.Ecran.test_saisie_par_montants_de_l_avis_plausibilite_et_annuler
+     2.47  tests.test_fin_annee_impot_taux.Ecran.test_vue_d_ensemble_2026_montre_les_trois_impots_du_bareme
+     2.38  tests.test_fin_annee_impot.Ecran.test_langage_simple_sans_jargon_technique
+     2.35  tests.test_fin_annee_impot.Ecran.test_taux_saisi_depuis_l_ecran_prime_et_est_conserve
+     2.34  tests.test_fin_annee_grandlivre.Ecran.test_annee_invalide_retombe_sur_l_annee_du_jour
+     2.34  tests.test_fin_annee_grandlivre.ExportExcel.test_lisez_moi_avertit_et_donne_la_bascule_et_les_controles
+     2.28  tests.test_fin_annee_rc54_classement.Ecrans.test_page_a_classer_un_formulaire_deux_boutons_sans_script_et_validation
+     2.24  tests.test_fin_annee_grandlivre.Ecran.test_navigation_grand_livre_present_sur_les_autres_ecrans
+     2.23  tests.test_fin_annee_impot.Scenario.test_sans_taux_saisi_aucun_total_et_rien_n_est_ajoute_au_bilan
+     2.20  tests.test_fin_annee_impot_taux.Ecran.test_message_clair_trois_facons_sans_sigle_non_explique
+     2.15  tests.test_fin_annee_grandlivre.Scenario.test_resultat_prevu_et_total_calcules_a_la_main
+
+----------------------------------------------------------------------
+Ran 961 tests in 175.0s (wall clock; CPU of the processes: 161.9s)
+OK

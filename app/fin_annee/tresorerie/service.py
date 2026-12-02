@@ -8,7 +8,7 @@ from datetime import date, datetime, timedelta, timezone
 from .. import journal
 from ..comptabilite import service as compta
 from ..grandlivre import recurrences as rec, service as gl, moteur as mo
-from ..paiements import facturation, regles as regles_paiement, suivi
+from ..paiements import facturation, regles as regles_paiement, suivi, service as paiements_service
 from . import prevision as pv
 
 LIBELLE_MAX = 80
@@ -125,6 +125,7 @@ def construire(fin_path, billing_path, aujourd_hui, horizon=None):
         saisies_f4 = [dict(r) for r in c.execute("SELECT * FROM fin_echeance ORDER BY premiere, id")]
         ignorees = {(r["cle"], r["compte"]) for r in c.execute("SELECT cle, compte FROM fin_recurrence_ignoree")}
         fiscales = [dict(r) for r in c.execute("SELECT * FROM fin_tresor_echeance ORDER BY date, id")]
+        ctx = paiements_service.contexte_suivi(c, billing_path)          # BILL-RAPPROCHER-HISTORIQUE : mêmes règles que le grand livre (factures historiques d'abord)
     finally: c.close()
     base = dict(aujourd_hui=aujourd_hui, fin=fin, horizon=n_mois, reglages=cfg, delai=delai, calculable=False, motif="", alertes=[], depart=None, solde_depart=None)
     if not dernier or dernier["solde_cloture"] is None:
@@ -138,7 +139,8 @@ def construire(fin_path, billing_path, aujourd_hui, horizon=None):
     #    de même montant pas encore rapproché) et celles échues avant le premier relevé (payées, très probablement, avant qu'on les voie).
     factures = facturation.factures(billing_path)
     du, _ = regles_paiement.etat_depart(factures, liens)
-    part = suivi.partager(factures, du, suivi.credits_libres(mouvements, liens), premier["periode_debut"] if premier else None, delai)
+    part = suivi.partager(factures, du, suivi.credits_libres(mouvements, liens + ctx["liens"]), premier["periode_debut"] if premier else None, delai,
+                          historiques=ctx["historiques"], refus_historiques=ctx["refus"], exclusions=ctx["exclusions"])
     for f, reste in part["a_encaisser"]:
         quand = max((date.fromisoformat(f["date"]) + timedelta(days=delai)).isoformat(), (date.fromisoformat(depart) + timedelta(days=1)).isoformat())
         flux.append(dict(date=quand, montant=reste, categorie="facture", libelle="Facture " + f["numero"] + (" — " + f["client"] if f["client"] else "")))
@@ -216,8 +218,8 @@ def construire(fin_path, billing_path, aujourd_hui, horizon=None):
         reel.append(dict(date=d, solde=pv.solde_a(d, solde, depart, [(m["date"], m["montant_centimes"]) for m in mouvements])))
     reel.sort(key=lambda x: x["date"]); reel.append(dict(date=depart, solde=solde))
 
-    for a in gl.alertes_suivi(part)[:3]:
-        if a["cle"] in ("paiements_non_rapproches", "deja_recus", "factures_anciennes"): alertes.append(dict(cle=a["cle"], texte=a["texte"]))
+    for a in gl.alertes_suivi(part):
+        if a["cle"] in ("paiements_non_rapproches", "historiques_a_confirmer", "deja_recus", "factures_anciennes"): alertes.append(dict(cle=a["cle"], texte=a["texte"]))
     if not any(x["etat"] == "comptee" and x["genre"] in ("acompte", "solde") for x in lignes_fiscales):
         alertes.append(dict(cle="impot_non_compte", texte="L'impôt estimé de la société n'est pas dans cette prévision tant qu'aucune échéance d'impôt (acompte ou solde) n'est saisie à la section « Échéances fiscales » : le compte réel pourrait baisser davantage. Voir la page Impôt pour le montant."))
     if (date.fromisoformat(aujourd_hui) - date.fromisoformat(depart)).days > 35:

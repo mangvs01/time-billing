@@ -1,0 +1,43 @@
+run_tests_parallel: 9 module(s) in 6 batch(es), 3 process(es) at a time [RC25_FAST=1: no fsync on the throw-away databases]
+  batch  2:  1 modules, 26 tests, 19 s, OK
+  batch  3:  1 modules, 31 tests, 21 s, OK
+  batch  1:  1 modules, 25 tests, 23 s, OK
+  batch  4:  1 modules, 61 tests, 28 s, OK
+  batch  5:  1 modules, 7 tests, 51 s, OK
+  batch  6:  4 modules, 34 tests, 71 s, OK
+
+Slowest 30 tests (seconds, measured inside their process):
+     4.79  tests.test_fin_annee_simu_prerempli.Ecran.test_fiche_preremplie_avec_provenance_et_detail
+     4.11  tests.test_fin_annee_simu_prerempli.Ecran.test_calcul_avec_les_valeurs_preremplies_telles_quelles
+     2.69  tests.test_fin_annee_rc54_gl.EcranTiersEtRegles.test_source_grand_livre_2025_avec_le_nombre_d_ecritures_et_incoherences
+     2.40  tests.test_calendrier.AlertesPoBrouillonsPaiement.test_depassement
+     2.39  tests.test_fin_annee_simu_prerempli.Ecran.test_valeur_saisie_prioritaire
+     2.20  tests.test_calendrier.AlertesPoBrouillonsPaiement.test_ordre_des_alertes
+     2.09  tests.test_fin_annee_rc54_gl.ClassementGrandLivre.test_les_regles_reprises_se_desactivent_et_le_journal_reste_sans_contenu
+     1.90  tests.test_calendrier.Abonnement.test_cycle_jeton
+     1.71  tests.test_fin_annee_simu_prerempli.Ecran.test_aide_salaire_de_l_an_dernier_cliquable
+     1.70  tests.test_fin_annee_simu_prerempli.Ecran.test_garder_son_taux_pour_les_trois_fiches_puis_l_oublier
+     1.59  tests.test_fin_annee_simu_prerempli.Ecran.test_bouton_par_defaut_reste_calculer
+     1.51  tests.test_fin_annee_simu_prerempli.Ecran.test_ouvrir_la_page_n_ecrit_rien
+     1.51  tests.test_calendrier.AlertesPoBrouillonsPaiement.test_seuils_du_bon_de_commande
+     1.51  tests.test_calendrier.AlertesPoBrouillonsPaiement.test_echeance_de_paiement
+     1.31  tests.test_fin_annee_rc54_gl.ClassementGrandLivre.test_grand_livre_puis_releve_2026_classe_d_office
+     1.31  tests.test_fin_annee_rc54_gl.ClassementGrandLivre.test_compte_le_plus_frequent_avec_nombre_et_incoherences
+     1.30  tests.test_g4.Indicators.test_dashboard_turnover_and_balance_count_validated_rows_only
+     1.22  tests.test_g4.Checks.test_a_clean_draft_passes_the_fourteen_checks_and_is_issued
+     1.08  tests.test_g4.Annex.test_issued_pdf_and_frozen_copy_never_change_when_the_registry_changes_later
+     1.01  tests.test_calendrier.DonneesIllisibles.test_page_et_tableau_de_bord_survivent
+     1.00  tests.test_fin_annee_rc54_gl.ClassementGrandLivre.test_grand_livre_depose_apres_le_releve_classe_ce_qui_n_est_que_propose_jamais_l_humain
+     1.00  tests.test_fin_annee_simu_prerempli.Ecran.test_sans_grand_livre_phrase_de_depot_et_lien
+     0.90  tests.test_fin_annee_rc54_gl.GrandLivreExtrait.test_report_sans_en_tete_repete_et_report_faux_signale
+     0.80  tests.test_fin_annee_rc54_gl.TVAEtIJM.test_ijm_en_5740_laa_en_5730
+     0.79  tests.test_fin_annee_rc54_gl.ClassementGrandLivre.test_encaissement_passe_en_ventes_par_la_fiduciaire_va_aux_debiteurs
+     0.78  tests.test_calendrier.AlertesPoBrouillonsPaiement.test_seuil_pct_reglable_et_sans_po
+     0.71  tests.test_g4.Annex.test_a_month_cut_by_the_start_of_the_period_gives_two_labelled_parts
+     0.69  tests.test_calendrier.Pages.test_page_calendrier
+     0.69  tests.test_g4.Registry.test_a_proposed_row_changes_nothing_until_the_user_validates_it
+     0.69  tests.test_calendrier.AlertesRetard.test_pas_facture_depuis_n_jours_et_retard
+
+----------------------------------------------------------------------
+Ran 184 tests in 94.7s (wall clock; CPU of the processes: 37.3s)
+OK

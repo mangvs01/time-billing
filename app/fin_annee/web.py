@@ -12,11 +12,13 @@ from app.fin_annee.anterieur import service as ant, relecture as relec
 from app.fin_annee.grandlivre import service as gl, export as gl_xlsx, moteur as gl_moteur
 from app.fin_annee.impot import service as imp
 from app.fin_annee.tresorerie import service as tres, graphique as tres_graphique
-from app.fin_annee.simulateur import service as simu, fiches as simu_fiches
+from app.fin_annee.simulateur import service as simu, fiches as simu_fiches, estimations as simu_est
 from app.fin_annee.impot import donnees as impot_donnees
 from app.fin_annee.importation.lecture import TAILLE_MAX
 from app.fin_annee.importation.modele import ErreurFormat as ErreurFormatImport
 from app.fin_annee import ensemble as vue, ensemble_pdf, sauvegarde
+from app.fin_annee.categories import service as cats, calcul as cats_calcul
+from app.fin_annee.encaissements import service as arb
 
 bp = Blueprint("fin_annee", __name__)
 
@@ -168,7 +170,16 @@ def register(flask_app, login_required, billing_db_path, version, env_label):
              "montant_invalide": "Montant invalide : indiquer un montant positif, par exemple 1250.00 (ou laisser vide pour le maximum).",
              "deja_lie": "Ce paiement est déjà rapproché de cette facture : annuler d'abord ce rapprochement pour le modifier.",
              "rien_a_affecter": "Rien à rapprocher : ce paiement est déjà entièrement affecté, ou cette facture est déjà soldée.",
-             "depasse_paiement": "Ce montant dépasse ce qu'il reste de ce paiement à affecter.", "depasse_facture": "Ce montant dépasse le solde encore dû sur cette facture."}
+             "depasse_paiement": "Ce montant dépasse ce qu'il reste de ce paiement à affecter.", "depasse_facture": "Ce montant dépasse le solde encore dû sur cette facture.",
+             # BILL-RAPPROCHER-HISTORIQUE
+             "deja_historique": "Ce paiement est déjà relié à une facture historique : annuler d'abord ce rapprochement (section « Rapprochements enregistrés »).",
+             "historique_inconnue": "Cette facture historique n'existe plus ou n'est plus validée.", "deja_reliee": "Cette facture historique est déjà reliée à un autre paiement.",
+             "montant_different": "Le montant de ce paiement n'est pas exactement celui de la facture historique.", "date_posterieure": "La facture historique est datée après ce paiement."}
+
+    def retour_paiements():
+        """Après un geste lancé depuis le grand livre (alerte « semble déjà payée »), on y revient ; sinon l'écran Paiements."""
+        if request.form.get("retour") == "grand-livre": return redirect("/fin-annee/grand-livre?annee=%d" % annee_choisie())
+        return redirect("/fin-annee/paiements")
 
     def paiements_ecran():
         try:
@@ -208,6 +219,21 @@ def register(flask_app, login_required, billing_db_path, version, env_label):
         ok, r = paiements_action(lambda: paiements.lier(ensure(), billing_db_path(), mid, fid, montant))
         if ok and r == "ok": flash("Rapprochement enregistré à la main.")
         elif ok: flash("Rapprochement refusé : " + REFUS.get(r, "demande invalide.") + " Rien n'a été enregistré.")
+        return retour_paiements()
+
+    def paiements_historique_confirmer():
+        try: mid, hid = int(request.form.get("mouvement_id", "")), int(request.form.get("historique_id", ""))
+        except ValueError:
+            flash("Choisir d'abord la facture historique à rapprocher de ce paiement."); return redirect("/fin-annee/paiements")
+        ok, r = paiements_action(lambda: paiements.confirmer_historique(ensure(), billing_db_path(), mid, hid))
+        if ok and r == "ok": flash("Rapprochement confirmé avec la facture historique. « Annuler » dans « Rapprochements enregistrés » le défait.")
+        elif ok: flash("Rapprochement refusé : " + REFUS.get(r, "demande invalide.") + " Rien n'a été enregistré.")
+        return redirect("/fin-annee/paiements")
+
+    def paiements_historique_annuler(lien_id):
+        ok, r = paiements_action(lambda: paiements.annuler_historique(ensure(), lien_id))
+        if ok and r: flash("Rapprochement annulé. Le paiement redevient à rapprocher ; cette facture historique ne lui sera plus proposée.")
+        elif ok: flash("Ce rapprochement n'existe plus ou est déjà annulé : rien n'a été modifié.")
         return redirect("/fin-annee/paiements")
 
     def paiements_annuler(lien_id):
@@ -365,6 +391,57 @@ def register(flask_app, login_required, billing_db_path, version, env_label):
 
     def gl_retour():
         return redirect("/fin-annee/grand-livre?annee=%d" % annee_choisie())
+
+    # BILL-RAPPROCHER-HISTORIQUE : constats du propriétaire (mémorisés par exercice, annulables) et « ce n'est pas elle »
+    def gl_avis():
+        genre = request.form.get("genre", "")
+        ok, r = gl_action(lambda: gl.poser_avis(ensure(), genre, annee_choisie(), request.form.get("valeur", "oui")))
+        if ok and r == "ok":
+            flash({"releves_debut_normal": "C'est noté : pas de mouvements avant le premier relevé. L'alerte devient une ligne « OK » (bouton « Annuler » sur cette ligne).",
+                   "seuil_tva_volontaire": "C'est noté : rester sous le seuil de TVA est volontaire. Une ligne d'information montre la marge ; nouvelle alerte si elle passe sous 5 % du seuil ou au seuil."}[genre])
+        elif ok: flash("Rien n'a été enregistré : demande invalide.")
+        return gl_retour()
+
+    def gl_avis_retirer():
+        ok, r = gl_action(lambda: gl.retirer_avis(ensure(), request.form.get("genre", ""), annee_choisie()))
+        if ok: flash("Annulé : l'alerte d'origine revient." if r else "Rien à annuler.")
+        return gl_retour()
+
+    def gl_pas_ce_paiement():
+        try: fid, mid = int(request.form.get("facture_id", "")), int(request.form.get("mouvement_id", ""))
+        except ValueError:
+            flash("Demande invalide : rien n'a été enregistré."); return gl_retour()
+        ok, r = gl_action(lambda: paiements.pas_ce_paiement(ensure(), billing_db_path(), fid, mid))
+        if ok and r == "ok": flash("C'est noté : ce paiement ne règle pas cette facture. Elle est comptée à encaisser (bouton « Annuler » sur sa ligne).")
+        elif ok: flash("Rien n'a été enregistré : " + REFUS.get(r, "demande invalide."))
+        return gl_retour()
+
+    def gl_pas_ce_paiement_annuler():
+        try: fid, mid = int(request.form.get("facture_id", "")), int(request.form.get("mouvement_id", ""))
+        except ValueError:
+            flash("Demande invalide : rien n'a été modifié."); return gl_retour()
+        ok, r = gl_action(lambda: paiements.reprendre_ce_paiement(ensure(), fid, mid))
+        if ok: flash("Annulé : l'application peut de nouveau supposer que ce paiement règle cette facture." if r else "Rien à annuler.")
+        return gl_retour()
+
+    # BILL-ALERTES-QUITTANCER : « Vu, ne plus afficher » sur une alerte « À regarder » (pour cet exercice et cette situation) ; « Réafficher » (rien n'est effacé)
+    def gl_vu():
+        try: ok, r = gl_action(lambda: gl.marquer_vue(ensure(), billing_db_path(), annee_choisie(), rules.local_today().isoformat(),
+                                                      request.form.get("cle", ""), request.form.get("empreinte", "")))
+        except gl_moteur.ErreurComptable:
+            flash("Contrôle bloquant : une écriture comptable n'est pas équilibrée. Rien n'a été enregistré."); return gl_retour()
+        if ok: flash({"ok": "C'est noté : cette alerte n'est plus affichée pour l'exercice %d. Elle revient d'elle-même si la situation change ; "
+                            "« Alertes quittancées », sous la liste, permet de la réafficher." % annee_choisie(),
+                      "deja_vue": "Cette alerte était déjà marquée comme vue.",
+                      "introuvable": "Cette alerte n'est plus dans la liste : rien n'a été enregistré.",
+                      "situation_changee": "La situation a changé depuis l'affichage de la page : rien n'a été enregistré. Relisez l'alerte à jour avant de la marquer comme vue."
+                      }.get(r, "Rien n'a été enregistré : demande invalide."))
+        return gl_retour()
+
+    def gl_vu_reafficher():
+        ok, r = gl_action(lambda: gl.reafficher_vue(ensure(), annee_choisie(), request.form.get("cle", "")))
+        if ok: flash("L'alerte est de nouveau dans la liste « À regarder »." if r else "Rien à réafficher.")
+        return gl_retour()
 
     def gl_ouverture():
         m = signe(request.form.get("montant", ""))
@@ -595,6 +672,53 @@ def register(flask_app, login_required, billing_db_path, version, env_label):
                    "montant_invalide": "Montant invalide : indiquer un montant en francs, par exemple 3200 (obligatoire pour un acompte et le 3e pilier).", "libelle_invalide": "La précision est trop longue (80 caractères au plus).",
                    "valeur_invalide": "Valeur invalide : un nombre entier dans la plage indiquée."}
 
+    def categories_ecran():
+        """BILL-CATEGORIES-COULEUR : principales catégories de revenus et de dépenses par année, semestre ou mois (lecture seule, réel seulement)."""
+        erreur = ""; e = None
+        genre = request.args.get("genre", "annee"); cle = request.args.get("p", ""); voir = request.args.get("voir") or None
+        try:
+            p = ensure(); e = cats.ecran(p, billing_db_path(), genre, cle, rules.local_today().isoformat(), voir=voir)
+            journal.log(p, "categories_ouvert", compteur=e["nb_lignes"])
+        except gl_moteur.ErreurComptable:
+            erreur = "Contrôle bloquant : une écriture comptable n'est pas équilibrée. Les chiffres ne sont pas affichés. Rien n'a été modifié."
+        except (sqlite3.Error, OSError):
+            erreur = "Impossible de lire les relevés ou les factures : la base séparée de Fin d'année ou la base de facturation n'est pas disponible. Rien n'a été modifié."
+        return render_template("fin_annee_categories.html", version=version, env_label=env_label, active_tab="fin_annee", erreur=erreur, e=e,
+                               genres=(("annee", "Année"), ("semestre", "Semestre"), ("mois", "Mois")), periode_de=cats_calcul.periode_de)
+
+    # ---------------------------------------------------------------- BILL-REVENUS-ENCAISSEMENT : factures pas encore encaissées, arbitrées pour la projection du bénéfice
+    def arbitrage_ecran():
+        erreur = ""; e = None; annee = annee_choisie()
+        try:
+            p = ensure(); e = arb.ecran(p, billing_db_path(), annee, rules.local_today().isoformat())
+            journal.log(p, "arbitrage_ouvert", compteur=len(e["liste"]))
+        except gl_moteur.ErreurComptable:
+            erreur = "Contrôle bloquant : une écriture comptable n'est pas équilibrée. Les chiffres ne sont pas affichés. Rien n'a été modifié."
+        except (sqlite3.Error, OSError):
+            erreur = "Impossible de lire les relevés ou les factures : la base séparée de Fin d'année ou la base de facturation n'est pas disponible. Rien n'a été modifié."
+        return render_template("fin_annee_arbitrage.html", version=version, env_label=env_label, active_tab="fin_annee", erreur=erreur, e=e, annee=annee)
+
+    def arbitrage_retour(facture_id=None):          # BILL-RC55-HAUT (règle du propriétaire, 01/12) : après un clic, retour EN HAUT avec le message, jamais d'ancre
+        return redirect("/fin-annee/factures-a-arbitrer?annee=%d" % annee_choisie())
+
+    def _facture_id():
+        try: return int(request.form.get("facture_id", ""))
+        except ValueError: return 0
+
+    def arbitrage_choisir():
+        fid = _facture_id(); champ = request.form.get("champ", "")
+        ok, r = gl_action(lambda: arb.choisir(ensure(), billing_db_path(), fid, champ, request.form.get("valeur", "")))
+        if ok: flash({"ok": "C'est noté. La facture n'est pas modifiée : seule la projection du bénéfice tient compte de votre choix.",
+                      "deja": "C'était déjà votre choix : rien n'a changé.",
+                      "facture_inconnue": "Cette facture n'existe plus (ou n'est pas émise) : rien n'a été enregistré."}.get(r, "Rien n'a été enregistré : demande invalide."))
+        return arbitrage_retour(fid)
+
+    def arbitrage_remettre():
+        fid = _facture_id()
+        ok, r = gl_action(lambda: arb.remettre(ensure(), fid))
+        if ok: flash("Remis comme avant : cette facture suit de nouveau le réglage par défaut (pas encore payée, pas comptée)." if r else "Rien à remettre : aucun choix n'était posé.")
+        return arbitrage_retour(fid)
+
     def tresorerie_ecran():
         erreur = ""; tr = courbe = None; noms = {}
         try: h = int(request.args.get("horizon", ""))
@@ -651,14 +775,20 @@ def register(flask_app, login_required, billing_db_path, version, env_label):
     REFUS_ETSI = {"fiche_inconnue": "Fiche inconnue.", "nom_invalide": "Donnez un nom au scénario (80 caractères au plus).", "annee_invalide": "Exercice invalide.",
                   "trop_de_scenarios": "Trop de scénarios gardés (%d au plus) : en supprimer un d'abord." % simu.MAX_SCENARIOS}
 
-    def etsi_ecran():
+    def etsi_ecran(message="", remplace=None):
         # Saisies privées : jamais dans l'adresse. Le calcul se fait par POST (corps de la requête, protégé comme les autres formulaires : cookie SameSite et refus des requêtes d'un autre site) ;
         # en GET, seuls l'exercice et la fiche à ouvrir sont lus, toute autre valeur de l'adresse est ignorée.
-        post = request.method == "POST"; saisies = request.form if post else {}
-        annee = annee_choisie(); fiche = (request.form if post else request.args).get("fiche", ""); erreur = ""; ctx = sim = None; scenarios = []
+        # BILL-SIMU-PREREMPLI : à l'ouverture, chaque champ porte la valeur PROPOSÉE (estimation dérivée des documents ou du fichier de données) ; après un calcul, le champ
+        # garde ce que la personne a envoyé (sa saisie passe toujours avant). Un bouton d'aide (« Salaire de l'an dernier… ») envoie aide_<champ> : il remplace ce champ.
+        post = request.method == "POST"; saisies = request.form.to_dict() if post else {}
+        for k in [x for x in saisies if x.startswith("aide_")]:
+            v = saisies.pop(k)
+            if k[5:] in ("montant",): saisies[k[5:]] = v
+        saisies.update(remplace or {})
+        annee = annee_choisie(); fiche = (request.form if post else request.args).get("fiche", ""); erreur = ""; ctx = sim = None; scenarios = []; pre = None
         try:
             p = ensure(); ctx = simu.contexte(p, billing_db_path(), annee, rules.local_today().isoformat()); journal.log(p, "simulation_ouverte", compteur=1)
-            scenarios = simu.lister(p)
+            scenarios = simu.lister(p); pre = simu_est.construire(p, ctx)
             if post and fiche in simu_fiches.CALCULS: sim = simu.simuler(fiche, saisies, ctx)
         except gl_moteur.ErreurComptable:
             erreur = "Contrôle bloquant : une écriture comptable n'est pas équilibrée. Les chiffres ne sont pas affichés. Rien n'a été modifié."
@@ -669,7 +799,25 @@ def register(flask_app, login_required, billing_db_path, version, env_label):
         champs = {k: simu.champs(k, ctx) for k in simu_fiches.CHAMPS} if ctx else {}
         return render_template("fin_annee_et_si.html", version=version, env_label=env_label, active_tab="fin_annee", erreur=erreur, ctx=ctx, annee=annee, fiche=fiche, sim=sim, champs=champs, fiches=simu_fiches.FICHES,
                                manquants=simu.donnees_manquantes(ctx, sim["resultat"] if sim else None) if ctx else [], utilisees=simu.donnees_utilisees(ctx) if ctx else None, scenarios=scenarios,
-                               valeurs=saisies, phrase=simu_fiches.PHRASE)
+                               valeurs=saisies, phrase=simu_fiches.PHRASE, pre=pre, poste=post, message=message)
+
+    def etsi_mon_taux():
+        """« Garder ce taux pour les trois fiches » (bouton du formulaire d'une fiche) : garde le taux marginal saisi, puis recalcule la fiche avec les mêmes saisies."""
+        try: r = simu_est.garder_taux(ensure(), request.form.get("taux_marginal", ""))
+        except (sqlite3.Error, OSError): return etsi_ecran("Action impossible : la base séparée de Fin d'année n'est pas disponible. Rien n'a été modifié.")
+        return etsi_ecran({"ok": "Taux gardé : il est proposé dans les trois fiches (rachat de caisse de pension, 3e pilier A, salaire ou dividende). « Oublier mon taux » revient à l'estimation générale.",
+                           "taux_vide": "Indiquez d'abord votre taux marginal, puis « Garder ce taux ». Rien n'a été enregistré.",
+                           "taux_invalide": "Taux invalide : un pourcentage entre 0 et 100, par exemple 31,5. Rien n'a été enregistré."}[r])
+
+    def etsi_oublier_taux():
+        try: ok = simu_est.oublier_taux(ensure())
+        except (sqlite3.Error, OSError): return etsi_ecran("Action impossible : la base séparée de Fin d'année n'est pas disponible. Rien n'a été modifié.")
+        remplace = {}
+        try:
+            v = simu.lire_donnees()["parametres"].get("prive.taux_marginal_estimation", {}).get("valeur")
+            if v is not None and request.form.get("taux_marginal") is not None: remplace["taux_marginal"] = simu_est.texte_taux(v)
+        except impot_donnees.ErreurDonnees: pass
+        return etsi_ecran("Taux oublié : l'estimation générale est de nouveau proposée (à remplacer par la ligne de votre avis de taxation)." if ok else "Aucun taux n'était gardé.", remplace)
 
     def etsi_enregistrer():
         fiche = request.form.get("fiche", ""); annee = annee_choisie()
@@ -944,6 +1092,8 @@ def register(flask_app, login_required, billing_db_path, version, env_label):
     flask_app.add_url_rule("/fin-annee/paiements/confirmer", "fin_annee_paiements_confirmer", garde(paiements_confirmer), methods=["POST"])
     flask_app.add_url_rule("/fin-annee/paiements/lier", "fin_annee_paiements_lier", garde(paiements_lier), methods=["POST"])
     flask_app.add_url_rule("/fin-annee/paiements/<int:lien_id>/annuler", "fin_annee_paiements_annuler", garde(paiements_annuler), methods=["POST"])
+    flask_app.add_url_rule("/fin-annee/paiements/historique/confirmer", "fin_annee_paiements_historique_confirmer", garde(paiements_historique_confirmer), methods=["POST"])
+    flask_app.add_url_rule("/fin-annee/paiements/historique/<int:lien_id>/annuler", "fin_annee_paiements_historique_annuler", garde(paiements_historique_annuler), methods=["POST"])
     flask_app.add_url_rule("/fin-annee/comptes", "fin_annee_comptes", garde(comptes_ecran), methods=["GET"])
     flask_app.add_url_rule("/fin-annee/comptes/classer", "fin_annee_comptes_classer", garde(comptes_classer), methods=["POST"])
     flask_app.add_url_rule("/fin-annee/comptes/valider", "fin_annee_comptes_valider", garde(comptes_valider), methods=["POST"])
@@ -984,6 +1134,12 @@ def register(flask_app, login_required, billing_db_path, version, env_label):
     flask_app.add_url_rule("/fin-annee/grand-livre/recurrence/ignorer", "fin_annee_gl_recurrence_ignorer", garde(gl_recurrence("ignorer")), methods=["POST"])
     flask_app.add_url_rule("/fin-annee/grand-livre/recurrence/reprendre", "fin_annee_gl_recurrence_reprendre", garde(gl_recurrence("reprendre")), methods=["POST"])
     flask_app.add_url_rule("/fin-annee/grand-livre/cout-horaire", "fin_annee_gl_cout", garde(gl_cout), methods=["POST"])
+    flask_app.add_url_rule("/fin-annee/grand-livre/avis", "fin_annee_gl_avis", garde(gl_avis), methods=["POST"])
+    flask_app.add_url_rule("/fin-annee/grand-livre/avis/retirer", "fin_annee_gl_avis_retirer", garde(gl_avis_retirer), methods=["POST"])
+    flask_app.add_url_rule("/fin-annee/grand-livre/pas-ce-paiement", "fin_annee_gl_pas_ce_paiement", garde(gl_pas_ce_paiement), methods=["POST"])
+    flask_app.add_url_rule("/fin-annee/grand-livre/vu", "fin_annee_gl_vu", garde(gl_vu), methods=["POST"])
+    flask_app.add_url_rule("/fin-annee/grand-livre/vu/reafficher", "fin_annee_gl_vu_reafficher", garde(gl_vu_reafficher), methods=["POST"])
+    flask_app.add_url_rule("/fin-annee/grand-livre/pas-ce-paiement/annuler", "fin_annee_gl_pas_ce_paiement_annuler", garde(gl_pas_ce_paiement_annuler), methods=["POST"])
     flask_app.add_url_rule("/fin-annee/impot", "fin_annee_impot", garde(impot_ecran), methods=["GET"])
     flask_app.add_url_rule("/fin-annee/impot/taux", "fin_annee_impot_taux", garde(impot_taux), methods=["POST"])
     flask_app.add_url_rule("/fin-annee/impot/taux/effacer", "fin_annee_impot_taux_effacer", garde(impot_taux_effacer), methods=["POST"])
@@ -998,12 +1154,18 @@ def register(flask_app, login_required, billing_db_path, version, env_label):
     flask_app.add_url_rule("/fin-annee/impot/acompte/<int:acompte_id>/supprimer", "fin_annee_impot_acompte_supprimer", garde(impot_acompte_supprimer), methods=["POST"])
     flask_app.add_url_rule("/fin-annee/impot/acompte/ecarter", "fin_annee_impot_acompte_ecarter", garde(impot_acompte_ecarter("exclure")), methods=["POST"])
     flask_app.add_url_rule("/fin-annee/impot/acompte/reprendre", "fin_annee_impot_acompte_reprendre", garde(impot_acompte_ecarter("reprendre")), methods=["POST"])
+    flask_app.add_url_rule("/fin-annee/categories", "fin_annee_categories", garde(categories_ecran), methods=["GET"])
+    flask_app.add_url_rule("/fin-annee/factures-a-arbitrer", "fin_annee_arbitrage", garde(arbitrage_ecran), methods=["GET"])
+    flask_app.add_url_rule("/fin-annee/factures-a-arbitrer/choisir", "fin_annee_arbitrage_choisir", garde(arbitrage_choisir), methods=["POST"])
+    flask_app.add_url_rule("/fin-annee/factures-a-arbitrer/remettre", "fin_annee_arbitrage_remettre", garde(arbitrage_remettre), methods=["POST"])
     flask_app.add_url_rule("/fin-annee/tresorerie", "fin_annee_tresorerie", garde(tresorerie_ecran), methods=["GET"])
     flask_app.add_url_rule("/fin-annee/tresorerie/reglages", "fin_annee_tresorerie_reglages", garde(tresorerie_reglages), methods=["POST"])
     flask_app.add_url_rule("/fin-annee/tresorerie/echeance", "fin_annee_tresorerie_echeance", garde(tresorerie_echeance), methods=["POST"])
     flask_app.add_url_rule("/fin-annee/tresorerie/echeance/<int:ident>/supprimer", "fin_annee_tresorerie_echeance_supprimer", garde(tresorerie_echeance_supprimer), methods=["POST"])
     flask_app.add_url_rule("/fin-annee/et-si", "fin_annee_et_si", garde(etsi_ecran), methods=["GET", "POST"])
     flask_app.add_url_rule("/fin-annee/et-si/enregistrer", "fin_annee_et_si_enregistrer", garde(etsi_enregistrer), methods=["POST"])
+    flask_app.add_url_rule("/fin-annee/et-si/mon-taux", "fin_annee_et_si_mon_taux", garde(etsi_mon_taux), methods=["POST"])
+    flask_app.add_url_rule("/fin-annee/et-si/mon-taux/oublier", "fin_annee_et_si_oublier_taux", garde(etsi_oublier_taux), methods=["POST"])
     flask_app.add_url_rule("/fin-annee/et-si/<int:ident>/supprimer", "fin_annee_et_si_supprimer", garde(etsi_supprimer), methods=["POST"])
     flask_app.add_url_rule("/fin-annee/sauvegarde.json", "fin_annee_sauvegarde", garde(sauvegarde_json), methods=["GET"])
     flask_app.add_url_rule("/fin-annee/vue-ensemble", "fin_annee_ensemble", garde(ensemble_ecran), methods=["GET"])

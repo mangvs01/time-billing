@@ -127,7 +127,9 @@ def _lisez_moi(wb, g):
               ("", "Impôt", ("estimé à %s CHF (estimation) : voir la feuille Impôt (estimation)." % _chf(i["calcul"]["impot_total"])) if i.get("calculable") else "NON CALCULÉ : il manque un taux de Genève ou le capital propre (le programme n'invente jamais un taux ; l'écran Impôt explique où les trouver). Aucun impôt n'est compté dans ce fichier."),
               ("", "", ""),
               ("h", "Contrôles faits par l'application", "")]
-    lignes += [("", "", ("OK — " if x["niveau"] == "ok" else "Attention — " if x["niveau"] == "alerte" else "BLOQUANT — ") + x["texte"]) for x in g["controles"]]
+    lignes += [("", "", ("OK — " if x["niveau"] == "ok" else "Info — " if x["niveau"] == "info" else "Attention — " if x["niveau"] == "alerte" else "BLOQUANT — ") + x["texte"]) for x in g["controles"]]
+    # BILL-ALERTES-QUITTANCER : une alerte que le propriétaire a marquée « vue » reste dans le fichier de la fiduciaire, dite comme telle
+    lignes += [("", "", "Attention (marquée « vue » le %s) — %s" % (x["vu_le"], x["texte"])) for x in g.get("alertes_vues", [])]
     lignes += [("", "", ""), ("h", "Ce que nous vous demandons de confirmer", ""),
                ("", "1", "Plan de comptes : les comptes de la feuille Plan comptable correspondent-ils au vôtre ? Quels numéros faut-il pour ceux qui n'en ont pas ?"),
                ("", "2", "Soldes d'ouverture : ceux de la feuille Soldes d'ouverture sont-ils bien ceux de vos comptes annuels de l'an dernier ?"),

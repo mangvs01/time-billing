@@ -1,0 +1,69 @@
+run_tests_parallel: 42 module(s) in 32 batch(es), 4 process(es) at a time [RC25_FAST=1: no fsync on the throw-away databases]
+  batch  4:  1 modules, 30 tests, 13 s, OK
+  batch  3:  1 modules, 26 tests, 20 s, OK
+  batch  2:  1 modules, 28 tests, 22 s, OK
+  batch  5:  1 modules, 38 tests, 17 s, OK
+  batch  1:  1 modules, 20 tests, 31 s, OK
+  batch  6:  1 modules, 7 tests, 22 s, OK
+  batch  7:  1 modules, 30 tests, 22 s, OK
+  batch  8:  1 modules, 20 tests, 19 s, OK
+  batch  9:  1 modules, 7 tests, 19 s, OK
+  batch 10:  1 modules, 3 tests, 12 s, OK
+  batch 11:  1 modules, 30 tests, 16 s, OK
+  batch 13:  1 modules, 23 tests, 11 s, OK
+  batch 14:  1 modules, 10 tests, 9 s, OK
+  batch 12:  1 modules, 19 tests, 17 s, OK
+  batch 16:  1 modules, 22 tests, 7 s, OK
+  batch 15:  1 modules, 14 tests, 13 s, OK
+  batch 17:  1 modules, 20 tests, 11 s, OK
+  batch 18:  1 modules, 17 tests, 10 s, OK
+  batch 19:  1 modules, 12 tests, 11 s, OK
+  batch 20:  2 modules, 28 tests, 20 s, OK
+  batch 23:  2 modules, 21 tests, 15 s, OK
+  batch 22:  2 modules, 11 tests, 18 s, OK
+  batch 21:  2 modules, 19 tests, 21 s, OK
+  batch 25:  2 modules, 9 tests, 12 s, OK
+  batch 24:  2 modules, 19 tests, 16 s, OK
+  batch 27:  1 modules, 21 tests, 14 s, OK
+  batch 26:  1 modules, 15 tests, 18 s, OK
+  batch 30:  1 modules, 10 tests, 5 s, OK
+  batch 28:  2 modules, 16 tests, 14 s, OK
+  batch 29:  1 modules, 11 tests, 11 s, OK
+  batch 31:  2 modules, 11 tests, 11 s, OK
+  batch 32:  3 modules, 10 tests, 73 s, OK
+
+Slowest 30 tests (seconds, measured inside their process):
+    15.29  tests.test_rc3.CumulativeRounding.test_random_sequences
+    13.52  tests.test_rc10_security.Inputs.test_workbook_row_limit
+     7.84  tests.test_rc19.Robustness.test_concurrent_start_of_two_workers_migrates_once_and_leaves_working_triggers
+     6.03  tests.test_rc10_readonly.ReadOnly.test_r1_r4_consultation_changes_nothing
+     5.76  tests.test_rc25_restore.RestoreSafety.test_backup_without_a_business_table_is_refused_and_destroys_nothing
+     5.41  tests.test_theme.DefaultDark.test_every_page_opens_dark_and_applies_the_saved_choice_before_the_stylesheets
+     5.14  tests.test_rc25_restore.RestoreSafety.test_row_count_mismatch_is_refused_and_destroys_nothing
+     4.83  tests.test_rc51_sauvegarde_fin_annee.SauvegardeFinAnnee.test_controles_d_integrite_un_echec_garde_la_sauvegarde_de_facturation
+     4.63  tests.test_rc10_numbers.CreditNumbers.test_credit_inputs_are_bounded
+     4.29  tests.test_rc51_calendrier_sans_montant.CalendrierSansMontant.test_l_ecran_tresorerie_garde_le_montant
+     4.00  tests.test_rc3.OtherVat.test_total_credit_covers_both_lines_exactly
+     3.72  tests.test_rc25_restore.RestoreSafety.test_backup_older_than_a_table_is_accepted_only_while_that_table_is_empty
+     3.52  tests.test_rc51_sauvegarde_fin_annee.SauvegardeFinAnnee.test_copie_mensuelle_le_premier_du_mois
+     2.97  tests.test_rc4.NonRegression.test_invoice_figures_unchanged
+     2.81  tests.test_rc7.A3Dates.test_no_iso_date_visible_and_technical_values_kept
+     2.63  tests.test_revue_rc40.Injection.test_free_text_of_a_line_is_escaped_on_every_screen_and_printed_literally_in_the_pdf
+     2.59  tests.test_ux_lot1.Dashboard.test_realised_beyond_ordered_is_flagged
+     2.53  tests.test_rc9_import.ImportRC9.test_full_batch_rollback_and_raw_provenance
+     2.39  tests.test_rc51_sauvegarde_fin_annee.SauvegardeFinAnnee.test_fin_annee_db_copiee_verifiee_dans_un_dossier_a_part
+     2.36  tests.test_rc17.MidnightEntry.test_forms_compute_the_duration_across_midnight
+     2.31  tests.test_ux_lot2.Entries.test_quick_periods_and_totals_over_the_whole_selection
+     2.28  tests.test_rc5.InvoiceDateTrace.test_every_change_traced_then_frozen
+     2.26  tests.test_revue_rc19_restes.RevueRC19Restes.test_t2_dates_extremes_aucune_page_en_erreur
+     2.15  tests.test_v92.Restore.test_roundtrip_with_preview_confirmation_and_prior_backup
+     2.13  tests.test_rc14.Shell.test_sidebar_on_every_authenticated_screen
+     2.07  tests.test_rc14_nuit.Accessibility.test_refusal_and_confirmation_messages_look_different
+     1.98  tests.test_rc10_readonly.ReadOnly.test_r2_frozen_documents_survive_time_and_mandate_edits
+     1.95  tests.test_rc51_sauvegarde_fin_annee.SauvegardeFinAnnee.test_sans_fin_annee_db_rien_n_est_copie_ni_cree
+     1.88  tests.test_rc13.LegalIdentityLock.test_locked_while_an_offset_is_reserved
+     1.85  tests.test_rc51_sauvegarde_fin_annee.SauvegardeFinAnnee.test_retention_30_quotidiennes_et_12_mensuelles_et_empreintes_propres
+
+----------------------------------------------------------------------
+Ran 577 tests in 188.7s (wall clock; CPU of the processes: 170.5s)
+OK (expected failures=4)
